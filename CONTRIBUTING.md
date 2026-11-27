@@ -49,6 +49,13 @@ Targets for `web`: `dev`, `build`, `preview`, `lint`, `typecheck`, `test`, `e2e`
 
 Use the target-first form, for example `pnpm nx test web`.
 
+To measure a Sweep without touching `apps/web/public`, send it elsewhere. `SWEEP_OUT` is a `file://` URL ending in `/`. GitHub advisories need `GITHUB_TOKEN`; NVD works without `NVD_API_KEY`, only slower. A run takes a few minutes.
+
+```sh
+SWEEP_OUT=file:///tmp/sweep/ GITHUB_TOKEN=$(gh auth token) pnpm nx collect web
+node -e "const t=require('/tmp/sweep/data/threats.json').items; console.log(t.length, 'threats,', t.filter(x => x.product === 'Unidentified product').length, 'with no product')"
+```
+
 ## Writing code
 
 - Use the words in `GLOSSARY.md`: a **Threat** is one vulnerability merged from every source, an **Advisory** is one source's record of it, a **Sweep** is one collection run. Do not drift to "vulnerability", "finding" or "sync".
