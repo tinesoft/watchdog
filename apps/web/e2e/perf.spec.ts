@@ -18,24 +18,29 @@ test('typing stays fast with 2,500 Threats on a 4× slower CPU', async ({ page, 
     const field = () => document.getElementById('wd-q') as HTMLInputElement
     const handler: number[] = []
     const render: number[] = []
+    // A render replaces the field: counting that keeps a broken measurement from timing nothing.
+    let rendered = 0
     for (const word of ['l', 'li', 'lin', 'linu', 'linux', 'linu', 'lin', 'ope', 'open']) {
       let t = performance.now()
       field().value = word
       field().dispatchEvent(new Event('input', { bubbles: true }))
       handler.push(performance.now() - t)
+      const before = field()
       t = performance.now()
       field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
       void document.body.offsetHeight // include style and layout of the new list
       render.push(performance.now() - t)
+      if (field() !== before && field().value === word) rendered++
       await new Promise(r => setTimeout(r, 20))
     }
     const median = (xs: number[]) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)]!
-    return { handler: median(handler), render: median(render) }
+    return { handler: median(handler), render: median(render), rendered, words: render.length }
   })
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
   console.log(
     `median input handler ${times.handler.toFixed(1)} ms, render ${times.render.toFixed(1)} ms (4× CPU)`,
   )
+  expect(times.rendered).toBe(times.words)
   expect(times.handler).toBeLessThan(16)
   expect(times.render).toBeLessThan(50)
 })

@@ -111,6 +111,7 @@ const searchRender = debounce(() => render(), 150)
 /** A Threat list draws PAGE rows again whenever what it lists changes. */
 let listKey = ''
 
+/** Rebuilds the whole shell with innerHTML: hold no element reference across a render. */
 function render(): void {
   searchRender.cancel()
   const key = [e.view, e.cat, e.exp, e.q].join('\0')
