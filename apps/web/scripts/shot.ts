@@ -9,6 +9,7 @@
  *   --wheel <px>      scroll the mouse wheel by <px> over the middle of the viewport, after the clicks
  *   --wait <ms>       pause before the shot, for entry animations (default 800)
  *   --full            capture the whole page, not just the viewport
+ *   --threats large   serve the 2,534-Threat data file of the e2e tests (e2e/large.ts) instead of the seed
  *   --no-build        serve the existing dist/ instead of building first
  *   --root <dir>      the app folder to build and serve (default: this app); see docs/agents/design.md
  */
@@ -18,6 +19,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
+import { largeDataset } from '../e2e/large.ts'
 
 const here = fileURLToPath(new URL('../', import.meta.url))
 const { values: o, positionals } = parseArgs({
@@ -30,10 +32,15 @@ const { values: o, positionals } = parseArgs({
     wait: { type: 'string', default: '800' },
     full: { type: 'boolean', default: false },
     'no-build': { type: 'boolean', default: false },
+    threats: { type: 'string' },
     root: { type: 'string', default: here },
   },
 })
 const out = positionals[0]
+if (o.threats && o.threats !== 'large') {
+  console.error(`--threats takes only "large", not "${o.threats}"`)
+  process.exit(2)
+}
 if (!out) {
   console.error('usage: node scripts/shot.ts [options] <out.png>')
   process.exit(2)
@@ -92,7 +99,14 @@ try {
   try {
     const width = Number(o.width)
     const height = Number(o.height)
-    const page = await browser.newPage({ viewport: { width, height }, colorScheme: 'dark' })
+    const page = await browser.newPage({
+      viewport: { width, height },
+      colorScheme: 'dark',
+      // The service worker would answer data requests itself, out of page.route's sight.
+      serviceWorkers: o.threats ? 'block' : 'allow',
+    })
+    if (o.threats === 'large')
+      await page.route('**/data/threats.json', r => r.fulfill({ json: largeDataset() }))
     await page.goto(url)
     for (const name of o.click) {
       const re = new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
