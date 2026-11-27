@@ -21,6 +21,15 @@ Grep the local copy when it is current. When the design changed in the artifact,
 2. `diff` each against `docs/design/`. The diff of `Main.dc.html` is the spec for the code change.
 3. Copy the new `Main.dc.html` over, keeping the local copy's three `./_runtime/{react,react-dom,support}.js` script tags in place of the artifact's single `./support.js`. Leave `canvas.json` and `Mobile.dc.html` as they are when they differ only in that export format.
 
+## Changing the design first
+
+A UI change the design doesn't show yet goes into the artifact before the code.
+
+1. Artifact `read` with only the `url`: a publish is refused until the entry page has been read. Its header names the same artifact as `https://claude.ai/artifact/CzGEKvMkouA1B3s8uoC4q8`; publish to that link.
+2. Artifact `read` with `paths: ["project/Main.dc.html"]` and `out_dir: <root>`, a scratchpad folder. The copy lands at `<root>/project/Main.dc.html`; edit it there.
+3. Artifact `publish` with that `url`, `root: <root>` and `file_path` the copy's absolute path. Send `project/canvas.json` too only when artboards move or change.
+4. Sync the result to `docs/design/` (step 3 of the section above), then code it.
+
 ## Verifying a UI change
 
 Screenshot the changed state at the target viewport (390px for mobile) and look at it before reporting done. `e2e/mobile.spec.ts` guards sideways overflow only.
