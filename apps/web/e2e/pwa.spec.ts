@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test'
 
+// The service worker is what these tests check; playwright.config.ts blocks it everywhere else.
+test.use({ serviceWorkers: 'allow' })
+
 test('the manifest is installable and points inside the base path', async ({ page, request }) => {
   await page.goto('./')
   const href = await page.locator('link[rel="manifest"]').getAttribute('href')
