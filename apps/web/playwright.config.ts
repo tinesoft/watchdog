@@ -4,7 +4,12 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:4321/watchdog/', colorScheme: 'dark' },
+  use: {
+    baseURL: 'http://localhost:4321/watchdog/',
+    colorScheme: 'dark',
+    // A service worker answers reloads itself, out of page.route's sight. pwa.spec.ts opts back in.
+    serviceWorkers: 'block',
+  },
   projects: [
     { name: 'app', testIgnore: /perf\.spec\.ts/ },
     // Timing: alone, once the rest has finished.
