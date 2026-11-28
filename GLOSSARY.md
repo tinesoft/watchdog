@@ -49,7 +49,7 @@ The Threats with no Triage status that are new since the user last cleared it, o
 _Avoid_: Queue, unread
 
 **Scan**:
-Checking dependencies the user pastes in against the collected Threats.
+Checking a project's dependency files against the collected Threats, whether the user pastes or drops them in, or an agent has them read from disk.
 _Avoid_: Audit, check
 
 **Risk**:
