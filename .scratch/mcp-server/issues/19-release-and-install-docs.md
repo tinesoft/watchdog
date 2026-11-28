@@ -1,6 +1,6 @@
 # Release @watchdog-sec/mcp and document the install
 
-Status: ready-for-agent
+Status: done
 Blocked by: 18
 
 ## Why
@@ -27,3 +27,8 @@ Users get the server through npm and one snippet for their agent. See spec §8.
 - [ ] `pnpm nx release --dry-run` shows separate plans for `web` and `mcp`, and a `feat(mcp)` commit bumps only `mcp`.
 - [ ] `npm pack` in `apps/mcp` holds only `dist/`, `README.md`, `CHANGELOG.md` and `package.json`, and `npx ./watchdog-sec-mcp-*.tgz` starts and answers `sweep_status` through the Inspector CLI.
 - [ ] Every snippet in the README has been checked against its host's docs, with the date of the check in the PR description.
+
+## Comments
+
+- 2026-11-28: Implemented on `feat/mcp-server`; see the commit for this ticket.
+- Host snippets checked against each host's docs on 2026-11-28. `pnpm pack` also ships the repo's LICENSE, which the MIT licence expects copies to carry. npm trusted publishing has to be configured for the package before the first publish (ticket 20).

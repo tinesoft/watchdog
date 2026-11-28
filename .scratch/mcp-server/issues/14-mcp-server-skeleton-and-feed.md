@@ -1,6 +1,6 @@
 # Stand up apps/mcp with the feed layer and sweep_status
 
-Status: ready-for-agent
+Status: done
 Blocked by: 11
 
 ## Why
@@ -38,3 +38,7 @@ This is the tracer bullet. It proves the package, the build, the stdio bin, the 
 - [ ] The Inspector smoke test: `tools/list --strict` exits 0, `tools/call sweep_status --format json` returns the envelope, and `--app-info` on `sweep_status` exits 2.
 - [ ] `nx affected -t lint typecheck test build e2e` runs the new targets in CI with no other workflow change.
 - [ ] ADR 0002 exists, follows the format of ADR 0001, and links to it.
+
+## Comments
+
+- 2026-11-28: Implemented on `feat/mcp-server`; see the commit for this ticket.

@@ -1,6 +1,6 @@
 # Add get_threat and search_threats
 
-Status: ready-for-agent
+Status: done
 Blocked by: 12, 14
 
 ## Why
@@ -21,3 +21,7 @@ These answer "what is CVE-X" and "what affects package Y" in any agent, from tex
 - [ ] Every success result's `structuredContent` passes its `outputSchema`, and no text uses the word "new".
 - [ ] On the 2,534-Threat feed, `search_threats` with `limit=100` and `get_threat` stay under 40,000 characters of text and 150,000 in total.
 - [ ] Inspector smoke: `tools/call` for both tools with `--format json` returns the expected fields.
+
+## Comments
+
+- 2026-11-28: Implemented on `feat/mcp-server`; see the commit for this ticket.

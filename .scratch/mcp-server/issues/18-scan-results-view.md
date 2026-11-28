@@ -1,6 +1,6 @@
 # Render the Scan results App view
 
-Status: ready-for-agent
+Status: done
 Blocked by: 16, 17
 
 ## Why
@@ -21,3 +21,7 @@ The fix plan is the main reason to render a view: numbered upgrades in Risk orde
 - [ ] Steps appear in Risk order. "Copy all npm commands" copies every npm command separated by newlines.
 - [ ] Clicking a chip sends `tools/call get_threat { id }` to the stub, shows the card, and Back returns to the plan with its scroll position.
 - [ ] Inspector smoke: `--app-info` on `scan_dependencies` exits 0, and on `search_threats` exits 2.
+
+## Comments
+
+- 2026-11-28: Implemented on `feat/mcp-server`; see the commit for this ticket.

@@ -106,6 +106,14 @@ describe('the feed layer', () => {
     expect(dataOf(await status(client)).stale).toBe(false)
   })
 
+  it('treats a status.json gone missing from a swept feed as a failure', async () => {
+    const { client, feed, time } = await connect()
+    await status(client)
+    feed.files = { ...feed.files, status: null }
+    time.advance(10 * MIN)
+    expect(dataOf(await status(client))).toMatchObject({ stale: true, collectedAt: COLLECTED_AT })
+  })
+
   it('fails the snapshot when any one file fails', async () => {
     const feed = fakeFeed()
     feed.fail = name => name === 'reports'

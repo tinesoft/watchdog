@@ -22,8 +22,11 @@ function chip(t: Finding['threats'][number]): string {
 }
 
 function step(f: Finding): string {
+  // A Gradle line goes into the build file; it isn't a command to run.
+  const gradle = f.dep.eco === 'Maven' && /(^|\/)gradle\.lockfile$/.test(f.file)
   const fix = f.cmd
-    ? cmdBox(f.cmd)
+    ? cmdBox(f.cmd) +
+      (gradle ? '<span class="dim file">Update the version in build.gradle.</span>' : '')
     : `<p class="nofix">No fixed version known: ${link(f.threats[0]!.url, 'see the advisory ↗')}</p>`
   const to = f.target ? ` → <span class="fixed">${esc(f.target)}</span>` : ''
   return `<li class="${exploited(f) ? 'hot' : ''}"><div>${fix}<span class="mono what">${esc(f.dep.name)} ${esc(f.dep.version)}${to}</span><span class="dim file">in <span class="mono">${esc(f.file)}</span></span><span class="row chips">${f.threats.map(chip).join('')}</span></div></li>`

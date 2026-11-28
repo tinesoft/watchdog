@@ -110,3 +110,22 @@ test('a CVE chip opens the Threat in place, and Back returns to the plan where i
   expect(await frame.evaluate(() => document.scrollingElement!.scrollTop)).toBe(before)
   await expect(view.getByRole('button', { name: /^CVE-2024-28849/ })).toBeFocused()
 })
+
+test('a Gradle step says to update build.gradle', async ({ page }) => {
+  const view = await show(
+    page,
+    'scan',
+    await scanResult({
+      contents: [
+        {
+          fileName: 'gradle.lockfile',
+          text: 'org.apache.logging.log4j:log4j-core:2.14.1=runtimeClasspath\n',
+        },
+      ],
+    }),
+  )
+  await expect(view.locator('.cmd code')).toHaveText(
+    'implementation("org.apache.logging.log4j:log4j-core:2.17.1")',
+  )
+  await expect(view.getByText('Update the version in build.gradle.')).toBeVisible()
+})
