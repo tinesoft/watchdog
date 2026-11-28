@@ -1,0 +1,105 @@
+/**
+ * Smoke test of the built bin through the MCP Inspector CLI, fed by a local static server holding
+ * the fixtures (WATCHDOG_FEED_URL, set through the Inspector's --config).
+ */
+import { execFile, spawnSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { createServer, type Server } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { sweptFiles } from '../tests/fixtures.ts'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const bin = join(root, 'dist/index.js')
+const inspector = join(root, 'node_modules/.bin/mcp-inspector')
+let server: Server
+let config: string
+
+beforeAll(async () => {
+  const files = sweptFiles()
+  server = createServer((req, res) => {
+    const name = /\/data\/(\w+)\.json$/.exec(req.url ?? '')?.[1] as keyof typeof files | undefined
+    const body = name && files[name]
+    if (!body) return void res.writeHead(404).end()
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body))
+  })
+  await new Promise<void>(r => server.listen(0, '127.0.0.1', r))
+  const { port } = server.address() as { port: number }
+  const dir = mkdtempSync(join(tmpdir(), 'watchdog-mcp-e2e-'))
+  config = join(dir, 'mcp.json')
+  writeFileSync(
+    config,
+    JSON.stringify({
+      mcpServers: {
+        watchdog: {
+          command: process.execPath,
+          args: [bin],
+          env: { WATCHDOG_FEED_URL: `http://127.0.0.1:${port}/data/` },
+        },
+      },
+    }),
+  )
+})
+afterAll(() => new Promise<void>(r => server.close(() => r())))
+
+// Async: the static feed server runs in this process, so a sync spawn would block it.
+function inspect(...args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
+  return new Promise(done =>
+    execFile(
+      inspector,
+      ['--cli', '--config', config, '--server', 'watchdog', ...args],
+      { env: { ...process.env, MCP_INSPECTOR_SECRET_STORE: 'memory' }, timeout: 60_000 },
+      (err, stdout, stderr) => done({ code: err ? Number(err.code ?? 1) : 0, stdout, stderr }),
+    ),
+  )
+}
+/** The first JSON document on stdout. */
+const json = (stdout: string) =>
+  JSON.parse(stdout.slice(0, stdout.lastIndexOf('}') + 1).split('\n{"error"')[0]!)
+
+describe('the built bin, through the Inspector CLI', () => {
+  it('lists portable tool schemas', async () => {
+    const r = await inspect('--method', 'tools/list', '--strict')
+    expect(r.stderr).toContain('0 errors')
+    expect(r.code).toBe(0)
+  })
+
+  it('answers sweep_status with the envelope', async () => {
+    const r = await inspect(
+      '--method',
+      'tools/call',
+      '--tool-name',
+      'sweep_status',
+      '--format',
+      'json',
+    )
+    expect(r.code).toBe(0)
+    const out = json(r.stdout).result.structuredContent
+    expect(out).toMatchObject({
+      collectedAt: '2026-11-26T07:05:00Z',
+      stale: false,
+      sample: false,
+      feedUrl: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/data\/$/),
+    })
+    expect(out.sources).toHaveLength(3)
+  })
+
+  it('has no App for sweep_status', async () => {
+    const r = await inspect('--method', 'tools/call', '--tool-name', 'sweep_status', '--app-info')
+    expect(r.code).toBe(2)
+  })
+})
+
+describe('startup', () => {
+  it('exits non-zero with a clear message on an invalid WATCHDOG_FEED_URL', () => {
+    const r = spawnSync(process.execPath, [bin], {
+      env: { ...process.env, WATCHDOG_FEED_URL: 'file:///etc/passwd' },
+      encoding: 'utf8',
+      input: '',
+    })
+    expect(r.status).not.toBe(0)
+    expect(r.stderr).toContain('WATCHDOG_FEED_URL must use http or https')
+  })
+})

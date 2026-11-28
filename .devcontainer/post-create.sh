@@ -48,7 +48,7 @@ run_command "curl -fsSL https://claude.ai/install.sh | bash"
 echo "✅ Done"
 
 echo -e "\n🌐 Installing Chromium and its system libraries (for the Playwright browser tests)..."
-run_command "pnpm --filter web exec playwright install --with-deps chromium"
+run_command "pnpm exec playwright install --with-deps chromium"
 echo "✅ Done"
 
 echo -e "\n🎨 Installing JetBrains Mono font..."

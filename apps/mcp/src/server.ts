@@ -1,0 +1,24 @@
+import { McpServer } from '@modelcontextprotocol/server'
+import { VERSION } from './config.ts'
+import { feedOf, type ServerDeps, type ToolContext } from './context.ts'
+import { registerSweepStatus } from './tools/sweep-status.ts'
+
+export type { ServerDeps } from './context.ts'
+export { feedOf } from './context.ts'
+
+/**
+ * Builds the MCP server. Every dependency on the outside world comes in through `deps`, and calls
+ * with the same `deps` object share one feed cache.
+ */
+export function createServer(deps: ServerDeps): McpServer {
+  const server = new McpServer(
+    { name: 'watchdog', title: 'watchdog', version: VERSION },
+    {
+      instructions:
+        "watchdog's public Threat feed: critical vulnerabilities, merged from many Sources twice a day. Look up a Threat, search the feed, Scan dependency files, or check when the last Sweep ran. Nothing is stored between calls: pass the user's `stack` terms on each call that takes it.",
+    },
+  )
+  const ctx: ToolContext = { deps, feed: feedOf(deps) }
+  registerSweepStatus(server, ctx)
+  return server
+}

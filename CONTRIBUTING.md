@@ -15,7 +15,7 @@ pnpm install
 The repository includes a dev container (`.devcontainer/`) with Node, pnpm, the GitHub CLI and Claude Code installed. Open the folder in VS Code and choose **Reopen in Container**; its setup script installs Chromium and its system libraries for the browser tests. Outside the dev container, install them yourself:
 
 ```sh
-pnpm --filter web exec playwright install --with-deps chromium
+pnpm exec playwright install --with-deps chromium
 ```
 
 ## Repository layout
@@ -24,6 +24,7 @@ pnpm --filter web exec playwright install --with-deps chromium
 | -------------------------------- | ----------------------------------------------------------------------------- |
 | `apps/web/src/scripts`           | State, rendering (template modules) and event handling                        |
 | `apps/web/src/lib`               | Web-only helpers: export, favicon, icons, debounce                            |
+| `apps/mcp`                       | `@watchdog-sec/mcp`, the stdio MCP server, and its tests                      |
 | `packages/core`                  | `@watchdog-sec/core`: types, ranking, matching, versions, Scan, fix commands  |
 | `packages/core/tokens.css`       | The colour tokens, shared by the web app and the MCP views                    |
 | `packages/core/src/testing`      | Seed fixtures (`seed/`) and the 2,534-Threat generator, for tests only        |
