@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NO_PRODUCT, type Threat } from '../src/lib/types'
+import { NO_PRODUCT, type Threat } from '@watchdog-sec/core'
 import {
   clearedSeen,
   defaults,

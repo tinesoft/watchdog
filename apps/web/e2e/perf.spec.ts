@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { largeDataset } from './large'
+import { largeDataset } from '@watchdog-sec/core/testing'
 
 // Runs as its own Playwright project, after every other test, so parallel workers don't skew the timing.
 test.beforeEach(async ({ page }) => {

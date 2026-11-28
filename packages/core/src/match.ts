@@ -1,4 +1,4 @@
-import type { Threat } from './types'
+import type { Threat } from './types.ts'
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 

@@ -1,6 +1,6 @@
-import seed from '../data/seed/threats.json' with { type: 'json' }
-// Extensions on every import, so scripts/shot.ts can load this file with plain node.
-import { NO_PRODUCT, type Threat } from '../src/lib/types.ts'
+import seed from './seed/threats.json' with { type: 'json' }
+// Extensions on every import, so plain node scripts (apps/web/scripts/shot.ts) can load this file.
+import { NO_PRODUCT, type Threat } from '../types.ts'
 
 /** Deterministic PRNG, so every run builds the same data file. */
 function mulberry32(seed: number) {

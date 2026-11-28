@@ -2,10 +2,18 @@ import pkg from '../../package.json'
 import { issueUrl, toCsv, toMarkdown } from '../lib/export'
 import { debounce } from '../lib/debounce'
 import { ALARM_COLOR, faviconDataUri } from '../lib/favicon'
-import { queryOsv } from '../lib/osv'
+import {
+  matchDeps,
+  parseDeps,
+  pendingAlerts,
+  queryOsv,
+  type Dataset,
+  type FieldReport,
+  type SweepStatus,
+  type Threat,
+  type TriageStatus,
+} from '@watchdog-sec/core'
 import { registerServiceWorker } from './pwa'
-import { matchDeps, parseDeps, pendingAlerts } from '../lib/scan'
-import type { Dataset, FieldReport, SweepStatus, Threat, TriageStatus } from '../lib/types'
 import {
   acMatches,
   inboxOf as inbox,

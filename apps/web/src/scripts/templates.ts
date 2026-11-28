@@ -1,9 +1,15 @@
 import catalog from '../data/catalog.json'
 import sources from '../data/sources.json'
 import { icons } from '../lib/icons'
-import { fixCommand } from '../lib/fixcmd'
-import { ago, nextSweep, until } from '../lib/sweep'
-import type { CatalogEntry, SourceGroup, TriageStatus } from '../lib/types'
+import {
+  ago,
+  fixCommand,
+  nextSweep,
+  until,
+  type CatalogEntry,
+  type SourceGroup,
+  type TriageStatus,
+} from '@watchdog-sec/core'
 import { esc, safeUrl } from './dom'
 import {
   alertList,

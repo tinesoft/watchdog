@@ -1,4 +1,4 @@
-import type { Threat } from './types'
+import type { Threat } from '@watchdog-sec/core'
 
 /** Cells that start with = + - @ would run as formulas in a spreadsheet: neutralise them. */
 export const csvCell = (v: unknown): string => {
