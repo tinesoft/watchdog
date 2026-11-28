@@ -3,11 +3,14 @@ import { risk } from './risk.ts'
 import type { Threat } from './types.ts'
 import { isAffected } from './version.ts'
 
-export type Ecosystem = 'npm' | 'PyPI' | 'Maven' | 'Go' | 'crates.io' | 'RubyGems' | 'Packagist'
+export type Ecosystem =
+  'npm' | 'PyPI' | 'Maven' | 'Go' | 'crates.io' | 'RubyGems' | 'Packagist' | 'NuGet'
 export interface Dep {
   name: string
   version: string
   eco: Ecosystem
+  /** The file format it came from, which picks between the Maven and the Gradle command. */
+  format?: ScanFormat
 }
 
 export const SCAN_FORMATS = [
@@ -19,7 +22,20 @@ export const SCAN_FORMATS = [
   'Gemfile.lock',
   'composer.lock',
   'pom.xml',
+  'gradle.lockfile',
+  'packages.lock.json',
+  '*.csproj',
 ] as const
+export type ScanFormat = (typeof SCAN_FORMATS)[number]
+
+/** The format a file name stands for: its base name, or for `*.csproj` its extension. */
+export function scanFormatOf(fileName: string): ScanFormat | null {
+  const f = fileName.toLowerCase().split(/[\\/]/).pop() ?? ''
+  return (
+    SCAN_FORMATS.find(x => (x.startsWith('*.') ? f.endsWith(x.slice(1)) : x.toLowerCase() === f)) ??
+    null
+  )
+}
 
 const clean = (v: string) =>
   v
@@ -31,15 +47,15 @@ const unique = (deps: Dep[]) => [
 ]
 
 /** Pick a parser from the file name, falling back to sniffing the content. */
-export function detectFormat(text: string, fileName = ''): (typeof SCAN_FORMATS)[number] | null {
-  const f = fileName.toLowerCase().split('/').pop() ?? ''
-  const hit = SCAN_FORMATS.find(x => x.toLowerCase() === f)
+export function detectFormat(text: string, fileName = ''): ScanFormat | null {
+  const hit = scanFormatOf(fileName)
   if (hit) return hit
   const t = text.trimStart()
   if (t.startsWith('{')) {
     try {
       const j = JSON.parse(t) as Record<string, unknown>
       if ('lockfileVersion' in j) return 'package-lock.json'
+      if (isNugetLock(j)) return 'packages.lock.json'
       if ('content-hash' in j || (Array.isArray(j.packages) && !('lockfileVersion' in j)))
         return 'composer.lock'
       return 'package.json'
@@ -47,9 +63,12 @@ export function detectFormat(text: string, fileName = ''): (typeof SCAN_FORMATS)
       return null
     }
   }
+  if (/<Project[\s>]/.test(t) && t.includes('<PackageReference')) return '*.csproj'
   if (/^\s*<project[\s>]/m.test(t) || t.includes('<dependencies>')) return 'pom.xml'
   if (/^module\s+\S+/m.test(t) || /^require\s/m.test(t)) return 'go.mod'
   if (/^\[\[package\]\]/m.test(t)) return 'Cargo.lock'
+  if (/dependency locking/.test(t) || /^[\w.-]+:[\w.-]+:[^=\s:]+=/m.test(t))
+    return 'gradle.lockfile'
   if (/^\s+specs:/m.test(t) || /^GEM$/m.test(t)) return 'Gemfile.lock'
   if (/^[A-Za-z0-9_.[\]-]+\s*==\s*\S+/m.test(t)) return 'requirements.txt'
   return null
@@ -64,27 +83,23 @@ export function parseDeps(text: string, fileName = ''): Dep[] {
   }
 }
 
-function parseFormat(text: string, fmt: ReturnType<typeof detectFormat>): Dep[] {
-  switch (fmt) {
-    case 'package.json':
-      return unique(packageJson(text))
-    case 'package-lock.json':
-      return unique(packageLock(text))
-    case 'requirements.txt':
-      return unique(requirements(text))
-    case 'go.mod':
-      return unique(goMod(text))
-    case 'Cargo.lock':
-      return unique(cargoLock(text))
-    case 'Gemfile.lock':
-      return unique(gemfileLock(text))
-    case 'composer.lock':
-      return unique(composerLock(text))
-    case 'pom.xml':
-      return unique(pomXml(text))
-    default:
-      return []
-  }
+function parseFormat(text: string, fmt: ScanFormat | null): Dep[] {
+  if (!fmt) return []
+  return unique(parsers[fmt](text)).map(d => ({ ...d, format: fmt }))
+}
+
+const parsers: Record<ScanFormat, (text: string) => Dep[]> = {
+  'package.json': packageJson,
+  'package-lock.json': packageLock,
+  'requirements.txt': requirements,
+  'go.mod': goMod,
+  'Cargo.lock': cargoLock,
+  'Gemfile.lock': gemfileLock,
+  'composer.lock': composerLock,
+  'pom.xml': pomXml,
+  'gradle.lockfile': gradleLock,
+  'packages.lock.json': nugetLock,
+  '*.csproj': csproj,
 }
 
 function packageJson(text: string): Dep[] {
@@ -189,6 +204,51 @@ function pomXml(text: string): Dep[] {
   return out
 }
 
+function gradleLock(text: string): Dep[] {
+  const out: Dep[] = []
+  for (const m of text.matchAll(/^([\w.-]+):([\w.-]+):([^=\s:]+)=/gm))
+    out.push({ name: `${m[1]}:${m[2]}`, version: m[3]!, eco: 'Maven' })
+  return out
+}
+
+type NugetLock = { dependencies?: Record<string, Record<string, { resolved?: string }>> }
+
+function isNugetLock(j: Record<string, unknown>): boolean {
+  const deps = (j as NugetLock).dependencies
+  return (
+    typeof j.version === 'number' &&
+    !!deps &&
+    Object.values(deps).some(
+      fw =>
+        typeof fw === 'object' &&
+        Object.values(fw ?? {}).some(p => typeof p?.resolved === 'string'),
+    )
+  )
+}
+
+function nugetLock(text: string): Dep[] {
+  const j = JSON.parse(text) as NugetLock
+  return Object.values(j.dependencies ?? {}).flatMap(fw =>
+    Object.entries(fw ?? {}).flatMap(([name, p]) =>
+      p?.resolved ? [{ name, version: p.resolved, eco: 'NuGet' as const }] : [],
+    ),
+  )
+}
+
+function csproj(text: string): Dep[] {
+  const out: Dep[] = []
+  const attr = (tag: string, a: string) => new RegExp(`\\b${a}\\s*=\\s*"([^"]+)"`).exec(tag)?.[1]
+  for (const m of text.matchAll(
+    /<PackageReference\b([^>]*?)(?:\/>|>([\s\S]*?)<\/PackageReference>)/g,
+  )) {
+    const name = attr(m[1]!, 'Include')
+    const version =
+      attr(m[1]!, 'Version') ?? /<Version>\s*([^<\s]+)\s*<\/Version>/.exec(m[2] ?? '')?.[1]
+    if (name && version && /^\d/.test(version)) out.push({ name, version, eco: 'NuGet' })
+  }
+  return out
+}
+
 // ---- matching -----------------------------------------------------------
 
 export interface Finding {
@@ -221,7 +281,7 @@ export function matchDeps(deps: Dep[], threats: Threat[]): Finding[] {
       dep,
       threats: hits,
       target,
-      cmd: target ? fixCommand({ eco: dep.eco, pkg: dep.name }, target) : '',
+      cmd: target ? fixCommand({ eco: dep.eco, pkg: dep.name }, target, dep.format) : '',
     })
   }
   return out.sort((a, b) => byRisk(a.threats[0]!, b.threats[0]!))

@@ -81,8 +81,8 @@ describe('dependency files', () => {
       'package.json',
     )
     expect(deps).toEqual([
-      { name: 'next', version: '14.1.0', eco: 'npm' },
-      { name: 'a', version: '1.2.3', eco: 'npm' },
+      { name: 'next', version: '14.1.0', eco: 'npm', format: 'package.json' },
+      { name: 'a', version: '1.2.3', eco: 'npm', format: 'package.json' },
     ])
   })
   it('parses package-lock.json v3 including scoped and nested packages', () => {
@@ -107,14 +107,19 @@ describe('dependency files', () => {
       'module x\n\ngo 1.22\n\nrequire (\n\tgithub.com/gin-gonic/gin v1.9.1\n)\n',
       'go.mod',
     )
-    expect(go).toContainEqual({ name: 'stdlib', version: '1.22.0', eco: 'Go' })
-    expect(go).toContainEqual({ name: 'github.com/gin-gonic/gin', version: '1.9.1', eco: 'Go' })
+    expect(go).toContainEqual({ name: 'stdlib', version: '1.22.0', eco: 'Go', format: 'go.mod' })
+    expect(go).toContainEqual({
+      name: 'github.com/gin-gonic/gin',
+      version: '1.9.1',
+      eco: 'Go',
+      format: 'go.mod',
+    })
     expect(parseDeps('[[package]]\nname = "tokio"\nversion = "1.37.0"\n', 'Cargo.lock')).toEqual([
-      { name: 'tokio', version: '1.37.0', eco: 'crates.io' },
+      { name: 'tokio', version: '1.37.0', eco: 'crates.io', format: 'Cargo.lock' },
     ])
     expect(
       parseDeps('GEM\n  specs:\n    rails (7.1.3)\n      actionpack (= 7.1.3)\n', 'Gemfile.lock'),
-    ).toEqual([{ name: 'rails', version: '7.1.3', eco: 'RubyGems' }])
+    ).toEqual([{ name: 'rails', version: '7.1.3', eco: 'RubyGems', format: 'Gemfile.lock' }])
     expect(
       parseDeps(
         '{"packages":[{"name":"laravel/framework","version":"v10.1.0"}],"packages-dev":[]}',
@@ -124,7 +129,12 @@ describe('dependency files', () => {
     const pom =
       '<project><properties><log4j.v>2.14.1</log4j.v></properties><dependencies><dependency><groupId>org.apache.logging.log4j</groupId><artifactId>log4j-core</artifactId><version>${log4j.v}</version></dependency></dependencies></project>'
     expect(parseDeps(pom, 'pom.xml')).toEqual([
-      { name: 'org.apache.logging.log4j:log4j-core', version: '2.14.1', eco: 'Maven' },
+      {
+        name: 'org.apache.logging.log4j:log4j-core',
+        version: '2.14.1',
+        eco: 'Maven',
+        format: 'pom.xml',
+      },
     ])
   })
   it('sniffs the format from content and rejects garbage', () => {
