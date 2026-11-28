@@ -1,4 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/server'
+import { registerViews } from './apps.ts'
 import { VERSION } from './config.ts'
 import { feedOf, type ServerDeps, type ToolContext } from './context.ts'
 import { registerCheckRepo } from './prompts/check-repo.ts'
@@ -28,5 +29,6 @@ export function createServer(deps: ServerDeps): McpServer {
   registerScanDependencies(server, ctx)
   registerSweepStatus(server, ctx)
   registerCheckRepo(server)
+  registerViews(server)
   return server
 }

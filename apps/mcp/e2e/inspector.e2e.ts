@@ -134,6 +134,12 @@ describe('the built bin, through the Inspector CLI', () => {
     expect(r.stdout).toContain('scan_dependencies')
   })
 
+  it('links get_threat to the Threat detail view', async () => {
+    const r = await inspect('--method', 'tools/call', '--tool-name', 'get_threat', '--app-info')
+    expect(r.code).toBe(0)
+    expect(json(r.stdout)).toMatchObject({ hasApp: true, resourceUri: 'ui://watchdog/threat.html' })
+  })
+
   it('has no App for sweep_status', async () => {
     const r = await inspect('--method', 'tools/call', '--tool-name', 'sweep_status', '--app-info')
     expect(r.code).toBe(2)

@@ -23,7 +23,7 @@
       }
     },
     "e2e": {
-      "command": "vitest run -c vitest.e2e.config.ts",
+      "command": "vitest run -c vitest.e2e.config.ts && playwright test",
       "options": {
         "cwd": "apps/mcp"
       },
