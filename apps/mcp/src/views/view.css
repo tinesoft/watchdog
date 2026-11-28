@@ -327,6 +327,14 @@ ol.plan li > div {
   border-radius: 9px;
   padding: 7px 10px;
 }
+/* A button that reads as a link: it opens the Threat in the view, not a page. */
+.linkish {
+  all: unset;
+  cursor: pointer;
+  color: var(--lime);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .chips .sev {
   font-size: 11px;
 }
