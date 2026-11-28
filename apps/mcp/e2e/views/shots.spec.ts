@@ -1,5 +1,5 @@
 import { test } from '@playwright/test'
-import { threatResult } from './results.ts'
+import { scanResult, threatResult } from './results.ts'
 import { show } from './view.ts'
 
 const out = process.env.SHOTS
@@ -13,4 +13,14 @@ for (const [theme, width] of [
     await show(page, 'threat', await threatResult('CVE-2021-44228'), { theme, width })
     await page.waitForTimeout(200)
     await page.locator('iframe').screenshot({ path: `${out}/threat-${theme}-${width}.png` })
+  })
+for (const [theme, width] of [
+  ['light', 360],
+  ['dark', 760],
+] as const)
+  test(`shot scan ${theme} ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width: width + 40, height: 1400 })
+    await show(page, 'scan', await scanResult({ osv: 'hits' }), { theme, width })
+    await page.waitForTimeout(200)
+    await page.locator('iframe').screenshot({ path: `${out}/scan-${theme}-${width}.png` })
   })

@@ -18,13 +18,19 @@ export async function show(
   page: Page,
   view: 'threat' | 'scan',
   result: CallToolResult,
-  opts: { theme?: 'dark' | 'light'; width?: number; clipboard?: 'allow' | 'deny' } = {},
+  opts: {
+    theme?: 'dark' | 'light'
+    width?: number
+    height?: number
+    clipboard?: 'allow' | 'deny'
+  } = {},
 ) {
   const q = new URLSearchParams({
     view,
     theme: opts.theme ?? 'dark',
     width: String(opts.width ?? 600),
     clipboard: opts.clipboard ?? 'allow',
+    ...(opts.height ? { height: String(opts.height) } : {}),
   })
   await page.goto(`host.html?${q}`)
   await expect(page.locator('body[data-ready="true"]')).toBeAttached()
