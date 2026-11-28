@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectFormat, matchDeps, parseDeps, scanFormatOf } from '../src/scan.ts'
+import { detectFormat, matchDeps, parseDeps, readDeps, scanFormatOf } from '../src/scan.ts'
 import type { Threat } from '../src/types.ts'
 
 const GRADLE_LOCK = `# This is a Gradle generated file for dependency locking.
@@ -125,5 +125,13 @@ describe('the Maven command follows the file', () => {
     expect(matchDeps(parseDeps(pom, 'pom.xml'), [log4j])[0]!.cmd).toMatch(
       /^mvn versions:use-dep-version /,
     )
+  })
+})
+
+describe('readDeps', () => {
+  it('tells a file it cannot parse from one with no dependencies', () => {
+    expect(readDeps('{ not json', 'package.json')).toBeNull()
+    expect(readDeps('{}', 'package.json')).toEqual([])
+    expect(readDeps('hello', 'notes.txt')).toBeNull()
   })
 })

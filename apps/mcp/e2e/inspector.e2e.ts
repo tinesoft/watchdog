@@ -109,6 +109,31 @@ describe('the built bin, through the Inspector CLI', () => {
     })
   })
 
+  it('scans a fixture repo with scan_dependencies', async () => {
+    const repo = mkdtempSync(join(tmpdir(), 'watchdog-mcp-repo-'))
+    writeFileSync(
+      join(repo, 'package.json'),
+      JSON.stringify({ dependencies: { next: '14.1.0', 'left-pad': '1.3.0' } }),
+    )
+    writeFileSync(join(repo, 'Dockerfile'), 'FROM node:22\n')
+    const paths = JSON.stringify([join(repo, 'package.json'), join(repo, 'Dockerfile')])
+    const r = await inspect(
+      ...['--method', 'tools/call', '--tool-name', 'scan_dependencies'],
+      ...['--tool-arg', `paths=${paths}`, '--format', 'json'],
+    )
+    expect(r.code).toBe(0)
+    const out = json(r.stdout).result.structuredContent
+    expect(out.findings).toHaveLength(1)
+    expect(out.findings[0]).toMatchObject({ cmd: 'npm install next@14.2.25' })
+    expect(out.unparsed).toEqual([join(repo, 'Dockerfile')])
+  })
+
+  it('serves the check_repo prompt', async () => {
+    const r = await inspect('--method', 'prompts/get', '--prompt-name', 'check_repo')
+    expect(r.code).toBe(0)
+    expect(r.stdout).toContain('scan_dependencies')
+  })
+
   it('has no App for sweep_status', async () => {
     const r = await inspect('--method', 'tools/call', '--tool-name', 'sweep_status', '--app-info')
     expect(r.code).toBe(2)

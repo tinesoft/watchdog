@@ -76,15 +76,21 @@ export function detectFormat(text: string, fileName = ''): ScanFormat | null {
 
 /** Never throws: a file that cannot be read gives no dependencies. */
 export function parseDeps(text: string, fileName = ''): Dep[] {
+  return readDeps(text, fileName) ?? []
+}
+
+/** The dependencies in a file, or null when its format is unknown or it cannot be parsed. */
+export function readDeps(text: string, fileName = ''): Dep[] | null {
+  const fmt = detectFormat(text, fileName)
+  if (!fmt) return null
   try {
-    return parseFormat(text, detectFormat(text, fileName))
+    return parseFormat(text, fmt)
   } catch {
-    return []
+    return null
   }
 }
 
-function parseFormat(text: string, fmt: ScanFormat | null): Dep[] {
-  if (!fmt) return []
+function parseFormat(text: string, fmt: ScanFormat): Dep[] {
   return unique(parsers[fmt](text)).map(d => ({ ...d, format: fmt }))
 }
 
