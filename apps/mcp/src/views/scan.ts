@@ -11,7 +11,8 @@ type Finding = ScanResult['findings'][number]
 const app = document.getElementById('app')!
 let host: Host | null = null
 let scan: ScanResult | null = null
-let saved = { scroll: 0, chip: '' }
+// Where the plan was left: its scroll, and which of its [data-open] buttons opened a Threat.
+let saved = { scroll: 0, opener: -1 }
 wireActions(() => host)
 
 const site = (feedUrl: string) => new URL('../', feedUrl).toString()
@@ -27,7 +28,7 @@ function step(f: Finding): string {
   const fix = f.cmd
     ? cmdBox(f.cmd) +
       (gradle ? '<span class="dim file">Update the version in build.gradle.</span>' : '')
-    : `<p class="nofix">No fixed version known: ${link(f.threats[0]!.url, 'see the advisory ↗')}</p>`
+    : `<p class="nofix">No fixed version known: <button type="button" class="linkish" data-open="${esc(f.threats[0]!.id)}">check its Advisories</button></p>`
   const to = f.target ? ` → <span class="fixed">${esc(f.target)}</span>` : ''
   return `<li class="${exploited(f) ? 'hot' : ''}"><div>${fix}<span class="mono what">${esc(f.dep.name)} ${esc(f.dep.version)}${to}</span><span class="dim file">in <span class="mono">${esc(f.file)}</span></span><span class="row chips">${f.threats.map(chip).join('')}</span></div></li>`
 }
@@ -49,7 +50,7 @@ function copyAll(findings: Finding[]): string {
 function plan(r: ScanResult): string {
   const f = r.findings
   const threats = new Set(f.flatMap(x => x.threats.map(t => t.id))).size
-  const hot = f.filter(exploited).length
+  const hot = new Set(f.flatMap(x => x.threats.filter(t => t.exploited).map(t => t.id))).size
   const deps = r.files.reduce((n, x) => n + x.deps, 0)
   const osvWarn = r.osvError
     ? `<div class="warn" role="status">The OSV.dev check failed (${esc(r.osvError)}). Only watchdog's feed was checked.</div>`
@@ -87,11 +88,15 @@ function showPlan(): void {
   if (!scan) return
   app.innerHTML = plan(scan)
   document.scrollingElement!.scrollTop = saved.scroll
-  if (saved.chip) app.querySelector<HTMLElement>(`[data-open="${CSS.escape(saved.chip)}"]`)?.focus()
+  if (saved.opener >= 0) app.querySelectorAll<HTMLElement>('[data-open]')[saved.opener]?.focus()
 }
 
-async function drill(id: string): Promise<void> {
-  saved = { scroll: document.scrollingElement!.scrollTop, chip: id }
+async function drill(opener: HTMLElement): Promise<void> {
+  const id = opener.dataset.open!
+  saved = {
+    scroll: document.scrollingElement!.scrollTop,
+    opener: [...app.querySelectorAll('[data-open]')].indexOf(opener),
+  }
   app.innerHTML = `<button type="button" class="back" data-back>← Back to Scan results</button><p class="muted">Loading ${esc(id)}…</p>`
   try {
     if (!host) throw new Error('no host')
@@ -108,7 +113,7 @@ async function drill(id: string): Promise<void> {
 document.addEventListener('click', ev => {
   const el = ev.target as HTMLElement
   const open = el.closest<HTMLElement>('[data-open]')
-  if (open) return void drill(open.dataset.open!)
+  if (open) return void drill(open)
   if (el.closest('[data-back]')) showPlan()
 })
 
@@ -116,7 +121,7 @@ host = await connectHost({
   onContext: applyTheme,
   onResult: r => {
     scan = (r.structuredContent as ScanResult | undefined) ?? null
-    saved = { scroll: 0, chip: '' }
+    saved = { scroll: 0, opener: -1 }
     if (scan) showPlan()
     else
       app.innerHTML = `<p class="muted">${r.isError ? 'watchdog could not Scan these files.' : 'No Scan to show.'}</p>`

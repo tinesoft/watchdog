@@ -82,14 +82,38 @@ test('shows the stale, overdue and OSV-failed states', async ({ page }) => {
   await expect(failed.locator('ol.plan > li')).toHaveCount(5)
 })
 
-test('a step with no fixed version says so and links the advisory', async ({ page }) => {
+type Step = { cmd: string; target: string; threats: { id: string; exploited: boolean }[] }
+
+test('the header counts each Exploited Threat once, not the upgrades that fix them', async ({
+  page,
+}) => {
   const r = await scanResult()
-  const s = r.structuredContent as { findings: { cmd: string; target: string }[] }
-  s.findings[3] = { ...s.findings[3]!, cmd: '', target: '' }
+  const s = r.structuredContent as { findings: Step[] }
+  const hot = s.findings[0]!.threats[0]!
+  // One upgrade fixes three Exploited Threats; a second upgrade fixes one of the same three.
+  s.findings[0]!.threats.push({ ...hot, id: 'CVE-2021-45046' }, { ...hot, id: 'CVE-2021-45105' })
+  s.findings[1]!.threats.push({ ...hot })
   const view = await show(page, 'scan', r)
+  await expect(view.getByText('5 upgrades fix 7 Threats, 3 Exploited')).toBeVisible()
+  await expect(view.locator('ol.plan > li.hot')).toHaveCount(2)
+})
+
+test('a step with no fixed version opens its Threat in place, to its Advisories', async ({
+  page,
+}) => {
+  const r = await scanResult()
+  const s = r.structuredContent as { findings: Step[] }
+  s.findings[3] = { ...s.findings[3]!, cmd: '', target: '' }
+  const id = s.findings[3].threats[0]!.id
+  const view = await show(page, 'scan', r)
+  await stub(page, { [id]: await threatResult(id) })
   await expect(view.getByText('No fixed version known:')).toBeVisible()
-  await expect(view.getByRole('link', { name: 'see the advisory ↗' })).toBeVisible()
   await expect(view.locator('ol.plan .cmd')).toHaveCount(4)
+  await view.getByRole('button', { name: 'check its Advisories' }).click()
+  await expect(view.getByText(/^Sources \(\d+\)$/)).toBeVisible()
+  expect(await calls(page)).toEqual([{ name: 'get_threat', arguments: { id } }])
+  await view.getByRole('button', { name: '← Back to Scan results' }).click()
+  await expect(view.getByRole('button', { name: 'check its Advisories' })).toBeFocused()
 })
 
 test('a CVE chip opens the Threat in place, and Back returns to the plan where it was', async ({
