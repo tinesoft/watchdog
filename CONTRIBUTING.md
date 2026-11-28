@@ -49,6 +49,8 @@ pnpm nx collect web            # run a real Sweep into apps/web/public
 pnpm nx e2e web                # browser tests
 ```
 
+Targets for `mcp`: `lint`, `typecheck`, `test`, `build`, `e2e` (the Inspector CLI on the built bin, then Playwright on the App views in a test host) and `inspect` (the Inspector web UI on the built bin). Targets for `core`: `lint`, `typecheck`, `test`.
+
 Targets for `web`: `dev`, `build`, `preview`, `lint`, `typecheck`, `test`, `e2e`, `seed` and `collect`. `dev`, `build` and `e2e` run `seed` first, which copies the fixtures into `apps/web/public/data` only when no data is there yet. A real Sweep overwrites them, and neither is committed.
 
 Use the target-first form, for example `pnpm nx test web`.
@@ -92,7 +94,7 @@ Nx caches `lint`, `typecheck`, `test` and `build`. Add `--skip-nx-cache` to reru
 ## Branches and commits
 
 - Branch from `develop` as `feat/...`, `fix/...` or `chore/...`, and open a PR to `develop`. `main` is release-only.
-- Commits follow [Conventional Commits](https://www.conventionalcommits.org/). The scope is the project name (`web`) or one of `repo`, `ci`, `deps`, `release`, `docs`. CI also checks the PR title against the same rules.
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org/). The scope is the project name (`web`, `mcp`, `core`) or one of `repo`, `ci`, `deps`, `release`, `docs`. CI also checks the PR title against the same rules.
 - Do not edit versions or `CHANGELOG.md` by hand. `nx release` owns them.
 - History is linear. Merge commits are refused locally and checked in CI. Fast-forward `main` to `develop` with `git push origin develop:main`, never a merge commit, so `main` keeps the same commits `nx release` reads.
 
@@ -113,11 +115,11 @@ CI runs the same, plus the linear-history check, on Node 24.
 
 ## How it ships
 
-| Workflow      | When                                              | What                                                                                                                     |
-| ------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `ci.yml`      | pull requests, pushes to `develop`                | linear-history check, lint, typecheck, unit and browser tests, build, PR title lint                                      |
-| `deploy.yml`  | push to `main`, 07:00 and 14:00 UTC daily, manual | runs the Sweep, builds, deploys to GitHub Pages                                                                          |
-| `release.yml` | push to `main`, manual                            | `nx release`: version from conventional commits, `CHANGELOG.md`, `vX.Y.Z` tag, GitHub Release, back-merge into `develop` |
+| Workflow      | When                                              | What                                                                                                                      |
+| ------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`      | pull requests, pushes to `develop`                | linear-history check, lint, typecheck, unit and browser tests, build, PR title lint                                       |
+| `deploy.yml`  | push to `main`, 07:00 and 14:00 UTC daily, manual | runs the Sweep, builds, deploys to GitHub Pages                                                                           |
+| `release.yml` | push to `main`, manual                            | `nx release` per group: version from conventional commits, `CHANGELOG.md`, tag, GitHub Release, npm for `mcp`, back-merge |
 
 GitHub cron has no time zone, so 7AM and 2PM are 07:00 and 14:00 UTC.
 
@@ -125,9 +127,13 @@ One-time setup on GitHub: Settings → Pages → Source: **GitHub Actions**. Opt
 
 ## Releases
 
-The app is versioned from `apps/web/package.json` and tagged `v<version>`.
+Two release groups, each from conventional commits on the files it holds:
 
-- Push to `main`: `release.yml` runs `nx release --skip-publish`, which bumps the version when there are releasable commits, updates `CHANGELOG.md`, commits, tags and creates a GitHub Release. It then starts a deploy, because pushes made with `GITHUB_TOKEN` do not trigger workflows, and back-merges `main` into `develop`.
-- The first release of the repository is run by hand: run the `Release` workflow with a `specifier` such as `1.0.0`. Until a release tag exists, the automatic run only prints a notice, because `nx release` would bump even a first release.
-- Later by hand: run the `Release` workflow with `patch`, `minor`, `major` or an exact version.
+- `web`, from `apps/web/package.json`, tagged `v<version>`. Never published.
+- `mcp`, from `apps/mcp/package.json`, tagged `mcp-v<version>` with `apps/mcp/CHANGELOG.md`, and published to npm as `@watchdog-sec/mcp`. A change to `packages/core` is a patch for both. A breaking change to a tool's contract is a major; a tool, field or view added is a minor.
+
+- Push to `main`: `release.yml` runs `nx release --skip-publish` for every group that has had its first release. A group with releasable commits gets a bump, its `CHANGELOG.md`, a commit, a tag and a GitHub Release. A `web` bump starts a deploy, because pushes made with `GITHUB_TOKEN` do not trigger workflows. An `mcp` bump builds the bin and publishes it with npm trusted publishing and provenance (OIDC, no token). Then `main` is back-merged into `develop`.
+- A group's first release is run by hand: run the `Release` workflow with its `group` and a `specifier` such as `1.0.0`. Until then the automatic run skips it, because `nx release` would bump even a first release.
+- Later by hand: run the `Release` workflow with `patch`, `minor`, `major` or an exact version, and optionally a `group`.
+- npm needs `@watchdog-sec/mcp` set up for trusted publishing from this repository's `release.yml` before the first publish.
 - Preview locally: `pnpm nx release --dry-run`.

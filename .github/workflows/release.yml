@@ -1,7 +1,8 @@
 name: Release
 
-# Versions the app from conventional commits on every push to main: bumps apps/web/package.json,
-# writes CHANGELOG.md, tags vX.Y.Z and creates a GitHub Release. Then it brings main back into develop.
+# Versions each release group from conventional commits on every push to main: web (tags vX.Y.Z,
+# never published) and mcp (tags mcp-vX.Y.Z, published to npm as @watchdog-sec/mcp). Each bump writes
+# the project's CHANGELOG.md and a GitHub Release. Then it brings main back into develop.
 on:
   push:
     branches: [main]
@@ -9,6 +10,10 @@ on:
     inputs:
       specifier:
         description: patch, minor, major or an exact version. Leave empty to use conventional commits.
+        required: false
+        type: string
+      group:
+        description: The release group to release by hand (web or mcp). Leave empty for every group that has had a release.
         required: false
         type: string
 
@@ -20,6 +25,8 @@ permissions:
   contents: write
   pull-requests: write
   actions: write
+  # npm trusted publishing (OIDC) with provenance: no NPM_TOKEN.
+  id-token: write
 
 jobs:
   release:
@@ -38,6 +45,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+          registry-url: https://registry.npmjs.org
 
       - run: pnpm install --frozen-lockfile
 
@@ -53,26 +61,50 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NX_SPECIFIER: ${{ inputs.specifier }}
+          NX_GROUP: ${{ inputs.group }}
         run: |
-          before=$(git rev-parse HEAD)
+          version() { node -p "require('./apps/$1/package.json').version"; }
+          tags() { case "$1" in web) git tag --list 'v*' ;; mcp) git tag --list 'mcp-v*' ;; esac; }
+          web_before=$(version web)
+          mcp_before=$(version mcp)
           args=(--skip-publish)
-          if [ -n "$NX_SPECIFIER" ]; then args+=("$NX_SPECIFIER"); fi
-          if [ -z "$(git tag --list 'v*')" ]; then
-            # nx bumps even a first release, so 0.1.0 would ship as 0.1.1: the first one is run by hand.
-            if [ -z "$NX_SPECIFIER" ]; then
-              echo "::notice::No release tag yet. Run the Release workflow with the first version as specifier (for example 1.0.0)."
-              echo "released=false" >> "$GITHUB_OUTPUT"
+          if [ -n "$NX_GROUP" ]; then
+            groups=$NX_GROUP
+            # nx bumps even a first release, so 0.1.0 would ship as 0.1.1: a group's first one is run by hand.
+            if [ -z "$(tags "$NX_GROUP")" ]; then
+              if [ -z "$NX_SPECIFIER" ]; then
+                echo "::error::$NX_GROUP has no release tag yet. Give its first version as specifier (for example 1.0.0)."
+                exit 1
+              fi
+              args+=(--first-release)
+            fi
+          else
+            # Only groups that have had their first release are released from conventional commits.
+            groups=$(for g in web mcp; do [ -n "$(tags $g)" ] && echo $g; done | paste -sd, -)
+            if [ -z "$groups" ]; then
+              echo "::notice::No release tag yet. Run the Release workflow by hand with a group and its first version as specifier (for example mcp and 1.0.0)."
               exit 0
             fi
-            args+=(--first-release)
           fi
+          args+=("--groups=$groups")
+          if [ -n "$NX_SPECIFIER" ]; then args+=("$NX_SPECIFIER"); fi
           pnpm nx release "${args[@]}"
-          if [ "$(git rev-parse HEAD)" != "$before" ]; then echo "released=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "$(version web)" != "$web_before" ]; then echo "web=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "$(version mcp)" != "$mcp_before" ]; then echo "mcp=true" >> "$GITHUB_OUTPUT"; fi
+
+      # Only when the mcp group was bumped. pnpm pack writes the workspace dependencies as versions.
+      - name: Publish @watchdog-sec/mcp to npm
+        if: steps.release.outputs.mcp == 'true'
+        run: |
+          pnpm nx build mcp --skip-nx-cache
+          cd apps/mcp
+          pnpm pack
+          npm publish ./watchdog-sec-mcp-*.tgz --provenance --access public
 
       # Pushes made with GITHUB_TOKEN do not trigger other workflows, so the deploy that shows the new
       # version number is started by hand.
       - name: Deploy the new version
-        if: steps.release.outputs.released == 'true'
+        if: steps.release.outputs.web == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run deploy.yml --ref main

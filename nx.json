@@ -10,9 +10,18 @@
     ]
   },
   "targetDefaults": {
-    "lint": { "cache": true, "inputs": ["default", "toolchain"] },
-    "typecheck": { "cache": true, "inputs": ["default", "^default", "toolchain"] },
-    "test": { "cache": true, "inputs": ["default", "^default", "toolchain"] },
+    "lint": {
+      "cache": true,
+      "inputs": ["default", "toolchain"]
+    },
+    "typecheck": {
+      "cache": true,
+      "inputs": ["default", "^default", "toolchain"]
+    },
+    "test": {
+      "cache": true,
+      "inputs": ["default", "^default", "toolchain"]
+    },
     "build": {
       "cache": true,
       "inputs": ["default", "^default", "toolchain"],
@@ -20,14 +29,42 @@
     }
   },
   "release": {
-    "projects": ["web"],
-    "releaseTag": { "pattern": "v{version}" },
-    "version": { "conventionalCommits": true, "fallbackCurrentVersionResolver": "disk" },
+    "groups": {
+      "web": {
+        "projects": ["web"],
+        "releaseTag": {
+          "pattern": "v{version}"
+        },
+        "changelog": {
+          "projectChangelogs": {
+            "createRelease": "github"
+          }
+        }
+      },
+      "mcp": {
+        "projects": ["mcp"],
+        "releaseTag": {
+          "pattern": "mcp-v{version}"
+        },
+        "changelog": {
+          "projectChangelogs": {
+            "createRelease": "github",
+            "file": "{projectRoot}/CHANGELOG.md"
+          }
+        }
+      }
+    },
+    "version": {
+      "conventionalCommits": true,
+      "fallbackCurrentVersionResolver": "disk"
+    },
     "changelog": {
-      "projectChangelogs": { "createRelease": "github" },
       "workspaceChangelog": false
     },
-    "git": { "commit": true, "tag": true }
+    "git": {
+      "commit": true,
+      "tag": true
+    }
   },
   "analytics": false
 }
