@@ -2,14 +2,42 @@
   "name": "@watchdog-sec/mcp",
   "version": "0.0.0",
   "description": "watchdog's MCP server: query the published Threat feed and Scan a repo's dependencies from a coding agent.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "security",
+    "vulnerabilities",
+    "cve",
+    "dependency-scanning",
+    "watchdog"
+  ],
+  "homepage": "https://tinesoft.github.io/watchdog/",
+  "bugs": {
+    "url": "https://github.com/tinesoft/watchdog/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tinesoft/watchdog.git",
+    "directory": "apps/mcp"
+  },
+  "license": "MIT",
   "type": "module",
   "bin": {
     "watchdog-mcp": "dist/index.js"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
   "engines": {
     "node": ">=22"
   },
-  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@modelcontextprotocol/server": "^2.4.0",
