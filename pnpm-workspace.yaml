@@ -4,3 +4,5 @@ packages:
 allowBuilds:
   nx: true
   esbuild: true
+  # Its postinstall only installs a source checkout's clients, and no-ops as a dependency.
+  '@modelcontextprotocol/inspector': false

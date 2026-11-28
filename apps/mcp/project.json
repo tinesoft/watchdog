@@ -1,0 +1,41 @@
+{
+  "name": "mcp",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/mcp/src",
+  "projectType": "application",
+  "targets": {
+    "lint": {
+      "command": "eslint apps/mcp"
+    },
+    "typecheck": {
+      "command": "tsc --noEmit -p apps/mcp"
+    },
+    "test": {
+      "command": "vitest run",
+      "options": {
+        "cwd": "apps/mcp"
+      }
+    },
+    "build": {
+      "command": "node scripts/build.ts",
+      "options": {
+        "cwd": "apps/mcp"
+      }
+    },
+    "e2e": {
+      "command": "vitest run -c vitest.e2e.config.ts",
+      "options": {
+        "cwd": "apps/mcp"
+      },
+      "dependsOn": ["build"]
+    },
+    "inspect": {
+      "command": "mcp-inspector node dist/index.js",
+      "options": {
+        "cwd": "apps/mcp"
+      },
+      "dependsOn": ["build"],
+      "cache": false
+    }
+  }
+}
