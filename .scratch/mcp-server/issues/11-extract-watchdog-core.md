@@ -1,6 +1,6 @@
 # Extract the shared logic into @watchdog-sec/core
 
-Status: ready-for-agent
+Status: done
 Blocked by:
 
 ## Why
@@ -23,3 +23,7 @@ The MCP server needs the same Mine, Risk, Scan, version, fix-command, OSV and Sw
 - [ ] `apps/web/src/lib` holds only the web-only modules, and nothing imports across `../web/src/lib`.
 - [ ] `nx graph` shows `web → core`. A change in `packages/core` marks `web` as affected.
 - [ ] A screenshot of the web app (`scripts/shot.ts`) matches the one taken before the move, in both themes.
+
+## Comments
+
+- 2026-11-28: Implemented on `feat/mcp-server`; see the commit for this ticket.

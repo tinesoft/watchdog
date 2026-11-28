@@ -130,6 +130,8 @@ export class Feed {
     const old = this.snap!
     const status = await getJson<SweepStatus>(this.deps, 'status', this.etags.status, true)
     if (status === 'unchanged') return
+    // Only a sample feed has no status.json: on a swept one, losing it is a failure.
+    if (!status.body && !old.sample) throw new Error('status.json is missing')
     const collectedAt = status.body?.collectedAt ?? null
     if (collectedAt === old.collectedAt) {
       this.etags.status = status.etag

@@ -1,6 +1,6 @@
 # Make the Scan's fix target and commands right for every ecosystem
 
-Status: ready-for-agent
+Status: done
 Blocked by: 11
 
 ## Why
@@ -40,3 +40,7 @@ The MCP fix plan leads with these commands. See spec §5 and [Which fixed versio
 - [ ] A collector unit test turns a GHSA fixture with two ranges for one package into `affected: "A < B · C < D"` and `fixed: "B · D"`, and a version on the second branch is now matched.
 - [ ] `matchDeps` puts an Exploited finding above a higher-CVSS one that isn't Exploited.
 - [ ] The web Scan and detail pane show the new commands, and the existing e2e tests pass (update the expectations that encoded the old commands).
+
+## Comments
+
+- 2026-11-28: Implemented on `feat/mcp-server`; see the commit for this ticket.

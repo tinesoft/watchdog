@@ -138,14 +138,16 @@ export function scanHandler(ctx: ToolContext) {
     let osv: { dep: Dep; file: string; ids: string[] }[] = []
     let osvError: string | undefined
     if (args.checkOsv) {
-      const fileOf = new Map<string, string>()
+      // Each dependency once, with the first file that holds it.
+      const fileOf = new Map<string, { dep: Dep; file: string }>()
       for (const f of read)
-        for (const d of f.deps) if (!fileOf.has(key(d))) fileOf.set(key(d), f.label)
-      const deps = [...fileOf.keys()].map(k => depOf(read, k))
+        for (const d of f.deps)
+          if (!fileOf.has(key(d))) fileOf.set(key(d), { dep: plain(d) as Dep, file: f.label })
+      const deps = [...fileOf.values()].map(x => x.dep)
       try {
         osv = (await queryOsv(deps, osvFetch(ctx)))
           .filter(h => !flagged.has(key(h.dep)))
-          .map(h => ({ dep: h.dep, file: fileOf.get(key(h.dep))!, ids: h.ids }))
+          .map(h => ({ dep: h.dep, file: fileOf.get(key(h.dep))!.file, ids: h.ids }))
       } catch (err) {
         osvError = /^OSV answered \d+$/.test((err as Error).message)
           ? (err as Error).message.replace('OSV', 'OSV.dev')
@@ -222,10 +224,6 @@ function osvFetch(ctx: ToolContext): typeof fetch {
 
 const key = (d: Dep) => `${d.eco}:${d.name}@${d.version}`
 const plain = (d: Dep) => ({ name: d.name, version: d.version, eco: d.eco })
-function depOf(read: Read[], k: string): Dep {
-  for (const f of read) for (const d of f.deps) if (key(d) === k) return plain(d) as Dep
-  throw new Error('unreachable')
-}
 
 function scanText(
   read: Read[],

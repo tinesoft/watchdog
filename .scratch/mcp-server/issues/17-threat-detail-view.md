@@ -1,6 +1,6 @@
 # Render the Threat detail App view
 
-Status: ready-for-agent
+Status: done
 Blocked by: 15
 
 ## Why
@@ -30,3 +30,8 @@ Hosts that render MCP Apps (Claude Desktop, VS Code, Cursor) get a compact Threa
 - [ ] A refused clipboard selects the command and says "press ⌘C".
 - [ ] Inspector smoke: `--app-info` on `get_threat` exits 0 with `ui://watchdog/threat.html`.
 - [ ] The view's HTML is under 60 KB, and the server reads no files at runtime to serve it.
+
+## Comments
+
+- 2026-11-28: Implemented on `feat/mcp-server`; see the commit for this ticket.
+- The views speak the MCP Apps postMessage protocol through a small client (`src/views/host.ts`) typed against ext-apps, not ext-apps' `App` class, which bundles to about 650 KB with the MCP client and zod and could not meet the 60 KB limit. The Playwright tests drive the views through ext-apps' real `AppBridge`.

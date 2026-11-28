@@ -1,6 +1,6 @@
 # Add scan_dependencies and the check_repo prompt
 
-Status: ready-for-agent
+Status: done
 Blocked by: 12, 13, 14
 
 ## Why
@@ -30,3 +30,7 @@ This is the main job for a coding agent: check this repo's dependencies and say 
 - [ ] OSV: hits already covered by watchdog are dropped, and a 503 gives `osvError` with the call still succeeding.
 - [ ] With 150 matching findings, the result holds 100, sets `truncated`, and stays under the spec §3 size limits.
 - [ ] Inspector smoke: `tools/call scan_dependencies` on the fixture repo, and `prompts/get --prompt-name check_repo`.
+
+## Comments
+
+- 2026-11-28: Implemented on `feat/mcp-server`; see the commit for this ticket.
