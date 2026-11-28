@@ -54,7 +54,7 @@ describe('sanitize', () => {
 })
 
 import { mergeThreat } from '../scripts/collect/merge.ts'
-import { rangeOf } from '../scripts/collect/ghsa.ts'
+import { rangeOf, toCandidate as ghsaCandidate } from '../scripts/collect/ghsa.ts'
 import { parseFeed, cvesIn } from '../scripts/collect/feed.ts'
 import { buildFeed } from '../scripts/collect/rss.ts'
 import { threatTypeOf, categoryOf, severityOf } from '../scripts/collect/enrich.ts'
@@ -134,6 +134,44 @@ describe('collector: GHSA ranges', () => {
     expect(isAffected('1.1.0', rangeOf('>= 1.0.0, < 1.2.3'))).toBe(true)
     expect(isAffected('1.2.3', rangeOf('>= 1.0.0, < 1.2.3'))).toBe(false)
     expect(isAffected('9.0.0', rangeOf('>= 3.0'))).toBe(true)
+  })
+})
+
+describe('collector: GHSA branches', () => {
+  const advisory = {
+    ghsa_id: 'GHSA-1',
+    cve_id: 'CVE-2026-1',
+    summary: 'RCE in next',
+    description: null,
+    published_at: '2026-11-01T00:00:00Z',
+    cvss: { score: 9.8 },
+    cwes: null,
+    vulnerabilities: [
+      {
+        package: { ecosystem: 'npm', name: 'next' },
+        vulnerable_version_range: '>= 13.0.0, < 13.5.9',
+        first_patched_version: '13.5.9',
+      },
+      {
+        package: { ecosystem: 'npm', name: 'next' },
+        vulnerable_version_range: '>= 14.0.0, < 14.2.25',
+        first_patched_version: '14.2.25',
+      },
+      {
+        package: { ecosystem: 'npm', name: 'other' },
+        vulnerable_version_range: '< 9.0.0',
+        first_patched_version: '9.0.0',
+      },
+    ],
+  }
+  it('keeps every range of the first package, joined with ·', () => {
+    const c = ghsaCandidate(advisory)
+    expect(c).toMatchObject({
+      pkg: 'next',
+      affected: '13.0.0 < 13.5.9 · 14.0.0 < 14.2.25',
+      fixed: '13.5.9 · 14.2.25',
+    })
+    expect(isAffected('14.1.0', c.affected!)).toBe(true)
   })
 })
 

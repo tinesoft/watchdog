@@ -3,7 +3,7 @@ import sources from '../data/sources.json'
 import { icons } from '../lib/icons'
 import {
   ago,
-  fixCommand,
+  fixCommands,
   nextSweep,
   until,
   type CatalogEntry,
@@ -358,7 +358,7 @@ const detailEmpty = `<aside aria-label="Threat details" class="detail-pane detai
 export function detail(c: Ctx): string {
   const v = c.rows.find(r => r.id === c.e.sel)
   if (!v) return ''
-  const cmd = fixCommand(v)
+  const cmds = fixCommands(v)
   const product = (v.eco ? v.eco + ' · ' : '') + v.pkg
   const picks = (Object.keys(statusLabel) as TriageStatus[])
     .map(
@@ -375,7 +375,7 @@ export function detail(c: Ctx): string {
 ${v.exploited ? `<div style="border: 1px solid var(--crit); background: var(--crit-bg); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px"><span class="kev">exploited in the wild</span><span style="font-size: 14px; color: var(--crit-soft)">Listed in CISA’s KEV catalog. Required action: ${esc(v.kevAction ?? 'See the KEV entry.')}</span></div>` : ''}
 <p style="margin: 0; color: var(--text2); line-height: 1.6">${esc(v.summary)}</p>
 <div style="border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px"><span class="mono" style="font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">How to fix</span>
-<dl style="margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 13px"><dt style="color: var(--dim)">Package</dt><dd class="mono" style="margin: 0">${esc(product)}</dd><dt style="color: var(--dim)">Affected</dt><dd class="mono" style="margin: 0; color: var(--high-t)">${esc(v.affected ?? 'See advisory')}</dd><dt style="color: var(--dim)">Fixed in</dt><dd class="mono" style="margin: 0; color: var(--lime)">${esc(v.fixed ?? 'See advisory')}</dd></dl>${cmd ? cmdBox(cmd) : ''}</div>
+<dl style="margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 13px"><dt style="color: var(--dim)">Package</dt><dd class="mono" style="margin: 0">${esc(product)}</dd><dt style="color: var(--dim)">Affected</dt><dd class="mono" style="margin: 0; color: var(--high-t)">${esc(v.affected ?? 'See advisory')}</dd><dt style="color: var(--dim)">Fixed in</dt><dd class="mono" style="margin: 0; color: var(--lime)">${esc(v.fixed ?? 'See advisory')}</dd></dl>${cmds.map(c => `<span class="mono" style="font-size: 12px; color: var(--dim)">${esc(c.label)}</span>${cmdBox(c.cmd)}`).join('')}</div>
 ${advisoriesBox(v)}<div style="border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px"><span class="mono" style="font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">Your triage</span><div style="display: flex; flex-wrap: wrap; gap: 6px">${picks}</div>
 <label for="wd-note" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Notes</label><textarea id="wd-note" data-in="note" rows="2" placeholder="Notes: where it runs, owner, ticket…" style="width: 100%; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); padding: 10px 12px; font: 400 13px 'JetBrains Mono', monospace; resize: vertical">${esc(c.p.notes[v.id] ?? '')}</textarea></div>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><button type="button" class="btn btn-p" data-act="issue">Open GitHub issue</button><button type="button" class="btn btn-g" data-act="copy-md">Copy as Markdown</button><button type="button" class="btn btn-g" data-act="copy-link">Copy link</button><button type="button" class="btn btn-g" data-act="add-stack">Add to my stack</button></div></aside>`
@@ -546,7 +546,7 @@ ${s.note ? `<span style="font-size: 13px; color: var(--muted)">${esc(s.note)}</s
 ${s.findings
   .map(
     f => `<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line)"><div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center"><span class="mono" style="font-weight: 600; font-size: 14px">${esc(f.dep.name)} <span style="color: var(--dim)">${esc(f.dep.version)}</span></span>${f.target ? `<span class="mono" style="font-size: 12px">${esc(f.dep.eco)} → <span style="color: var(--lime)">${esc(f.target)}</span></span>` : ''}</div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px">${f.threats.map(t => `<button type="button" class="sev sev-${t.severity}" data-act="open-cve" data-arg="${esc(t.id)}" style="all: unset; cursor: pointer; box-sizing: border-box" title="${esc(t.title)}"><span class="sev sev-${t.severity}">${esc(t.id)}</span></button>`).join('')}</div>${f.cmd ? cmdBox(f.cmd) : ''}</div>`,
+<div style="display: flex; flex-wrap: wrap; gap: 6px">${f.threats.map(t => `<button type="button" class="sev sev-${t.severity}" data-act="open-cve" data-arg="${esc(t.id)}" style="all: unset; cursor: pointer; box-sizing: border-box" title="${esc(t.title)}"><span class="sev sev-${t.severity}">${esc(t.id)}</span></button>`).join('')}</div>${f.cmd ? cmdBox(f.cmd) : `<span style="font-size: 13px; color: var(--muted)">No fixed version known: see the advisory.</span>`}</div>`,
   )
   .join('')}
 ${osvOnly
