@@ -86,6 +86,29 @@ describe('the built bin, through the Inspector CLI', () => {
     expect(out.sources).toHaveLength(3)
   })
 
+  it('answers get_threat and search_threats', async () => {
+    const g = await inspect(
+      ...['--method', 'tools/call', '--tool-name', 'get_threat'],
+      ...['--tool-arg', 'id=CVE-2021-44228', '--format', 'json'],
+    )
+    expect(g.code).toBe(0)
+    expect(json(g.stdout).result.structuredContent.threat).toMatchObject({
+      id: 'CVE-2021-44228',
+      exploited: true,
+      fixCommands: [{ label: 'Maven' }, { label: expect.stringMatching(/^Gradle/) }],
+    })
+    const s = await inspect(
+      ...['--method', 'tools/call', '--tool-name', 'search_threats'],
+      ...['--tool-arg', 'limit=3', 'exploited=true', '--format', 'json'],
+    )
+    expect(s.code).toBe(0)
+    expect(json(s.stdout).result.structuredContent).toMatchObject({
+      total: 4,
+      truncated: true,
+      threats: [{ id: 'CVE-2021-44228' }, {}, {}],
+    })
+  })
+
   it('has no App for sweep_status', async () => {
     const r = await inspect('--method', 'tools/call', '--tool-name', 'sweep_status', '--app-info')
     expect(r.code).toBe(2)
