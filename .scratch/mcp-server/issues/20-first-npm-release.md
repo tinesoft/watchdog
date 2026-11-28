@@ -9,9 +9,10 @@ These steps need the maintainer's npm and GitHub access. See spec §8.
 
 ## What to do (human)
 
-1. On npmjs.com, add a trusted publisher for `@watchdog-sec/mcp`: GitHub Actions, repository `tinesoft/watchdog`, workflow `release.yml`. If npm requires the package to exist first, publish 1.0.0 once by hand from the CI build and then add the publisher.
-2. Run the Release workflow on `main` with `specifier` `1.0.0` for the `mcp` group.
-3. Check that the npm page shows the provenance badge, and that `claude mcp add --scope user watchdog -- npx -y @watchdog-sec/mcp` works in a clean shell.
+1. Add the npm publish token as the repository secret `NPM_TOKEN` (`gh secret set NPM_TOKEN`, which prompts for it). `release.yml` publishes with it while it is set.
+2. Merge to `main`, then run the Release workflow on `main` with `group` `mcp` and `specifier` `1.0.0`.
+3. On npmjs.com, add a trusted publisher for `@watchdog-sec/mcp`: GitHub Actions, repository `tinesoft/watchdog`, workflow `release.yml`. Then delete the `NPM_TOKEN` secret and revoke the token, so later releases go through OIDC.
+4. Check that the npm page shows the provenance badge, and that `claude mcp add --scope user watchdog -- npx -y @watchdog-sec/mcp` works in a clean shell.
 
 ## Acceptance criteria
 

@@ -132,8 +132,8 @@ Two release groups, each from conventional commits on the files it holds:
 - `web`, from `apps/web/package.json`, tagged `v<version>`. Never published.
 - `mcp`, from `apps/mcp/package.json`, tagged `mcp-v<version>` with `apps/mcp/CHANGELOG.md`, and published to npm as `@watchdog-sec/mcp`. A change to `packages/core` is a patch for both. A breaking change to a tool's contract is a major; a tool, field or view added is a minor.
 
-- Push to `main`: `release.yml` runs `nx release --skip-publish` for every group that has had its first release. A group with releasable commits gets a bump, its `CHANGELOG.md`, a commit, a tag and a GitHub Release. A `web` bump starts a deploy, because pushes made with `GITHUB_TOKEN` do not trigger workflows. An `mcp` bump builds the bin and publishes it with npm trusted publishing and provenance (OIDC, no token). Then `main` is back-merged into `develop`.
+- Push to `main`: `release.yml` runs `nx release --skip-publish` for every group that has had its first release. A group with releasable commits gets a bump, its `CHANGELOG.md`, a commit, a tag and a GitHub Release. A `web` bump starts a deploy, because pushes made with `GITHUB_TOKEN` do not trigger workflows. An `mcp` bump builds the bin and publishes it to npm with provenance, through trusted publishing (OIDC). Then `main` is back-merged into `develop`.
 - A group's first release is run by hand: run the `Release` workflow with its `group` and a `specifier` such as `1.0.0`. Until then the automatic run skips it, because `nx release` would bump even a first release.
 - Later by hand: run the `Release` workflow with `patch`, `minor`, `major` or an exact version, and optionally a `group`.
-- npm needs `@watchdog-sec/mcp` set up for trusted publishing from this repository's `release.yml` before the first publish.
+- The first publish uses the `NPM_TOKEN` repository secret, because npm sets up trusted publishing only for a package that exists. Then add `release.yml` in this repository as the package's trusted publisher on npmjs.com, and delete the secret and the token.
 - Preview locally: `pnpm nx release --dry-run`.
