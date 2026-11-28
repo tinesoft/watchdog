@@ -1,6 +1,8 @@
 import { McpServer } from '@modelcontextprotocol/server'
 import { VERSION } from './config.ts'
 import { feedOf, type ServerDeps, type ToolContext } from './context.ts'
+import { registerGetThreat } from './tools/get-threat.ts'
+import { registerSearchThreats } from './tools/search-threats.ts'
 import { registerSweepStatus } from './tools/sweep-status.ts'
 
 export type { ServerDeps } from './context.ts'
@@ -19,6 +21,8 @@ export function createServer(deps: ServerDeps): McpServer {
     },
   )
   const ctx: ToolContext = { deps, feed: feedOf(deps) }
+  registerGetThreat(server, ctx)
+  registerSearchThreats(server, ctx)
   registerSweepStatus(server, ctx)
   return server
 }
