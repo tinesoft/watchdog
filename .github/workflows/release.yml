@@ -25,7 +25,7 @@ permissions:
   contents: write
   pull-requests: write
   actions: write
-  # npm trusted publishing (OIDC) with provenance: no NPM_TOKEN.
+  # npm provenance, and trusted publishing (OIDC) once npm has it set up.
   id-token: write
 
 jobs:
@@ -93,8 +93,12 @@ jobs:
           if [ "$(version mcp)" != "$mcp_before" ]; then echo "mcp=true" >> "$GITHUB_OUTPUT"; fi
 
       # Only when the mcp group was bumped. pnpm pack writes the workspace dependencies as versions.
+      # npm uses trusted publishing (OIDC) when it is set up for the package. NPM_TOKEN is only for the
+      # first publish, before the package exists: delete the secret once trusted publishing is on.
       - name: Publish @watchdog-sec/mcp to npm
         if: steps.release.outputs.mcp == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           pnpm nx build mcp --skip-nx-cache
           cd apps/mcp
