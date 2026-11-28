@@ -8,6 +8,8 @@ export interface ServerDeps {
   feedUrl: string
   /** Per-request timeout for the feed and OSV.dev. Default 10 s. */
   timeoutMs?: number
+  /** Reads a dependency file as UTF-8. Default: the file system. */
+  readFile?: (path: string) => Promise<string>
 }
 
 /** What every tool gets: the shared feed and the outside world. */

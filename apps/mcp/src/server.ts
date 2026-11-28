@@ -1,7 +1,9 @@
 import { McpServer } from '@modelcontextprotocol/server'
 import { VERSION } from './config.ts'
 import { feedOf, type ServerDeps, type ToolContext } from './context.ts'
+import { registerCheckRepo } from './prompts/check-repo.ts'
 import { registerGetThreat } from './tools/get-threat.ts'
+import { registerScanDependencies } from './tools/scan-dependencies.ts'
 import { registerSearchThreats } from './tools/search-threats.ts'
 import { registerSweepStatus } from './tools/sweep-status.ts'
 
@@ -23,6 +25,8 @@ export function createServer(deps: ServerDeps): McpServer {
   const ctx: ToolContext = { deps, feed: feedOf(deps) }
   registerGetThreat(server, ctx)
   registerSearchThreats(server, ctx)
+  registerScanDependencies(server, ctx)
   registerSweepStatus(server, ctx)
+  registerCheckRepo(server)
   return server
 }
