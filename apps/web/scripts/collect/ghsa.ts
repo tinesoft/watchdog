@@ -62,6 +62,12 @@ interface Raw {
 
 export function toCandidate(a: Raw): Candidate {
   const v = a.vulnerabilities?.[0]
+  // One advisory can fix several branches of a package: keep every range, so each branch matches.
+  // Entries for other packages are ignored; only the first package becomes the Threat.
+  const same = (a.vulnerabilities ?? []).filter(
+    x => x.package?.name === v?.package?.name && x.package?.ecosystem === v?.package?.ecosystem,
+  )
+  const join = (xs: (string | null | undefined)[]) => xs.filter(Boolean).join(' · ') || undefined
   const eco = v?.package ? (ECO[v.package.ecosystem] ?? v.package.ecosystem) : undefined
   return {
     id: a.cve_id ?? a.ghsa_id,
@@ -72,8 +78,8 @@ export function toCandidate(a: Raw): Candidate {
     published: a.published_at.slice(0, 10),
     eco,
     pkg: v?.package?.name,
-    affected: rangeOf(v?.vulnerable_version_range) || undefined,
-    fixed: v?.first_patched_version ?? undefined,
+    affected: join(same.map(x => rangeOf(x.vulnerable_version_range))),
+    fixed: join(same.map(x => x.first_patched_version)),
     cwes: (a.cwes ?? []).map(c => c.cwe_id),
   }
 }

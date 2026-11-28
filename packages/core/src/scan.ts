@@ -1,6 +1,7 @@
-import { fixCommand } from './fixcmd.ts'
+import { fixCommand, fixTarget } from './fixcmd.ts'
+import { risk } from './risk.ts'
 import type { Threat } from './types.ts'
-import { compareVersions, isAffected } from './version.ts'
+import { isAffected } from './version.ts'
 
 export type Ecosystem = 'npm' | 'PyPI' | 'Maven' | 'Go' | 'crates.io' | 'RubyGems' | 'Packagist'
 export interface Dep {
@@ -192,40 +193,38 @@ function pomXml(text: string): Dep[] {
 
 export interface Finding {
   dep: Dep
+  /** In Risk order. */
   threats: Threat[]
-  /** Highest fixed version across the threats, when known. */
+  /** The version to upgrade to (see `fixTarget`), or '' when none can be picked. */
   target: string
+  /** The command that moves to `target`, or '' when there is none. */
   cmd: string
 }
 
-/** The highest version number mentioned in a free-text "fixed" field. */
-export function highestFixed(threats: Pick<Threat, 'fixed'>[]): string {
-  const all = threats.flatMap(t => String(t.fixed ?? '').match(/\d+(\.\d+)+/g) ?? [])
-  return all.sort(compareVersions).at(-1) ?? ''
-}
+const byRisk = (a: Threat, b: Threat) => risk(b, false) - risk(a, false)
 
+/** Findings in Risk order: Exploited first, then CVSS, each with its Threats in Risk order. */
 export function matchDeps(deps: Dep[], threats: Threat[]): Finding[] {
   const out: Finding[] = []
   for (const dep of deps) {
-    const hits = threats.filter(
-      t =>
-        t.eco === dep.eco &&
-        t.pkg.toLowerCase() === dep.name.toLowerCase() &&
-        isAffected(dep.version, t.affected),
-    )
+    const hits = threats
+      .filter(
+        t =>
+          t.eco === dep.eco &&
+          t.pkg.toLowerCase() === dep.name.toLowerCase() &&
+          isAffected(dep.version, t.affected),
+      )
+      .sort(byRisk)
     if (!hits.length) continue
-    const target = highestFixed(hits)
-    const top = hits.find(t => String(t.fixed ?? '').includes(target)) ?? hits[0]!
+    const target = fixTarget(dep.version, hits)
     out.push({
       dep,
       threats: hits,
       target,
-      cmd: fixCommand({ eco: dep.eco, pkg: dep.name, fixed: top.fixed }),
+      cmd: target ? fixCommand({ eco: dep.eco, pkg: dep.name }, target) : '',
     })
   }
-  return out.sort(
-    (a, b) => Math.max(...b.threats.map(t => t.cvss)) - Math.max(...a.threats.map(t => t.cvss)),
-  )
+  return out.sort((a, b) => byRisk(a.threats[0]!, b.threats[0]!))
 }
 
 // ---- alerts ---------------------------------------------------------------

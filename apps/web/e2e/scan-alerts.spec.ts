@@ -22,7 +22,7 @@ test('scan finds the design example and offers upgrade commands', async ({ page 
   await expect(page.getByText('4 deps scanned')).toBeVisible()
   await expect(page.getByText('3 vulnerable')).toBeVisible()
   await expect(page.getByText('2 critical')).toBeVisible()
-  await expect(page.getByText('npm install next@15.2.3')).toBeVisible()
+  await expect(page.getByText('npm install next@14.2.25')).toBeVisible()
 })
 
 test('scan reads a dropped or chosen file by name', async ({ page }) => {
@@ -98,4 +98,25 @@ test('browser alerts notify once per new threat in the stack', async ({ page, co
   await expect.poll(notes).toHaveLength(2)
   expect((await notes())[1]).toContain('CVE-2025-29927')
   expect((await notes())[1]).not.toContain('CVE-2021-44228')
+})
+
+test('a pom.xml finding gets the mvn command, and its Threat shows the Maven and Gradle lines', async ({
+  page,
+}) => {
+  await page
+    .locator('#wd-scan-text')
+    .fill(
+      '<project><dependencies><dependency><groupId>org.apache.logging.log4j</groupId><artifactId>log4j-core</artifactId><version>2.14.1</version></dependency></dependencies></project>',
+    )
+  await page.getByRole('button', { name: 'Sniff it' }).click()
+  const mvn =
+    'mvn versions:use-dep-version -Dincludes=org.apache.logging.log4j:log4j-core -DdepVersion=2.17.1 -DforceVersion=true'
+  await expect(page.getByText(mvn)).toBeVisible()
+  await page.getByRole('button', { name: 'CVE-2021-44228' }).click()
+  const pane = page.getByRole('complementary', { name: 'Threat details' })
+  await expect(pane.getByText('Gradle: update the version in build.gradle')).toBeVisible()
+  await expect(
+    pane.getByText('implementation("org.apache.logging.log4j:log4j-core:2.17.1")'),
+  ).toBeVisible()
+  await expect(pane.getByText(mvn)).toBeVisible()
 })

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { fixCommand } from '../src/fixcmd.ts'
 import { isMine } from '../src/match.ts'
 import { risk } from '../src/risk.ts'
 
@@ -30,32 +29,6 @@ describe('isMine', () => {
     expect(() => isMine(next, ['c++', '(', '[x'])).not.toThrow()
   })
   it('is false for an empty Stack', () => expect(isMine(next, [])).toBe(false))
-})
-
-describe('fixCommand', () => {
-  it('picks the highest fixed version', () =>
-    expect(
-      fixCommand({ eco: 'npm', pkg: 'next', fixed: '12.3.5 · 13.5.9 · 14.2.25 · 15.2.3' }),
-    ).toBe('npm install next@15.2.3'))
-  it('sorts numerically, not lexically', () =>
-    expect(fixCommand({ eco: 'npm', pkg: 'x', fixed: '1.9.0 · 1.10.0' })).toBe(
-      'npm install x@1.10.0',
-    ))
-  it('covers Maven, Go and PyPI', () => {
-    expect(fixCommand({ eco: 'Maven', pkg: 'g:a', fixed: '2.17.1' })).toBe(
-      'implementation("g:a:2.17.1")',
-    )
-    expect(fixCommand({ eco: 'Go', pkg: 'stdlib', fixed: '1.22.4' })).toBe(
-      'go mod edit -toolchain=go1.22.4',
-    )
-    expect(fixCommand({ eco: 'PyPI', pkg: 'django', fixed: '5.0.2' })).toBe(
-      'pip install django==5.0.2',
-    )
-  })
-  it('is empty without an ecosystem or a version', () => {
-    expect(fixCommand({ eco: null, pkg: 'x', fixed: '1.0.0' })).toBe('')
-    expect(fixCommand({ eco: 'npm', pkg: 'x', fixed: 'See advisory' })).toBe('')
-  })
 })
 
 import { ago, nextSweep, until } from '../src/sweep.ts'
@@ -175,7 +148,8 @@ describe('scan matching', () => {
       'follow-redirects',
     ])
     expect(found[0]!.cmd).toBe('npm install @modelcontextprotocol/inspector@0.14.1')
-    expect(found[1]!.cmd).toBe('npm install next@15.2.3')
+    // 14.1.0 stays on its major: 14.2.25, not 15.2.3.
+    expect(found[1]!.cmd).toBe('npm install next@14.2.25')
   })
   it('does not flag a fixed version', () =>
     expect(
