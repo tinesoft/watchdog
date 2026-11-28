@@ -135,7 +135,7 @@ Every decision here was made with the maintainer, and the reasons are on the tic
   | Packagist                     | `composer require "vendor/pkg:^v"`                                               |
   | RubyGems                      | `bundle update --conservative name`, shown with the target                       |
 
-  In the Threat detail there is no file to go by, so a Maven Threat lists both its Maven and Gradle commands (`fixCommands`).
+  In the Threat detail there is no file or installed version to go by. `fixCommands` gives one command for each release line the `fixed` field names (labelled by major, such as `npm 14.x`, or by minor when the lines share a major, such as `Go 1.21.x`), at that line's highest fix, so nobody is told to jump a major. A Maven Threat lists both its Maven and Gradle commands for each line.
 
 - **New Scan formats**: `gradle.lockfile`, NuGet's `packages.lock.json`, and `*.csproj` (`<PackageReference>`). `Ecosystem` gains `NuGet`.
 - **Collector (`scripts/collect/ghsa.ts`)**: for every `vulnerabilities` entry for the same package as the first one, join the ranges into `affected` and the `first_patched_version`s into `fixed`, both with `·`.
@@ -149,8 +149,8 @@ Every decision here was made with the maintainer, and the reasons are on the tic
   - Actions: Copy (if the host refuses the clipboard, it selects the text and says "press ⌘C"), Open on watchdog and Copy link (through `ui/open-link`), and "Copy all". Nothing changes state.
   - The reference layout is the prototype on branch `prototype/mcp-app-views` (`apps/mcp/prototype/app-views.prototype.html`).
 - **Scan results**: a fix plan.
-  - **Header**: "N upgrades fix M Threats, K Exploited", then "In Risk order. Do number 1 first."
-  - **Steps**: one numbered step per finding. Each has its command with Copy, then `name version → target`, its file and the CVE chips (one severity-coloured chip per Threat, with CVSS and an Exploited marker). An Exploited step number is drawn in the critical colour. A step with no target says "No fixed version known: see the advisory ↗".
+  - **Header**: "N upgrades fix M Threats, K Exploited", then "In Risk order. Do number 1 first." M and K count distinct Threats: K is how many of the M are Exploited.
+  - **Steps**: one numbered step per finding. Each has its command with Copy, then `name version → target`, its file and the CVE chips (one severity-coloured chip per Threat, with CVSS and an Exploited marker). An Exploited step number is drawn in the critical colour. A step with no target says "No fixed version known: check its Advisories", which opens its Threat in place, as a chip does, to the Advisories under Sources.
   - **Copy all**: one "Copy all <eco> commands (n)" button per ecosystem with more than one finding.
   - **After the steps**: the files scanned and the files skipped, then "Also known to OSV.dev, not in watchdog's feed".
   - **States**: a stale banner, an overdue banner, an OSV-failed warning, and a "Clean." empty state.

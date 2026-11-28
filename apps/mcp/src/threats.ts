@@ -46,7 +46,7 @@ export const fullThreatSchema = compactThreatSchema.extend({
     .describe("Other Sources' records about this Threat"),
   fixCommands: z
     .array(z.object({ label: z.string(), cmd: z.string() }))
-    .describe('Commands that move to the highest fixed version'),
+    .describe('One command for each release line with a fix, at its highest fixed version'),
   reports: z
     .array(z.object({ lab: z.string(), title: z.string(), date: z.string(), url: z.string() }))
     .describe('Field reports that name this Threat'),

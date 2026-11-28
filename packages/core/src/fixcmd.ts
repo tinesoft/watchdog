@@ -84,22 +84,48 @@ export interface FixCommand {
 }
 
 /**
- * The commands for a Threat on its own, with no file to go by: they move to its highest fixed
- * version. A Maven Threat gets both its Maven and its Gradle line.
+ * The release lines a `fixed` field names, each with its highest fixed version, in version order.
+ * A line is the major ("14.x") when the majors differ, else the minor ("1.21.x"). '' names the line
+ * when there is only one.
+ */
+function fixLines(fixed: string | null | undefined): { line: string; version: string }[] {
+  const vs = [...new Set(fixVersions(fixed))].sort(compareVersions)
+  const majors = vs.map(major)
+  const byMajor = new Set(majors).size === vs.length
+  const lines = new Map<string, string>()
+  for (const v of vs) {
+    const key = byMajor
+      ? major(v)
+      : v
+          .split(/[.\-+_]/)
+          .slice(0, 2)
+          .join('.')
+    lines.set(`${key}.x`, v) // sorted, so the last one kept is the line's highest
+  }
+  if (lines.size <= 1) return vs.length ? [{ line: '', version: vs.at(-1)! }] : []
+  return [...lines].map(([line, version]) => ({ line, version }))
+}
+
+/**
+ * The commands for a Threat on its own, with no installed version to go by: one for each release
+ * line it names a fix on, so nobody is told to jump a major. A Maven Threat gets a Maven and a Gradle
+ * line for each.
  */
 export function fixCommands(t: Pick<Threat, 'eco' | 'pkg' | 'fixed'>): FixCommand[] {
-  const version = fixVersions(t.fixed).sort(compareVersions).at(-1) ?? ''
-  if (t.eco === 'Maven') {
-    return [
-      { label: 'Maven', cmd: fixCommand(t, version, 'pom.xml') },
-      {
-        label: `Gradle: ${fixNote(t, version, 'gradle.lockfile')}`,
-        cmd: fixCommand(t, version, 'gradle.lockfile'),
-      },
-    ].filter(c => c.cmd)
-  }
-  const cmd = fixCommand(t, version)
-  if (!cmd) return []
-  const label = t.eco === 'RubyGems' ? `Bundler: ${fixNote(t, version)}` : t.eco!
-  return [{ label, cmd }]
+  return fixLines(t.fixed).flatMap(({ line, version }) => {
+    const on = (label: string) => (line ? `${label} ${line}` : label)
+    if (t.eco === 'Maven') {
+      return [
+        { label: on('Maven'), cmd: fixCommand(t, version, 'pom.xml') },
+        {
+          label: `${on('Gradle')}: ${fixNote(t, version, 'gradle.lockfile')}`,
+          cmd: fixCommand(t, version, 'gradle.lockfile'),
+        },
+      ].filter(c => c.cmd)
+    }
+    const cmd = fixCommand(t, version)
+    if (!cmd) return []
+    const label = t.eco === 'RubyGems' ? `${on('Bundler')}: ${fixNote(t, version)}` : on(t.eco!)
+    return [{ label, cmd }]
+  })
 }
