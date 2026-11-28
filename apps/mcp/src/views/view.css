@@ -1,0 +1,274 @@
+/* The MCP App views. Colours are watchdog's tokens; fonts are the system's, so nothing is inlined. */
+@import '@watchdog-sec/core/tokens.css';
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  overflow-x: hidden;
+}
+body {
+  --ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--bg2);
+  color: var(--text);
+  font: 400 14px/1.5 var(--ui);
+  overflow-wrap: anywhere;
+}
+main {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+h1 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+}
+p {
+  margin: 0;
+}
+a {
+  color: var(--lime);
+}
+a:hover {
+  color: var(--lime-soft);
+}
+.mono,
+code,
+dd {
+  font-family: var(--mono);
+}
+.muted {
+  color: var(--muted);
+}
+.dim {
+  color: var(--dim);
+}
+.eyebrow {
+  font: 600 11px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.between {
+  justify-content: space-between;
+}
+.stack,
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.card {
+  gap: 12px;
+}
+.meta {
+  margin-left: auto;
+  font-size: 12px;
+}
+.sev {
+  font: 700 11.5px var(--mono);
+  letter-spacing: 0.03em;
+  padding: 3px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+  border: 1px solid;
+}
+.sev-critical {
+  background: var(--sev-crit-bg);
+  color: var(--crit-t);
+  border-color: var(--crit);
+}
+.sev-high {
+  background: var(--sev-high-bg);
+  color: var(--high-t);
+  border-color: var(--high);
+}
+.sev-medium {
+  background: var(--sev-med-bg);
+  color: var(--med-t);
+  border-color: var(--sev-med-line);
+}
+button.sev {
+  cursor: pointer;
+}
+.ic-critical {
+  color: var(--crit-t);
+}
+.ic-high {
+  color: var(--high-t);
+}
+.ic-medium {
+  color: var(--med-t);
+}
+.kev {
+  font: 600 10.5px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--crit-t);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.kev::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--crit);
+}
+.kev-action {
+  font-size: 13px;
+  color: var(--crit-t);
+}
+.box {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.empty {
+  text-align: center;
+  border-style: dashed;
+}
+dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px 12px;
+  font-size: 13px;
+}
+dt {
+  color: var(--dim);
+}
+dd {
+  margin: 0;
+}
+.affected {
+  color: var(--high-t);
+}
+.fixed {
+  color: var(--lime);
+}
+.cmd-label {
+  margin-top: 2px;
+  font: 500 12px var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Only a command box scrolls sideways, inside itself. */
+.cmd {
+  display: flex;
+  border: 1px solid var(--line2);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--bg);
+  min-width: 0;
+}
+.cmd code {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  color: var(--text);
+  overflow-x: auto;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+.cmd button,
+.btn,
+.back {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  font: 600 12px var(--mono);
+  color: var(--text2);
+  padding: 8px 11px;
+  white-space: nowrap;
+}
+.cmd button {
+  border-left: 1px solid var(--line2);
+  background: var(--surface);
+}
+.btn {
+  border: 1px solid var(--line2);
+  border-radius: 9px;
+  background: var(--surface);
+  text-align: center;
+  white-space: normal;
+}
+.btn.small {
+  padding: 4px 9px;
+}
+.back {
+  padding: 0;
+  color: var(--lime);
+  align-self: flex-start;
+}
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.warn {
+  border: 1px solid var(--high);
+  background: var(--sev-high-bg);
+  color: var(--high-t);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.sources summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sources ul {
+  margin: 8px 0 0;
+  padding: 0 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.copyfield {
+  width: 100%;
+  font: 400 12px var(--mono);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  padding: 6px 8px;
+  resize: none;
+}
+.foot {
+  font: 400 11.5px var(--mono);
+  color: var(--dim);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  justify-content: space-between;
+}

@@ -1,4 +1,6 @@
+import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 import type { McpServer } from '@modelcontextprotocol/server'
+import { THREAT_VIEW } from '../views/uris.ts'
 import * as z from 'zod/v4'
 import { type ToolContext, unreachable } from '../context.ts'
 import { envelope, envelopeShape, text } from '../envelope.ts'
@@ -59,7 +61,12 @@ export function getThreatHandler(ctx: ToolContext) {
 }
 
 export function registerGetThreat(server: McpServer, ctx: ToolContext): void {
-  server.registerTool('get_threat', getThreatConfig, getThreatHandler(ctx))
+  registerAppTool(
+    server,
+    'get_threat',
+    { ...getThreatConfig, _meta: { ui: { resourceUri: THREAT_VIEW } } },
+    getThreatHandler(ctx),
+  )
 }
 
 function threatText(t: FullThreat): string[] {
