@@ -7,11 +7,11 @@
 
 ## Mapping to the codebase (`apps/web/src`)
 
-| Design                  | Code                                                         |
-| ----------------------- | ------------------------------------------------------------ |
-| `<helmet>` CSS          | `styles/design.css`                                          |
-| Markup with `{{holes}}` | `scripts/templates.ts` (strings with `data-act` / `data-in`) |
-| `setState` handlers     | `actions` in `scripts/main.ts`; state in `scripts/state.ts`  |
+| Design                  | Code                                                             |
+| ----------------------- | ---------------------------------------------------------------- |
+| `<helmet>` CSS          | `styles/design.css`; colour tokens in `packages/core/tokens.css` |
+| Markup with `{{holes}}` | `scripts/templates.ts` (strings with `data-act` / `data-in`)     |
+| `setState` handlers     | `actions` in `scripts/main.ts`; state in `scripts/state.ts`      |
 
 Grep the local copy when it is current. When the design changed in the artifact, sync it first.
 

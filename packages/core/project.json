@@ -1,0 +1,20 @@
+{
+  "name": "core",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/core/src",
+  "projectType": "library",
+  "targets": {
+    "lint": {
+      "command": "eslint packages/core"
+    },
+    "typecheck": {
+      "command": "tsc --noEmit -p packages/core"
+    },
+    "test": {
+      "command": "vitest run",
+      "options": {
+        "cwd": "packages/core"
+      }
+    }
+  }
+}

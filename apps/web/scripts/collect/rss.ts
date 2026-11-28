@@ -1,4 +1,4 @@
-import type { Threat } from '../../src/lib/types.ts'
+import type { Threat } from '@watchdog-sec/core'
 
 const x = (s: string) =>
   s.replace(

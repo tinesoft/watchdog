@@ -20,20 +20,23 @@ pnpm --filter web exec playwright install --with-deps chromium
 
 ## Repository layout
 
-| Path                             | What it holds                                                                   |
-| -------------------------------- | ------------------------------------------------------------------------------- |
-| `apps/web/src/scripts`           | State, rendering (template modules) and event handling                          |
-| `apps/web/src/lib`               | Pure logic with no DOM: ranking, matching, versions, scan parsers, fix commands |
-| `apps/web/src/data`              | Static data bundled into the app: the catalogue and the Sources list            |
-| `apps/web/scripts/collect`       | The Sweep: one module per source, the merge, the RSS writer and the size gate   |
-| `apps/web/scripts/build-sw.ts`   | Writes `dist/sw.js` from `sw.template.js` with this build's file list           |
-| `apps/web/data`                  | Seed fixtures (`seed/`) and the curated overrides (`overrides.json`)            |
-| `apps/web/public`                | Manifest, icons, and `data/` and `feed.xml`, which a Sweep or the seed writes   |
-| `apps/web/tests`, `apps/web/e2e` | Vitest unit tests and Playwright browser tests                                  |
-| `tools/`                         | Repository scripts, such as the linear-history check                            |
-| `docs/design/plan.md`            | The original plan and what changed since                                        |
-| `docs/adr/`                      | Decisions that were hard to reverse                                             |
-| `GLOSSARY.md`                    | The project's vocabulary                                                        |
+| Path                             | What it holds                                                                 |
+| -------------------------------- | ----------------------------------------------------------------------------- |
+| `apps/web/src/scripts`           | State, rendering (template modules) and event handling                        |
+| `apps/web/src/lib`               | Web-only helpers: export, favicon, icons, debounce                            |
+| `packages/core`                  | `@watchdog-sec/core`: types, ranking, matching, versions, Scan, fix commands  |
+| `packages/core/tokens.css`       | The colour tokens, shared by the web app and the MCP views                    |
+| `packages/core/src/testing`      | Seed fixtures (`seed/`) and the 2,534-Threat generator, for tests only        |
+| `apps/web/src/data`              | Static data bundled into the app: the catalogue and the Sources list          |
+| `apps/web/scripts/collect`       | The Sweep: one module per source, the merge, the RSS writer and the size gate |
+| `apps/web/scripts/build-sw.ts`   | Writes `dist/sw.js` from `sw.template.js` with this build's file list         |
+| `apps/web/data`                  | The curated overrides (`overrides.json`)                                      |
+| `apps/web/public`                | Manifest, icons, and `data/` and `feed.xml`, which a Sweep or the seed writes |
+| `apps/web/tests`, `apps/web/e2e` | Vitest unit tests and Playwright browser tests                                |
+| `tools/`                         | Repository scripts, such as the linear-history check                          |
+| `docs/design/plan.md`            | The original plan and what changed since                                      |
+| `docs/adr/`                      | Decisions that were hard to reverse                                           |
+| `GLOSSARY.md`                    | The project's vocabulary                                                      |
 
 ## Development
 
@@ -60,11 +63,11 @@ node -e "const t=require('/tmp/sweep/data/threats.json').items; console.log(t.le
 
 - Use the words in `GLOSSARY.md`: a **Threat** is one vulnerability merged from every source, an **Advisory** is one source's record of it, a **Sweep** is one collection run. Do not drift to "vulnerability", "finding" or "sync".
 - Everything that comes from a feed or from the user goes through `esc()` before it reaches `innerHTML`, and only `http` and `https` links become links (`safeUrl()`). Both live in `src/scripts/dom.ts`.
-- Pure logic goes in `src/lib` and takes plain data, so a unit test needs no DOM.
+- Pure logic shared with the MCP server goes in `packages/core` and takes plain data, so a unit test needs no DOM. Web-only helpers stay in `apps/web/src/lib`.
 - User state is one `Persisted` object in `localStorage`. Anything that reads stored or imported JSON goes through `sanitize()`.
-- The page makes no request to another origin, except the opt-in OSV.dev check in `src/lib/osv.ts`. Do not add another without an ADR. See `docs/adr/0001-static-site-with-browser-held-state.md`.
-- Affected versions are strings in one grammar, defined in `src/lib/version.ts` (`< X`, `≤ X`, `≥ X`, `A – B`, `A < B`, `X`, joined by `,`). Collectors write it and the Scan reads it. Extend both together.
-- Do not import `.ts` files without the extension in `scripts/`: Node runs them directly.
+- The page makes no request to another origin, except the opt-in OSV.dev check in `packages/core/src/osv.ts`. Do not add another without an ADR. See `docs/adr/0001-static-site-with-browser-held-state.md`.
+- Affected versions are strings in one grammar, defined in `packages/core/src/version.ts` (`< X`, `≤ X`, `≥ X`, `A – B`, `A < B`, `X`, joined by `,`). Collectors write it and the Scan reads it. Extend both together.
+- Do not import `.ts` files without the extension in `scripts/` or `packages/core`: Node runs them directly.
 - Keep TypeScript on 6.x until `typescript-eslint` and `astro check` support 7.
 
 ## Adding a source

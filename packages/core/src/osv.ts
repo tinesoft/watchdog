@@ -1,4 +1,4 @@
-import type { Dep } from './scan'
+import type { Dep } from './scan.ts'
 
 const ENDPOINT = 'https://api.osv.dev/v1/querybatch'
 const CHUNK = 500

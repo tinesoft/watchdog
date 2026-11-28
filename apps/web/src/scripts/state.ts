@@ -1,17 +1,18 @@
-import { isMine } from '../lib/match'
-import { risk } from '../lib/risk'
-import type { Dep, Finding } from '../lib/scan'
-import type { OsvHit } from '../lib/osv'
-import type {
-  Category,
-  Dataset,
-  FieldReport,
-  Severity,
-  SweepStatus,
-  Threat,
-  TriageStatus,
-} from '../lib/types'
-import { NO_PRODUCT } from '../lib/types'
+import {
+  isMine,
+  NO_PRODUCT,
+  risk,
+  type Category,
+  type Dataset,
+  type Dep,
+  type FieldReport,
+  type Finding,
+  type OsvHit,
+  type Severity,
+  type SweepStatus,
+  type Threat,
+  type TriageStatus,
+} from '@watchdog-sec/core'
 
 export type View =
   'inbox' | 'all' | 'stack-feed' | 'triage' | 'scan' | 'stack' | 'reports' | 'sources'

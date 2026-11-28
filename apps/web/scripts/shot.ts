@@ -9,7 +9,7 @@
  *   --wheel <px>      scroll the mouse wheel by <px> over the middle of the viewport, after the clicks
  *   --wait <ms>       pause before the shot, for entry animations (default 800)
  *   --full            capture the whole page, not just the viewport
- *   --threats large   serve the 2,534-Threat data file of the e2e tests (e2e/large.ts) instead of the seed
+ *   --threats large   serve the 2,534-Threat data file of the e2e tests (@watchdog-sec/core/testing) instead of the seed
  *   --no-build        serve the existing dist/ instead of building first
  *   --root <dir>      the app folder to build and serve (default: this app); see docs/agents/design.md
  */
@@ -19,7 +19,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
-import { largeDataset } from '../e2e/large.ts'
+import { largeDataset } from '@watchdog-sec/core/testing'
 
 const here = fileURLToPath(new URL('../', import.meta.url))
 const { values: o, positionals } = parseArgs({

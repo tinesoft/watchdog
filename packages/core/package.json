@@ -1,0 +1,15 @@
+{
+  "name": "@watchdog-sec/core",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./tokens.css",
+    "./testing": "./src/testing/index.ts"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^26.6.6"
+  }
+}

@@ -4,7 +4,7 @@ import {
   type Category,
   type Threat,
   type ThreatType,
-} from '../../src/lib/types.ts'
+} from '@watchdog-sec/core'
 import type { Candidate } from './candidate.ts'
 import { categoryOf, severityOf, threatTypeOf } from './enrich.ts'
 import type { KevEntry } from './kev.ts'

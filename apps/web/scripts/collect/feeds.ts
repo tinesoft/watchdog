@@ -1,4 +1,4 @@
-import type { Advisory, FieldReport } from '../../src/lib/types.ts'
+import type { Advisory, FieldReport } from '@watchdog-sec/core'
 import { cvesIn, parseFeed } from './feed.ts'
 import { getText } from './http.ts'
 

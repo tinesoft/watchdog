@@ -8,15 +8,15 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-import type {
-  Advisory,
-  Dataset,
-  FieldReport,
-  SourceStatus,
-  SweepStatus,
-  Threat,
-} from '../../src/lib/types.ts'
-import { NO_PRODUCT } from '../../src/lib/types.ts'
+import {
+  NO_PRODUCT,
+  type Advisory,
+  type Dataset,
+  type FieldReport,
+  type SourceStatus,
+  type SweepStatus,
+  type Threat,
+} from '@watchdog-sec/core'
 import type { Candidate } from './candidate.ts'
 import { fetchCveOrgProducts } from './cveorg.ts'
 import * as C from './config.ts'

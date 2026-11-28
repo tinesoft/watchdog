@@ -1,6 +1,6 @@
-import { fixCommand } from './fixcmd'
-import type { Threat } from './types'
-import { compareVersions, isAffected } from './version'
+import { fixCommand } from './fixcmd.ts'
+import type { Threat } from './types.ts'
+import { compareVersions, isAffected } from './version.ts'
 
 export type Ecosystem = 'npm' | 'PyPI' | 'Maven' | 'Go' | 'crates.io' | 'RubyGems' | 'Packagist'
 export interface Dep {

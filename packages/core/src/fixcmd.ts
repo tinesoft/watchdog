@@ -1,4 +1,4 @@
-import type { Threat } from './types'
+import type { Threat } from './types.ts'
 
 const byVersion = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true })
 

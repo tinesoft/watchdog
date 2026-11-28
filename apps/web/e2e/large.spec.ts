@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { NO_PRODUCT } from '../src/lib/types'
-import { largeDataset, largeThreats } from './large'
+import { NO_PRODUCT } from '@watchdog-sec/core'
+import { largeDataset, largeThreats } from '@watchdog-sec/core/testing'
 import { returningUser } from './returning'
 
 const items = largeThreats()

@@ -1,4 +1,4 @@
-import type { Category, Severity, ThreatType } from '../../src/lib/types.ts'
+import type { Category, Severity, ThreatType } from '@watchdog-sec/core'
 
 export const severityOf = (cvss: number): Severity =>
   cvss >= 9 ? 'critical' : cvss >= 7 ? 'high' : 'medium'

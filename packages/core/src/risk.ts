@@ -1,4 +1,4 @@
-import type { Threat } from './types'
+import type { Threat } from './types.ts'
 
 /** Ranking used everywhere a list is sorted: Exploited first, then Mine, then CVSS. */
 export function risk(t: Pick<Threat, 'exploited' | 'cvss'>, mine: boolean): number {

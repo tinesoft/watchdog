@@ -11,11 +11,11 @@
   },
   "targetDefaults": {
     "lint": { "cache": true, "inputs": ["default", "toolchain"] },
-    "typecheck": { "cache": true, "inputs": ["default", "toolchain"] },
-    "test": { "cache": true, "inputs": ["default", "toolchain"] },
+    "typecheck": { "cache": true, "inputs": ["default", "^default", "toolchain"] },
+    "test": { "cache": true, "inputs": ["default", "^default", "toolchain"] },
     "build": {
       "cache": true,
-      "inputs": ["default", "toolchain"],
+      "inputs": ["default", "^default", "toolchain"],
       "outputs": ["{projectRoot}/dist"]
     }
   },

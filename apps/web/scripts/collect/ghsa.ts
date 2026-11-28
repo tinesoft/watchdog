@@ -17,7 +17,7 @@ const ECO: Record<string, string> = {
   actions: 'GitHub Actions',
 }
 
-/** GitHub's "range" syntax into the shared affected grammar (see lib/version.ts). */
+/** GitHub's "range" syntax into the shared affected grammar (see version.ts in @watchdog-sec/core). */
 export function rangeOf(r: string | null | undefined): string {
   if (!r) return ''
   return r

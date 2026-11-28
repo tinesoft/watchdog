@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fetchCveOrg, fetchCveOrgProducts, productOf } from '../scripts/collect/cveorg.ts'
 import { mergeThreat } from '../scripts/collect/merge.ts'
-import { NO_PRODUCT } from '../src/lib/types'
+import { NO_PRODUCT } from '@watchdog-sec/core'
 
 const rec = (...affected: object[]) => ({ containers: { cna: { affected } } })
 
