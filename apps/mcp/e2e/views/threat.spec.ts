@@ -74,16 +74,29 @@ test('Sources expand, and links go through the host', async ({ page }) => {
 test('Copy puts the command on the clipboard', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const view = await show(page, 'threat', await threatResult('CVE-2025-29927'))
-  await view.getByRole('button', { name: 'Copy', exact: true }).click()
+  // One command for each release line the fix names, so nobody on 14.x is sent to 15.
+  await expect(view.locator('.cmd-label')).toHaveText([
+    'npm 12.x',
+    'npm 13.x',
+    'npm 14.x',
+    'npm 15.x',
+  ])
+  await view
+    .locator('.cmd', { hasText: 'next@14.2.25' })
+    .getByRole('button', { name: 'Copy', exact: true })
+    .click()
   await expect(view.getByRole('button', { name: 'Copied' })).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('npm install next@15.2.3')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('npm install next@14.2.25')
 })
 
 test('a refused clipboard selects the command and says to press ⌘C', async ({ page }) => {
   const view = await show(page, 'threat', await threatResult('CVE-2025-29927'), {
     clipboard: 'deny',
   })
-  await view.getByRole('button', { name: 'Copy', exact: true }).click()
+  await view
+    .locator('.cmd', { hasText: 'next@15.2.3' })
+    .getByRole('button', { name: 'Copy', exact: true })
+    .click()
   await expect(view.getByRole('button', { name: 'Selected: press ⌘C' })).toBeVisible()
   const f = page.frames().find(x => x !== page.mainFrame())!
   expect(await f.evaluate(() => getSelection()?.toString())).toBe('npm install next@15.2.3')

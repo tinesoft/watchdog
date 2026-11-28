@@ -56,6 +56,6 @@ Decided with the maintainer on 2026-11-28. **The scope was widened** from the ve
   - `packages.lock.json` (NuGet's resolved versions).
   - `*.csproj` (`<PackageReference Include Version>`), which needs `SCAN_FORMATS` to accept a match on file extension, so the `paths` allow-list from the tool catalogue checks it by extension too.
   - `Ecosystem` gains `NuGet`.
-- **No target**: the fix-plan step keeps its Risk position, and its command box is replaced by "No fixed version known: see the advisory ↗" (linking to the Threat). The text answer says `fix: none known`. `target` and `cmd` are `''`.
+- **No target**: the fix-plan step keeps its Risk position, and its command box is replaced by "No fixed version known: check its Advisories", which opens the Threat in the view (changed after review, 2026-11-28). The text answer says `fix: none known`. `target` and `cmd` are `''`.
 - **Glossary**: **Scan** is redefined as checking a project's dependency files against the collected Threats, so it covers files read from disk by the MCP server as well as files pasted or dropped into the web app.
 - No ADR.

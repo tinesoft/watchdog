@@ -513,7 +513,7 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <dt style="color: var(--dim)">Affected</dt><dd class="mono" style="margin: 0; color: var(--high-t)">{{sel.affected}}</dd>
 <dt style="color: var(--dim)">Fixed in</dt><dd class="mono" style="margin: 0; color: var(--lime)">{{sel.fixed}}</dd>
 </dl>
-<sc-if value="{{sel.cmd}}" hint-placeholder-val="{{ true }}"><div class="cmd"><code>{{sel.cmd}}</code><span>Copy</span></div></sc-if>
+<sc-for list="{{sel.cmds}}" as="fx" hint-placeholder-count="2"><span class="mono" style="font-size: 12px; color: var(--dim)">{{fx.label}}</span><div class="cmd"><code>{{fx.cmd}}</code><span>Copy</span></div></sc-for>
 </div>
 <div style="border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px">
 <span class="mono" style="font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">Your triage</span>
@@ -609,14 +609,22 @@ class Component extends DCLogic {
       var hay = (v.title + ' ' + v.product + ' ' + v.pkg).toLowerCase();
       return st.stack.some(function (s) { return new RegExp('(^|[^\\w.])' + s + '($|[^\\w])').test(hay); });
     };
-    var cmdFor = function (v) {
+    // One command for each release line the fix names: the major when majors differ, else the minor.
+    var cmdsFor = function (v) {
       var m = String(v.fixed || '').match(/\d+(\.\d+)+/g);
-      if (!m || !v.eco) return '';
-      var f = m.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); })[m.length - 1];
-      if (v.eco === 'npm') return 'npm install ' + v.pkg + '@' + f;
-      if (v.eco === 'Maven') return 'implementation("' + v.pkg + ':' + f + '")';
-      if (v.eco === 'Go') return 'go mod edit -toolchain=go' + f;
-      return '';
+      if (!m || !v.eco) return [];
+      m = m.filter(function (x, i) { return m.indexOf(x) === i; }).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
+      var maj = function (x) { return x.split('.')[0]; };
+      var byMajor = m.map(maj).filter(function (x, i, a) { return a.indexOf(x) === i; }).length === m.length;
+      var lines = {}, keys = [];
+      m.forEach(function (x) { var k = (byMajor ? maj(x) : x.split('.').slice(0, 2).join('.')) + '.x'; if (!(k in lines)) keys.push(k); lines[k] = x; });
+      var cmd = function (f) {
+        if (v.eco === 'npm') return 'npm install ' + v.pkg + '@' + f;
+        if (v.eco === 'Maven') return 'implementation("' + v.pkg + ':' + f + '")';
+        if (v.eco === 'Go') return 'go mod edit -toolchain=go' + f;
+        return '';
+      };
+      return keys.map(function (k) { return { label: v.eco + (keys.length > 1 ? ' ' + k : ''), cmd: cmd(lines[k]) }; }).filter(function (c) { return c.cmd; });
     };
     var risk = function (v) { return (v.exploited ? 100 : 0) + (isMine(v) ? 30 : 0) + v.cvss * 5; };
     var all = WD_ITEMS.map(function (v) {
@@ -680,7 +688,7 @@ class Component extends DCLogic {
     var isList = !!titles[st.view];
     var t = titles[st.view] || titles.all;
     var sel = all.filter(function (v) { return v.id === st.sel; })[0];
-    var selVals = sel ? Object.assign({}, sel, { cvssText: sel.cvss.toFixed(1), pct: Math.round(sel.cvss * 10), cmd: cmdFor(sel), affected: sel.affected || 'See advisory', fixed: sel.fixed || 'See advisory', product: (sel.eco ? sel.eco + ' · ' : '') + sel.pkg }) : {};
+    var selVals = sel ? Object.assign({}, sel, { cvssText: sel.cvss.toFixed(1), pct: Math.round(sel.cvss * 10), cmds: cmdsFor(sel), affected: sel.affected || 'See advisory', fixed: sel.fixed || 'See advisory', product: (sel.eco ? sel.eco + ' · ' : '') + sel.pkg }) : {};
     var presetsList = [['Next.js', 'next'], ['React', 'react'], ['Django', 'django'], ['Log4j', 'log4j'], ['Go stdlib', 'go standard library'], ['Windows', 'windows'], ['Linux kernel', 'linux kernel'], ['OpenSSH', 'openssh'], ['Docker', 'docker'], ['Kubernetes', 'kubernetes'], ['MCP', 'mcp'], ['Copilot', 'copilot'], ['PHP', 'php'], ['runc', 'runc']];
     var alertList = inbox.filter(function (v) {
       if (!v.mine) return false;

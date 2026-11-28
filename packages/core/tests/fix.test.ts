@@ -93,9 +93,49 @@ describe('fixCommands', () => {
       },
       { label: 'Gradle: update the version in build.gradle', cmd: 'implementation("g:a:2.17.1")' },
     ]))
-  it('uses the highest fixed version, sorted numerically', () =>
-    expect(fixCommands({ eco: 'npm', pkg: 'x', fixed: '1.9.0 · 1.10.0' })).toEqual([
-      { label: 'npm', cmd: 'npm install x@1.10.0' },
+  it('gives one command for each fixed release line, labelled by major when majors differ', () =>
+    expect(
+      fixCommands({ eco: 'npm', pkg: 'next', fixed: '14.2.25 · 12.3.5 · 13.5.9 · 15.2.3' }),
+    ).toEqual([
+      { label: 'npm 12.x', cmd: 'npm install next@12.3.5' },
+      { label: 'npm 13.x', cmd: 'npm install next@13.5.9' },
+      { label: 'npm 14.x', cmd: 'npm install next@14.2.25' },
+      { label: 'npm 15.x', cmd: 'npm install next@15.2.3' },
+    ]))
+  it('labels by minor when the lines share a major, sorted numerically', () => {
+    expect(fixCommands({ eco: 'npm', pkg: 'x', fixed: '1.10.0 · 1.9.0' })).toEqual([
+      { label: 'npm 1.9.x', cmd: 'npm install x@1.9.0' },
+      { label: 'npm 1.10.x', cmd: 'npm install x@1.10.0' },
+    ])
+    expect(fixCommands({ eco: 'Go', pkg: 'stdlib', fixed: '1.21.11 · 1.22.4' })).toEqual([
+      { label: 'Go 1.21.x', cmd: 'go mod edit -toolchain=go1.21.11' },
+      { label: 'Go 1.22.x', cmd: 'go mod edit -toolchain=go1.22.4' },
+    ])
+  })
+  it('gives a Maven Threat a Maven and a Gradle line for each release line', () =>
+    expect(
+      fixCommands({ eco: 'Maven', pkg: 'g:a', fixed: '2.12.2 (Java 7), 2.17.1 (Java 8+)' }),
+    ).toEqual([
+      {
+        label: 'Maven 2.12.x',
+        cmd: 'mvn versions:use-dep-version -Dincludes=g:a -DdepVersion=2.12.2 -DforceVersion=true',
+      },
+      {
+        label: 'Gradle 2.12.x: update the version in build.gradle',
+        cmd: 'implementation("g:a:2.12.2")',
+      },
+      {
+        label: 'Maven 2.17.x',
+        cmd: 'mvn versions:use-dep-version -Dincludes=g:a -DdepVersion=2.17.1 -DforceVersion=true',
+      },
+      {
+        label: 'Gradle 2.17.x: update the version in build.gradle',
+        cmd: 'implementation("g:a:2.17.1")',
+      },
+    ]))
+  it('keeps one plain line for one fixed version, even when named twice', () =>
+    expect(fixCommands({ eco: 'npm', pkg: 'x', fixed: '1.2.3 · v1.2.3' })).toEqual([
+      { label: 'npm', cmd: 'npm install x@1.2.3' },
     ]))
   it('names the target with the Bundler command', () =>
     expect(fixCommands({ eco: 'RubyGems', pkg: 'rails', fixed: '7.1.3.1' })).toEqual([
