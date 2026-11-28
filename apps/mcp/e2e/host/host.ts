@@ -11,6 +11,8 @@ const q = new URLSearchParams(location.search)
 const view = q.get('view') ?? 'threat'
 const theme = q.get('theme') === 'light' ? 'light' : 'dark'
 const width = Number(q.get('width') ?? 600)
+// A fixed height makes the view scroll inside its frame, as in a host that caps it.
+const fixed = q.get('height')
 
 const calls: { name: string; arguments: Record<string, unknown> }[] = []
 const links: string[] = []
@@ -19,7 +21,7 @@ let stub: Record<string, CallToolResult> = {}
 const frame = document.createElement('iframe')
 frame.title = 'App view'
 frame.style.width = `${width}px`
-frame.style.height = '200px'
+frame.style.height = `${fixed ?? 200}px`
 frame.style.border = '1px solid #888'
 frame.setAttribute('sandbox', 'allow-scripts allow-same-origin')
 frame.setAttribute(
@@ -42,7 +44,7 @@ let ready!: () => void
 const initialized = new Promise<void>(r => (ready = r))
 bridge.oninitialized = () => ready()
 bridge.onsizechange = ({ height }) => {
-  if (height) frame.style.height = `${height}px`
+  if (height && !fixed) frame.style.height = `${height}px`
 }
 bridge.oncalltool = async params => {
   const args = (params.arguments ?? {}) as Record<string, unknown>

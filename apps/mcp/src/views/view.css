@@ -272,3 +272,64 @@ summary:focus-visible {
   gap: 6px 14px;
   justify-content: space-between;
 }
+/* Scan results: the fix plan. */
+.headline {
+  font-size: 17px;
+}
+ol.plan {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+ol.plan li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 4px 10px;
+}
+ol.plan li::before {
+  content: counter(step);
+  font: 700 12px var(--mono);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line2);
+  color: var(--text2);
+}
+ol.plan li.hot::before {
+  border-color: var(--crit);
+  color: var(--crit-t);
+  background: var(--crit-bg);
+}
+ol.plan li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.what {
+  font-size: 13px;
+}
+.file,
+.files {
+  font-size: 12px;
+}
+.nofix {
+  font-size: 13px;
+  color: var(--muted);
+  border: 1px dashed var(--line2);
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+.chips .sev {
+  font-size: 11px;
+}
+a.small {
+  font-size: 12px;
+}

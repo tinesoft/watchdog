@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { basename, isAbsolute, resolve } from 'node:path'
+import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 import type { McpServer } from '@modelcontextprotocol/server'
 import {
   type Dep,
@@ -20,6 +21,7 @@ import { type ToolContext, unreachable } from '../context.ts'
 import { envelope, envelopeShape, text } from '../envelope.ts'
 import { TIMEOUT_MS } from '../feed.ts'
 import { compactThreatSchema, toCompact } from '../threats.ts'
+import { SCAN_VIEW } from '../views/uris.ts'
 import { hint, READ_ONLY } from './common.ts'
 
 export const MAX_FINDINGS = 100
@@ -179,7 +181,12 @@ export function scanHandler(ctx: ToolContext) {
 }
 
 export function registerScanDependencies(server: McpServer, ctx: ToolContext): void {
-  server.registerTool('scan_dependencies', scanConfig, scanHandler(ctx))
+  registerAppTool(
+    server,
+    'scan_dependencies',
+    { ...scanConfig, _meta: { ui: { resourceUri: SCAN_VIEW } } },
+    scanHandler(ctx),
+  )
 }
 
 /** Reads only files whose name is a Scan format; never echoes a file's contents. */

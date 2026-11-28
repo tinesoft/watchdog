@@ -10,18 +10,24 @@ describe('App views', () => {
     expect((get._meta?.ui as { visibility?: string[] }).visibility ?? ['model', 'app']).toContain(
       'model',
     )
+    expect(tools.find(t => t.name === 'scan_dependencies')!._meta?.ui).toMatchObject({
+      resourceUri: 'ui://watchdog/scan.html',
+    })
     for (const name of ['search_threats', 'sweep_status'])
       expect(tools.find(t => t.name === name)!._meta?.ui).toBeUndefined()
   })
 
-  it('serves the Threat view as one self-contained HTML document under 60 KB', async () => {
-    const { client } = await connect()
-    const r = await client.readResource({ uri: 'ui://watchdog/threat.html' })
-    const c = r.contents[0] as { mimeType: string; text: string }
-    expect(c.mimeType).toBe('text/html;profile=mcp-app')
-    expect(c.text.startsWith('<!doctype html>')).toBe(true)
-    expect(new TextEncoder().encode(c.text).length).toBeLessThan(60_000)
-    // Nothing loaded from elsewhere: no external scripts, styles or fonts.
-    expect(c.text).not.toMatch(/<script[^>]+src=|<link[^>]+href=|@font-face|url\(http/i)
-  })
+  it.each(['threat', 'scan'])(
+    'serves the %s view as one self-contained HTML document under 60 KB',
+    async view => {
+      const { client } = await connect()
+      const r = await client.readResource({ uri: `ui://watchdog/${view}.html` })
+      const c = r.contents[0] as { mimeType: string; text: string }
+      expect(c.mimeType).toBe('text/html;profile=mcp-app')
+      expect(c.text.startsWith('<!doctype html>')).toBe(true)
+      expect(new TextEncoder().encode(c.text).length).toBeLessThan(60_000)
+      // Nothing loaded from elsewhere: no external scripts, styles or fonts.
+      expect(c.text).not.toMatch(/<script[^>]+src=|<link[^>]+href=|@font-face|url\(http/i)
+    },
+  )
 })
