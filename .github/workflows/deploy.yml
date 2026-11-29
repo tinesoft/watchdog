@@ -25,7 +25,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # Scheduled runs always start on the default branch (develop), and a hand run can start on any
+      # branch, so every run but a push to main checks out main: the site only ever shows main.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
 
       - uses: pnpm/action-setup@v4
 
