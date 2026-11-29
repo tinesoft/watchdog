@@ -2,7 +2,7 @@
 
 Type: research
 Status: resolved
-Research: branch research/mcp-apps-and-host-support, file .scratch/mcp-server/research/mcp-apps-and-host-support.md
+Research: [.scratch/mcp-server/research/mcp-apps-and-host-support.md](../research/mcp-apps-and-host-support.md)
 Blocked by:
 
 ## Question

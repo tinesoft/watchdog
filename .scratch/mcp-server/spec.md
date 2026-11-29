@@ -19,7 +19,7 @@ Every decision here was made with the maintainer, and the reasons are on the tic
   - **App views**: vanilla TypeScript using the ext-apps view client. esbuild bundles each view's JS and CSS and inlines them into one HTML string inside the server bundle. The server serves views from memory and reads no files at runtime.
   - **Fonts**: none are inlined. Views use `system-ui` and `ui-monospace`.
   - **Nx targets**: `lint`, `typecheck` (`tsc --noEmit`), `test` (vitest), `build` (esbuild), `e2e`, `inspect`. Core gets `lint`, `typecheck` and `test`.
-- **SDK**: `@modelcontextprotocol/server` 2.x (2.4.0 when charted), which implements spec 2026-07-28 and still serves 2025-era clients (keep the default `legacy: 'serve'`). Also `@modelcontextprotocol/ext-apps` 2.x and zod 4. Use `registerTool` with schema objects, `registerAppTool`, `registerAppResource` and `serveStdio` from `@modelcontextprotocol/server/stdio`. See the research notes on the branches `research/latest-mcp-typescript-sdk` and `research/mcp-apps-and-host-support`.
+- **SDK**: `@modelcontextprotocol/server` 2.x (2.4.0 when charted), which implements spec 2026-07-28 and still serves 2025-era clients (keep the default `legacy: 'serve'`). Also `@modelcontextprotocol/ext-apps` 2.x and zod 4. Use `registerTool` with schema objects, `registerAppTool`, `registerAppResource` and `serveStdio` from `@modelcontextprotocol/server/stdio`. See the research notes [latest-mcp-typescript-sdk.md](research/latest-mcp-typescript-sdk.md) and [mcp-apps-and-host-support.md](research/mcp-apps-and-host-support.md).
 
 ## 2. Server and data layer
 

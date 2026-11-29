@@ -2,7 +2,7 @@
 
 Type: research
 Status: resolved
-Research: branch research/latest-mcp-typescript-sdk, file .scratch/mcp-server/research/latest-mcp-typescript-sdk.md
+Research: [.scratch/mcp-server/research/latest-mcp-typescript-sdk.md](../research/latest-mcp-typescript-sdk.md)
 Blocked by:
 
 ## Question
