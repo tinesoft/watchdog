@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { seedThreats } from '@watchdog-sec/core/testing'
 import { threatResult } from './results.ts'
-import { expectNoOverflow, links, show, THEMES, WIDTHS } from './view.ts'
+import { expectLinks, expectNoOverflow, show, THEMES, WIDTHS } from './view.ts'
 
 for (const theme of THEMES)
   for (const width of WIDTHS)
@@ -66,9 +66,7 @@ test('Sources expand, and links go through the host', async ({ page }) => {
   await expect(nvd).toBeVisible()
   await expect(view.getByRole('link', { name: /The xz backdoor story/ })).toBeVisible()
   await view.getByRole('link', { name: 'open on watchdog ↗' }).click()
-  await expect
-    .poll(() => links(page))
-    .toEqual(['https://tinesoft.github.io/watchdog/#CVE-2024-3094'])
+  await expectLinks(page, ['https://tinesoft.github.io/watchdog/#CVE-2024-3094'])
 })
 
 test('Copy puts the command on the clipboard', async ({ page, context }) => {

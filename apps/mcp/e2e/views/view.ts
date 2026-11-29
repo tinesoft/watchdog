@@ -42,8 +42,14 @@ export async function show(
 
 export const stub = (page: Page, results: Record<string, CallToolResult>) =>
   page.evaluate(r => (window as unknown as Host).host.stub(r), results)
-export const calls = (page: Page) => page.evaluate(() => (window as unknown as Host).host.calls)
-export const links = (page: Page) => page.evaluate(() => (window as unknown as Host).host.links)
+/**
+ * What the view asked the host for: its `tools/call`s and its `ui/open-link`s. They arrive after the
+ * click that causes them, so these retry until they match.
+ */
+export const expectCalls = (page: Page, expected: unknown[]) =>
+  expect.poll(() => page.evaluate(() => (window as unknown as Host).host.calls)).toEqual(expected)
+export const expectLinks = (page: Page, expected: string[]) =>
+  expect.poll(() => page.evaluate(() => (window as unknown as Host).host.links)).toEqual(expected)
 
 /** The view's page never scrolls sideways. */
 export async function expectNoOverflow(page: Page) {
