@@ -51,10 +51,10 @@ A static web app that tells you which public vulnerabilities affect the software
 - 🐕 **A dog that barks.** When a new threat in your stack is being exploited the dog barks, the count turns red and a card says so. Otherwise it patrols.
 - 🎯 **Your stack.** Quick-add presets, an autocomplete over about 70 packages and products, or anything you type. Matching is by whole word in a threat's title, product and package.
 - 🔥 **Ranked by risk.** Exploited first, then yours, then CVSS. Filter by category (packages, languages, OS, AI, tools), **Exploited only** and search.
-- 🔎 **A detail panel.** CVSS bar, what is affected and what fixes it, the CISA required action for exploited threats, the advisories that cover it, and a copyable install command for npm, PyPI, Maven and Go.
+- 🔎 **A detail panel.** CVSS bar, what is affected and what fixes it, the CISA required action for exploited threats, the advisories that cover it, and a copyable fix command for npm, PyPI, Maven, Gradle, Go, NuGet, Cargo, Composer and Bundler, one for each release line that has a fix, so you stay on your major.
 - ✅ **Triage with notes.** Investigating, Patched, Not affected or Ignored, plus a note per threat. Triaged threats leave the Inbox.
-- 🧰 **Scan dependencies.** Drop `package.json`, `package-lock.json`, `requirements.txt`, `go.mod`, `Cargo.lock`, `Gemfile.lock`, `composer.lock` or `pom.xml`. The file is read in your browser and checked against today's feed.
-- 🤖 **An MCP server for your coding agent.** `@watchdog-sec/mcp` lets Claude Code, Cursor, VS Code and other MCP hosts check the Sweep, look up and search threats, and scan a repo's dependency files for a fix plan in risk order. Hosts that support MCP Apps also show the threat and the plan as cards. It's read-only and remembers nothing between calls. See [Use from your coding agent](#-use-from-your-coding-agent).
+- 🧰 **Scan dependencies.** Drop `package.json`, `package-lock.json`, `requirements.txt`, `go.mod`, `Cargo.lock`, `Gemfile.lock`, `composer.lock`, `pom.xml`, `gradle.lockfile`, `packages.lock.json` or a `.csproj`. Each result says what to upgrade to, the lowest fix on the major you run. The file is read in your browser and checked against today's feed.
+- 🤖 **An MCP server for your coding agent.** `@watchdog-sec/mcp` lets Claude Code, Cursor, VS Code and other MCP hosts check the Sweep, look up and search threats, and scan a repo's dependency files for a fix plan in risk order. Hosts that support MCP Apps also show the threat and the plan as cards. It's read-only and remembers nothing between calls. Set it up from [its README](apps/mcp/README.md#-installation).
 - 📰 **Field reports.** Research from security labs and news outlets, linked to the threats it covers, with a filter per lab.
 - 🌐 **Sources.** Every source watchdog knows, in five groups, with the result of its last sweep. A source that fails keeps its last result and is marked as failed.
 - 🔔 **Alerts while it is open.** A bell with the new threats in your stack, optional browser notifications, one per new threat, and an RSS feed for when watchdog is closed.
@@ -66,13 +66,15 @@ A static web app that tells you which public vulnerabilities affect the software
 
 ## 📦 Install it
 
-watchdog is a web app at **https://tinesoft.github.io/watchdog/**. Nothing to install, but you can add it to your device:
+**watchdog** is a web app at **https://tinesoft.github.io/watchdog/**. Nothing to install, but you can add it to your device:
 
 - **Chrome, Edge, Brave:** the install icon in the address bar, or the menu → **Install watchdog**.
 - **Safari on iOS:** Share → **Add to Home Screen**.
 - **Firefox:** use it in a tab. Firefox on desktop does not install web apps.
 
 After the first visit it works offline. When a new version is ready, a small prompt asks you to reload. It never reloads on its own.
+
+**watchdog** is also an MCP server, [`@watchdog-sec/mcp`](https://www.npmjs.com/package/@watchdog-sec/mcp) on npm, so you can use it from your coding agent 🤖. [Its README](apps/mcp/README.md#-installation) says how to install it.
 
 ---
 
@@ -105,100 +107,6 @@ Open the bell, turn on **Browser alerts** and choose a level: **Exploited only**
 ### The icons
 
 Threat types come from keywords and CWE ids, and are a hint rather than a verdict: **virus** (runs code), **worm** (spreads or floods), **trojan** (arrives in disguise), **hacker** (gets past a check) and **bug** (anything else). Severity bands are CVSS 9.0 and up critical, 7.0 and up high, below that medium.
-
----
-
-## 🤖 Use from your coding agent
-
-Every host below launches the same local server with `npx -y @watchdog-sec/mcp` (Node 22 or later). It reads watchdog's published feed and stores nothing. Pass your Stack terms on each call (`stack`), because it can't see the web app's browser-held state.
-
-**Claude Code**
-
-```sh
-claude mcp add --scope user watchdog -- npx -y @watchdog-sec/mcp
-```
-
-**Codex**: `~/.codex/config.toml`, or `codex mcp add watchdog -- npx -y @watchdog-sec/mcp`.
-
-```toml
-[mcp_servers.watchdog]
-command = "npx"
-args = ["-y", "@watchdog-sec/mcp"]
-```
-
-**GitHub Copilot CLI**: `copilot mcp add watchdog -- npx -y @watchdog-sec/mcp`, or in `~/.copilot/mcp-config.json`:
-
-```json
-{
-  "mcpServers": {
-    "watchdog": {
-      "type": "local",
-      "command": "npx",
-      "args": ["-y", "@watchdog-sec/mcp"],
-      "tools": ["*"]
-    }
-  }
-}
-```
-
-**OpenCode**: `opencode mcp add watchdog -- npx -y @watchdog-sec/mcp`, or in `opencode.jsonc`:
-
-```jsonc
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "servers": {
-      "watchdog": { "type": "local", "command": ["npx", "-y", "@watchdog-sec/mcp"] },
-    },
-  },
-}
-```
-
-**Claude Desktop** shows the Scan results and Threat detail views. In `claude_desktop_config.json` (Settings → Developer → Edit Config; `~/Library/Application Support/Claude/` on macOS, `%APPDATA%\Claude\` on Windows), then restart it:
-
-```json
-{
-  "mcpServers": {
-    "watchdog": { "command": "npx", "args": ["-y", "@watchdog-sec/mcp"] }
-  }
-}
-```
-
-Claude Desktop doesn't start the server in your project folder, so ask it to Scan absolute paths, or paste the file's contents.
-
-**VS Code** (GitHub Copilot, shows the views): [Install in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522watchdog%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540watchdog-sec%252Fmcp%2522%255D%257D), or in `.vscode/mcp.json`:
-
-```json
-{
-  "servers": {
-    "watchdog": { "type": "stdio", "command": "npx", "args": ["-y", "@watchdog-sec/mcp"] }
-  }
-}
-```
-
-**Cursor** (shows the views): open `cursor://anysphere.cursor-deeplink/mcp/install?name=watchdog&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkB3YXRjaGRvZy1zZWMvbWNwIl19` in a browser, or add to `~/.cursor/mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "watchdog": { "type": "stdio", "command": "npx", "args": ["-y", "@watchdog-sec/mcp"] }
-  }
-}
-```
-
-**Any other agent** that runs stdio MCP servers: the command `npx` with the arguments `-y @watchdog-sec/mcp`.
-
-What it offers:
-
-- `get_threat`: one Threat by CVE, with its fix commands, KEV action, Advisories and Field reports.
-- `search_threats`: the feed filtered by text, package, ecosystem, category, severity, Exploited or date, in Risk order.
-- `scan_dependencies`: a fix plan for dependency files (`package-lock.json`, `pom.xml`, `go.mod`, `gradle.lockfile`, `*.csproj` and more). `checkOsv` also asks OSV.dev, which sends package names and versions to `api.osv.dev`. It's off by default.
-- `sweep_status`: when the last Sweep ran and which Sources failed.
-- The `check_repo` prompt: Scan this repo and report what to upgrade, Exploited first.
-
-**Forks**: point the server at your own deployment with `WATCHDOG_FEED_URL`, the absolute URL of its `data/` folder, for example `claude mcp add --scope user --env WATCHDOG_FEED_URL=https://you.github.io/watchdog/data/ --transport stdio watchdog -- npx -y @watchdog-sec/mcp`.
-
-**Contributors**: `pnpm nx run mcp:inspect` builds the server and opens the MCP Inspector on it.
 
 ---
 

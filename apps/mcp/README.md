@@ -1,20 +1,66 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tinesoft/watchdog/main/docs/images/watchdog.svg">
+  <img alt="watchdog: which public vulnerabilities affect the software you run" src="https://raw.githubusercontent.com/tinesoft/watchdog/main/docs/images/watchdog.svg" width="128">
+</picture>
+
 # @watchdog-sec/mcp
+
+[![npm](https://img.shields.io/npm/v/@watchdog-sec/mcp.svg?logo=npm)](https://www.npmjs.com/package/@watchdog-sec/mcp)
+[![Node](https://img.shields.io/node/v/@watchdog-sec/mcp.svg)](https://www.npmjs.com/package/@watchdog-sec/mcp)
+[![CI](https://github.com/tinesoft/watchdog/actions/workflows/ci.yml/badge.svg)](https://github.com/tinesoft/watchdog/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/tinesoft/watchdog/blob/main/LICENSE)
+[![MCP](https://img.shields.io/badge/MCP-stdio%20%C2%B7%20Apps-1f6feb.svg)](https://modelcontextprotocol.io)
+
+</div>
 
 An MCP server for [watchdog](https://tinesoft.github.io/watchdog/), the free feed of critical, exploited vulnerabilities (Threats) merged from many Sources twice a day. A coding agent can look up a Threat, search the feed, and Scan a repo's dependency files for what to upgrade, Exploited first. In Claude Desktop, VS Code and Cursor, the Scan and the Threat detail also show as interactive views.
 
-It runs on your machine over stdio, reads only watchdog's published JSON, and stores nothing.
+It runs on your machine over stdio, reads only watchdog's published JSON (from <https://tinesoft.github.io/watchdog/data/>), and stores nothing.
 
-## Use from your coding agent
+> You can point the server at your own deployment with `WATCHDOG_FEED_URL` env variable, the absolute URL of its `data/` folder.
+>
+> For example, `claude mcp add --scope user --env WATCHDOG_FEED_URL=https://<your.deployed.watchdog.URL>/data/ --transport stdio watchdog -- npx -y @watchdog-sec/mcp`.
 
-Every host below launches the same local server with `npx -y @watchdog-sec/mcp` (Node 22 or later). It reads watchdog's published feed and stores nothing. Pass your Stack terms on each call (`stack`), because it can't see the web app's browser-held state.
+---
 
-**Claude Code**
+## 📦 Installation
+
+Every coding agent below launches the same local server with `npx -y @watchdog-sec/mcp` (Node 22 or later). Pass your Stack terms on each call (`stack`), because it can't see the web app's browser-held state.
+
+<details>
+<summary><strong>Claude Code</strong></summary>
 
 ```sh
 claude mcp add --scope user watchdog -- npx -y @watchdog-sec/mcp
 ```
 
-**Codex**: `~/.codex/config.toml`, or `codex mcp add watchdog -- npx -y @watchdog-sec/mcp`.
+</details>
+
+<details>
+<summary><strong>Claude Desktop</strong> (for <a href="https://modelcontextprotocol.io/extensions/apps/overview">MCP Apps</a> support)</summary>
+
+In `claude_desktop_config.json` (Settings → Developer → Edit Config; `~/Library/Application Support/Claude/` on macOS, `%APPDATA%\Claude\` on Windows), then restart it:
+
+```json
+{
+  "mcpServers": {
+    "watchdog": { "command": "npx", "args": ["-y", "@watchdog-sec/mcp"] }
+  }
+}
+```
+
+Claude Desktop doesn't start the server in your project folder, so ask it to Scan absolute paths, or paste the file's contents.
+
+</details>
+
+---
+
+<details>
+<summary><strong>Codex</strong></summary>
+
+Run `codex mcp add watchdog -- npx -y @watchdog-sec/mcp`, or in `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.watchdog]
@@ -22,7 +68,14 @@ command = "npx"
 args = ["-y", "@watchdog-sec/mcp"]
 ```
 
-**GitHub Copilot CLI**: `copilot mcp add watchdog -- npx -y @watchdog-sec/mcp`, or in `~/.copilot/mcp-config.json`:
+</details>
+
+---
+
+<details>
+<summary><strong>GitHub Copilot CLI</strong></summary>
+
+Run `copilot mcp add watchdog -- npx -y @watchdog-sec/mcp`, or in `~/.copilot/mcp-config.json`:
 
 ```json
 {
@@ -37,7 +90,29 @@ args = ["-y", "@watchdog-sec/mcp"]
 }
 ```
 
-**OpenCode**: `opencode mcp add watchdog -- npx -y @watchdog-sec/mcp`, or in `opencode.jsonc`:
+</details>
+
+<details>
+<summary><strong>GitHub Copilot for VS Code</strong> (for <a href="https://modelcontextprotocol.io/extensions/apps/overview">MCP Apps</a> support)</summary>
+
+[Install in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522watchdog%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540watchdog-sec%252Fmcp%2522%255D%257D), or in `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "watchdog": { "type": "stdio", "command": "npx", "args": ["-y", "@watchdog-sec/mcp"] }
+  }
+}
+```
+
+</details>
+
+---
+
+<details>
+<summary><strong>OpenCode</strong></summary>
+
+Run `opencode mcp add watchdog -- npx -y @watchdog-sec/mcp`, or in `opencode.jsonc`:
 
 ```jsonc
 {
@@ -50,29 +125,14 @@ args = ["-y", "@watchdog-sec/mcp"]
 }
 ```
 
-**Claude Desktop** shows the Scan results and Threat detail views. In `claude_desktop_config.json` (Settings → Developer → Edit Config; `~/Library/Application Support/Claude/` on macOS, `%APPDATA%\Claude\` on Windows), then restart it:
+</details>
 
-```json
-{
-  "mcpServers": {
-    "watchdog": { "command": "npx", "args": ["-y", "@watchdog-sec/mcp"] }
-  }
-}
-```
+---
 
-Claude Desktop doesn't start the server in your project folder, so ask it to Scan absolute paths, or paste the file's contents.
+<details>
+<summary><strong>Cursor</strong> (with <a href="https://modelcontextprotocol.io/extensions/apps/overview">MCP Apps</a> support)</summary>
 
-**VS Code** (GitHub Copilot, shows the views): [Install in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522watchdog%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540watchdog-sec%252Fmcp%2522%255D%257D), or in `.vscode/mcp.json`:
-
-```json
-{
-  "servers": {
-    "watchdog": { "type": "stdio", "command": "npx", "args": ["-y", "@watchdog-sec/mcp"] }
-  }
-}
-```
-
-**Cursor** (shows the views): open `cursor://anysphere.cursor-deeplink/mcp/install?name=watchdog&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkB3YXRjaGRvZy1zZWMvbWNwIl19` in a browser, or add to `~/.cursor/mcp.json`:
+Open `cursor://anysphere.cursor-deeplink/mcp/install?name=watchdog&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkB3YXRjaGRvZy1zZWMvbWNwIl19` in a browser, or add to `~/.cursor/mcp.json`:
 
 ```json
 {
@@ -81,21 +141,63 @@ Claude Desktop doesn't start the server in your project folder, so ask it to Sca
   }
 }
 ```
+
+</details>
+
+---
 
 **Any other agent** that runs stdio MCP servers: the command `npx` with the arguments `-y @watchdog-sec/mcp`.
 
-What it offers:
+## 🧰 Tools
 
-- `get_threat`: one Threat by CVE, with its fix commands, KEV action, Advisories and Field reports.
-- `search_threats`: the feed filtered by text, package, ecosystem, category, severity, Exploited or date, in Risk order.
-- `scan_dependencies`: a fix plan for dependency files (`package-lock.json`, `pom.xml`, `go.mod`, `gradle.lockfile`, `*.csproj` and more). `checkOsv` also asks OSV.dev, which sends package names and versions to `api.osv.dev`. It's off by default.
-- `sweep_status`: when the last Sweep ran and which Sources failed.
-- The `check_repo` prompt: Scan this repo and report what to upgrade, Exploited first.
+All four are read-only. Each answer says how fresh it is: `collectedAt` (when the Sweep behind it ran), `stale` (the last refresh failed, so this is the last good copy), `overdue` (the last two scheduled Sweeps didn't run) and `sample` (seed data, before the first Sweep).
 
-**Forks**: point the server at your own deployment with `WATCHDOG_FEED_URL`, the absolute URL of its `data/` folder, for example `claude mcp add --scope user --env WATCHDOG_FEED_URL=https://you.github.io/watchdog/data/ --transport stdio watchdog -- npx -y @watchdog-sec/mcp`.
+| Tool                | What it answers                                                                                                                 | Inputs                                                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `get_threat`        | One Threat: severity, CVSS, Exploited and the KEV required action, what is affected, fix commands, Advisories and Field reports | `id` (a CVE or alias), `stack`                                                                                             |
+| `search_threats`    | The feed, filtered and in Risk order: Exploited first, then Mine, then CVSS. Pages of up to 100                                 | `query`, `package`, `ecosystem`, `category`, `severity`, `exploited`, `mine`, `publishedSince`, `stack`, `limit`, `offset` |
+| `scan_dependencies` | A fix plan: each vulnerable dependency, the version to upgrade to (the lowest fix on its major) and the command, in Risk order  | `paths` or inline `contents`, `checkOsv`                                                                                   |
+| `sweep_status`      | When the last Sweep ran, when the next is due, and which Sources failed                                                         | none                                                                                                                       |
 
-**Contributors**: `pnpm nx run mcp:inspect` builds the server and opens the MCP Inspector on it.
+`scan_dependencies` reads `package.json`, `package-lock.json`, `requirements.txt`, `go.mod`, `Cargo.lock`, `Gemfile.lock`, `composer.lock`, `pom.xml`, `gradle.lockfile`, `packages.lock.json` and `*.csproj`, and skips any other file unread. `checkOsv` also asks OSV.dev about every dependency, which sends package names, ecosystems and versions to `api.osv.dev`. It's off by default.
 
-## License
+`stack` is your list of products and packages. Pass it to rank and mark the Threats that are Mine; the server keeps nothing between calls.
+
+## 💬 Prompts
+
+`check_repo` (optional `path`, default `.`): Scan this repo's dependency files and report what to upgrade, Exploited first.
+
+## 🖼️ App views
+
+In hosts with [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) support (Claude Desktop, VS Code and Cursor), two tools also show an interactive view in the chat. Other hosts get the same answer as text. The views follow the host's dark or light theme, and nothing in them changes state.
+
+### Threat detail
+
+Shown by `get_threat`.
+
+- Severity, CVSS, the Exploited marker with its KEV required action, and the summary.
+- **How to fix**: the package, what is affected and what fixes it, then one command for each release line that has a fix, each with **Copy**.
+- **Sources**: the Advisories and Field reports that cover it.
+- **Open on watchdog** and **Copy link**.
+
+### Scan results
+
+Shown by `scan_dependencies`.
+
+- A numbered fix plan in Risk order, headed "N upgrades fix M Threats, K Exploited". Exploited steps are drawn in red.
+- Each step: its command with **Copy**, `name version → target`, the file it came from, and a chip for each Threat.
+- A chip opens that Threat's detail in place; **Back to Scan results** returns to where you were. A step with no known fix links to its Advisories the same way.
+- **Copy all** for each ecosystem with more than one step, such as **Copy all npm commands**.
+- The files scanned and skipped, what only OSV.dev knows (with `checkOsv`), and banners when the data is stale, overdue or sample.
+
+---
+
+## 🧪 Testing
+
+Run `pnpm nx inspect mcp` to build the server and test it in the [MCP Inspector](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector).
+
+---
+
+## 📄 License
 
 MIT. Source: https://github.com/tinesoft/watchdog
