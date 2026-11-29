@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { scanResult, threatResult } from './results.ts'
-import { calls, expectNoOverflow, show, stub, THEMES, WIDTHS } from './view.ts'
+import { expectCalls, expectNoOverflow, show, stub, THEMES, WIDTHS } from './view.ts'
 
 for (const theme of THEMES)
   for (const width of WIDTHS)
@@ -111,7 +111,7 @@ test('a step with no fixed version opens its Threat in place, to its Advisories'
   await expect(view.locator('ol.plan .cmd')).toHaveCount(4)
   await view.getByRole('button', { name: 'check its Advisories' }).click()
   await expect(view.getByText(/^Sources \(\d+\)$/)).toBeVisible()
-  expect(await calls(page)).toEqual([{ name: 'get_threat', arguments: { id } }])
+  await expectCalls(page, [{ name: 'get_threat', arguments: { id } }])
   await view.getByRole('button', { name: '← Back to Scan results' }).click()
   await expect(view.getByRole('button', { name: 'check its Advisories' })).toBeFocused()
 })
@@ -128,7 +128,7 @@ test('a CVE chip opens the Threat in place, and Back returns to the plan where i
   expect(before).toBeGreaterThan(0)
   await chip.click()
   await expect(view.getByRole('heading')).toHaveText(/follow-redirects/)
-  expect(await calls(page)).toEqual([{ name: 'get_threat', arguments: { id: 'CVE-2024-28849' } }])
+  await expectCalls(page, [{ name: 'get_threat', arguments: { id: 'CVE-2024-28849' } }])
   await view.getByRole('button', { name: '← Back to Scan results' }).click()
   await expect(view.locator('ol.plan')).toBeVisible()
   expect(await frame.evaluate(() => document.scrollingElement!.scrollTop)).toBe(before)

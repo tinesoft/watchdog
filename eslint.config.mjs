@@ -4,7 +4,16 @@ import tseslint from 'typescript-eslint'
 import astro from 'eslint-plugin-astro'
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/.astro/**', '**/.nx/**', '**/node_modules/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/.astro/**',
+      '**/.nx/**',
+      '**/node_modules/**',
+      '**/test-results/**',
+      '**/playwright-report/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...astro.configs.recommended,

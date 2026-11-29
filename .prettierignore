@@ -3,3 +3,5 @@ dist
 .astro
 .nx
 CHANGELOG.md
+# A copy of the design artifact: synced as published, never reformatted (docs/agents/design.md)
+docs/design/
