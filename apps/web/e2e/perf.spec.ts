@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test'
 import { largeDataset } from '@watchdog-sec/core/testing'
 
 // Runs as its own Playwright project, after every other test, so parallel workers don't skew the timing.
+
+// A dev machine renders in about 20 ms; a shared GitHub runner takes 100–160 ms for the same render.
+// CI keeps a budget that still catches a render several times slower.
+const RENDER_BUDGET_MS = process.env.CI ? 250 : 50
 test.beforeEach(async ({ page }) => {
   await page.route('**/data/threats.json', route => route.fulfill({ json: largeDataset() }))
 })
@@ -42,5 +46,5 @@ test('typing stays fast with 2,500 Threats on a 4× slower CPU', async ({ page, 
   )
   expect(times.rendered).toBe(times.words)
   expect(times.handler).toBeLessThan(16)
-  expect(times.render).toBeLessThan(50)
+  expect(times.render).toBeLessThan(RENDER_BUDGET_MS)
 })
