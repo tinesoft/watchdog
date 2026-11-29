@@ -54,6 +54,7 @@ A static web app that tells you which public vulnerabilities affect the software
 - 🔎 **A detail panel.** CVSS bar, what is affected and what fixes it, the CISA required action for exploited threats, the advisories that cover it, and a copyable install command for npm, PyPI, Maven and Go.
 - ✅ **Triage with notes.** Investigating, Patched, Not affected or Ignored, plus a note per threat. Triaged threats leave the Inbox.
 - 🧰 **Scan dependencies.** Drop `package.json`, `package-lock.json`, `requirements.txt`, `go.mod`, `Cargo.lock`, `Gemfile.lock`, `composer.lock` or `pom.xml`. The file is read in your browser and checked against today's feed.
+- 🤖 **An MCP server for your coding agent.** `@watchdog-sec/mcp` lets Claude Code, Cursor, VS Code and other MCP hosts check the Sweep, look up and search threats, and scan a repo's dependency files for a fix plan in risk order. Hosts that support MCP Apps also show the threat and the plan as cards. It's read-only and remembers nothing between calls. See [Use from your coding agent](#-use-from-your-coding-agent).
 - 📰 **Field reports.** Research from security labs and news outlets, linked to the threats it covers, with a filter per lab.
 - 🌐 **Sources.** Every source watchdog knows, in five groups, with the result of its last sweep. A source that fails keeps its last result and is marked as failed.
 - 🔔 **Alerts while it is open.** A bell with the new threats in your stack, optional browser notifications, one per new threat, and an RSS feed for when watchdog is closed.
