@@ -9,11 +9,16 @@
  *   --wheel <px>      scroll the mouse wheel by <px> over the middle of the viewport, after the clicks
  *   --wait <ms>       pause before the shot, for entry animations (default 800)
  *   --full            capture the whole page, not just the viewport
- *   --threats large   serve the 2,534-Threat data file of the e2e tests (@watchdog-sec/core/testing) instead of the seed
+ *   --threats <data>  serve other Threats instead of the seed: "large" (the 2,534-Threat file of the e2e
+ *                     tests, @watchdog-sec/core/testing) or the path of a threats.json, e.g. seed Threats
+ *                     given Discussions
+ *   --storage <json>  saved state to start from, as the app keeps it in localStorage "watchdog:v1",
+ *                     e.g. '{"showDiscussions":false}' or '{"seen":[]}' for a returning user
  *   --no-build        serve the existing dist/ instead of building first
  *   --root <dir>      the app folder to build and serve (default: this app); see docs/agents/design.md
  */
 import { spawn, spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -33,14 +38,30 @@ const { values: o, positionals } = parseArgs({
     full: { type: 'boolean', default: false },
     'no-build': { type: 'boolean', default: false },
     threats: { type: 'string' },
+    storage: { type: 'string' },
     root: { type: 'string', default: here },
   },
 })
 const out = positionals[0]
-if (o.threats && o.threats !== 'large') {
-  console.error(`--threats takes only "large", not "${o.threats}"`)
-  process.exit(2)
-}
+const threats = (() => {
+  if (!o.threats) return null
+  if (o.threats === 'large') return largeDataset()
+  try {
+    return JSON.parse(readFileSync(resolve(o.threats), 'utf8')) as unknown
+  } catch (err) {
+    console.error(`--threats takes "large" or a threats.json path: ${(err as Error).message}`)
+    process.exit(2)
+  }
+})()
+const storage = (() => {
+  if (!o.storage) return null
+  try {
+    return JSON.stringify(JSON.parse(o.storage))
+  } catch {
+    console.error(`--storage takes JSON, not ${o.storage}`)
+    process.exit(2)
+  }
+})()
 if (!out) {
   console.error('usage: node scripts/shot.ts [options] <out.png>')
   process.exit(2)
@@ -103,10 +124,10 @@ try {
       viewport: { width, height },
       colorScheme: 'dark',
       // The service worker would answer data requests itself, out of page.route's sight.
-      serviceWorkers: o.threats ? 'block' : 'allow',
+      serviceWorkers: threats ? 'block' : 'allow',
     })
-    if (o.threats === 'large')
-      await page.route('**/data/threats.json', r => r.fulfill({ json: largeDataset() }))
+    if (threats) await page.route('**/data/threats.json', r => r.fulfill({ json: threats }))
+    if (storage) await page.addInitScript(s => localStorage.setItem('watchdog:v1', s), storage)
     await page.goto(url)
     for (const name of o.click) {
       const re = new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
