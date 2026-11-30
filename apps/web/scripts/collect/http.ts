@@ -54,3 +54,30 @@ export const getJson = async <T>(url: string, opts?: Opts): Promise<T> =>
   (await get(url, opts)).json() as Promise<T>
 export const getText = async (url: string, opts?: Opts): Promise<string> =>
   (await get(url, opts)).text()
+
+/** `u` when it is an http(s) URL, else '': feeds and HN stories carry links of every kind. */
+export const httpUrl = (u: string | null | undefined): string =>
+  u && /^https?:\/\//i.test(u) ? u : ''
+
+/** One linked page, read for the CVE IDs it names: one retry, and less patience than a feed. */
+export const getPage = (url: string): Promise<string> =>
+  getText(url, { retries: 1, timeoutMs: 20_000 })
+
+/** URL → page text, 4 at a time. A page that will not load is left out and costs only itself. */
+export async function getPages(
+  urls: string[],
+  get: (url: string) => Promise<string> = getPage,
+): Promise<Map<string, string>> {
+  const pages = new Map<string, string>()
+  for (let i = 0; i < urls.length; i += 4)
+    await Promise.all(
+      urls.slice(i, i + 4).map(async u => {
+        try {
+          pages.set(u, await get(u))
+        } catch {
+          /* left out */
+        }
+      }),
+    )
+  return pages
+}

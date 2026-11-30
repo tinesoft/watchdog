@@ -1,6 +1,6 @@
 import type { Advisory, FieldReport } from '@watchdog-sec/core'
 import { cvesIn, parseFeed } from './feed.ts'
-import { getText } from './http.ts'
+import { getPages, getText, httpUrl as http } from './http.ts'
 
 /** Feeds that publish advisories: they add a record to Threats the other Sources already found. */
 export const ADVISORY_FEEDS: readonly { id: string; name: string; url: string; deep?: number }[] = [
@@ -46,8 +46,6 @@ export const REPORT_FEEDS = [
   { id: 'securityweek', lab: 'SecurityWeek', url: 'https://www.securityweek.com/feed/' },
 ] as const
 
-const http = (u: string) => (/^https?:\/\//i.test(u) ? u : '')
-
 /** CVE id → the advisories of this feed that mention it. */
 export async function fetchAdvisories(feed: {
   id: string
@@ -57,18 +55,12 @@ export async function fetchAdvisories(feed: {
 }): Promise<Map<string, Advisory[]>> {
   const out = new Map<string, Advisory[]>()
   const items = parseFeed(await getText(feed.url))
-  const pages = new Map<string, string>()
-  const deep = items.slice(0, feed.deep ?? 0).filter(i => http(i.link))
-  for (let i = 0; i < deep.length; i += 4)
-    await Promise.all(
-      deep.slice(i, i + 4).map(async it => {
-        try {
-          pages.set(it.link, await getText(it.link, { retries: 1, timeoutMs: 20_000 }))
-        } catch {
-          /* a page that will not load only costs its own CVE links */
-        }
-      }),
-    )
+  const pages = await getPages(
+    items
+      .slice(0, feed.deep ?? 0)
+      .map(i => http(i.link))
+      .filter(Boolean),
+  )
   for (const item of items) {
     const url = http(item.link)
     if (!url) continue
