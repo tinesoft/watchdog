@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { discussionsFor, type HnStory } from '../scripts/collect/hn.ts'
+import { collectDiscussions, discussionsFor, type HnStory } from '../scripts/collect/hn.ts'
 
 const story = (o: Partial<HnStory> & { objectID: string }): HnStory => ({
   title: 'Something happened',
@@ -119,5 +119,48 @@ describe('HN Discussions', () => {
       async () => '',
     )
     expect(found.get('CVE-2026-1001')?.map(d => d.points)).toEqual([900, 450, 300])
+  })
+})
+
+describe('collecting Discussions in a Sweep', () => {
+  const kept = [
+    {
+      site: 'hn' as const,
+      title: 'old',
+      url: 'https://news.ycombinator.com/item?id=9',
+      points: 300,
+      comments: 4,
+      date: '2026-10-01',
+    },
+  ]
+  it("keeps the last Sweep's Discussions when HN cannot be reached", async () => {
+    const logs: string[] = []
+    const found = await collectDiscussions(
+      [{ id: 'CVE-2026-1001' }],
+      [{ id: 'CVE-2026-1001', discussions: kept }],
+      {
+        fetchStories: async () => {
+          throw new Error('HN answered 503')
+        },
+        fetchPage: async () => '',
+        log: m => logs.push(m),
+      },
+    )
+    expect(found.get('CVE-2026-1001')).toEqual(kept)
+    expect(logs.join('\n')).toContain('HN answered 503')
+  })
+  it('replaces them with what HN says now when it answers', async () => {
+    const found = await collectDiscussions(
+      [{ id: 'CVE-2026-1001' }],
+      [{ id: 'CVE-2026-1001', discussions: kept }],
+      {
+        fetchStories: async () => [
+          story({ objectID: '7', title: 'CVE-2026-1001 again', points: 222 }),
+        ],
+        fetchPage: async () => '',
+        log: () => {},
+      },
+    )
+    expect(found.get('CVE-2026-1001')?.map(d => d.points)).toEqual([222])
   })
 })
