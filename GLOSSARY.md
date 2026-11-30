@@ -22,12 +22,16 @@ _Avoid_: Actively exploited, in the wild, KEV (in UI copy)
 A security lab's or news outlet's article about a campaign or research. It is not a Threat, but can name the Threats it covers.
 _Avoid_: Blog post, intel, article
 
+**Discussion**:
+A community thread about a Threat, with how much attention it drew. It is not an Advisory: the site hosting it did not publish the record.
+_Avoid_: Buzz, mention, chatter, HN post
+
 **Source**:
 An authoritative site watchdog collects from, or lists as link-only.
 _Avoid_: Feed, provider
 
 **Sweep**:
-One scheduled collection run across all Sources. The published data is the result of the latest Sweep.
+One scheduled collection run across all Sources and Discussions. The published data is the result of the latest Sweep.
 _Avoid_: Sync, crawl, scrape
 
 ### The user's context

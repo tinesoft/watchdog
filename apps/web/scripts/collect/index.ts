@@ -12,6 +12,7 @@ import {
   NO_PRODUCT,
   type Advisory,
   type Dataset,
+  type Discussion,
   type FieldReport,
   type SourceStatus,
   type SweepStatus,
@@ -23,6 +24,7 @@ import * as C from './config.ts'
 import { ADVISORY_FEEDS, REPORT_FEEDS, fetchAdvisories, fetchReports } from './feeds.ts'
 import { getJson } from './http.ts'
 import { fetchGhsa } from './ghsa.ts'
+import { discussionsFor, fetchHnStories, fetchStoryPage } from './hn.ts'
 import { fetchKev, type KevEntry } from './kev.ts'
 import { mergeThreat, type Override } from './merge.ts'
 import { fetchNvdById, fetchNvdCritical } from './nvd.ts'
@@ -200,6 +202,28 @@ const have = new Set(threats.map(t => t.id))
 for (const t of prevThreats)
   if (!have.has(t.id) && (t.sources ?? []).some(s => failed.has(s))) threats.push(t)
 threats.sort((a, b) => b.published.localeCompare(a.published) || b.cvss - a.cvss)
+
+// ---- Discussions ----------------------------------------------------------
+// HN is not a Source: a failure is logged, not shown on the Sources page, and the last Sweep's
+// Discussions stay.
+let discussions: Map<string, Discussion[]>
+try {
+  const stories = await fetchHnStories(
+    new Date(now.getTime() - C.WINDOW_DAYS * day),
+    C.HN_MIN_POINTS,
+  )
+  discussions = await discussionsFor(stories, threats, fetchStoryPage)
+  log(`hn: ok (${stories.length} stories, ${discussions.size} threats discussed)`)
+} catch (err) {
+  log(`hn: FAILED ${err instanceof Error ? err.message : err}, keeping the last Sweep's`)
+  discussions = new Map(
+    prevThreats.filter(t => t.discussions?.length).map(t => [t.id, t.discussions!]),
+  )
+}
+for (const t of threats) {
+  const d = discussions.get(t.id)
+  if (d?.length) t.discussions = d
+}
 
 // ---- Field reports --------------------------------------------------------
 const since = iso(new Date(now.getTime() - C.REPORT_DAYS * day))
