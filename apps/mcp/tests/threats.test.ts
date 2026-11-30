@@ -48,6 +48,37 @@ describe('get_threat', () => {
     expect(textOf(r)).toContain('Field reports (1):')
   })
 
+  it("carries the Threat's Discussions, in its structured content and its text", async () => {
+    const discussions = [
+      {
+        site: 'hn' as const,
+        title: 'Log4j RCE found',
+        url: 'https://news.ycombinator.com/item?id=101',
+        points: 1561,
+        comments: 712,
+        date: '2021-12-10',
+      },
+    ]
+    const threats = sweptFiles().threats.items.map(t =>
+      t.id === 'CVE-2021-44228' ? { ...t, discussions } : t,
+    )
+    const { client } = await connect({ feed: fakeFeed(sweptFiles(undefined, threats)) })
+    const r = await call(client, 'get_threat', { id: 'CVE-2021-44228' })
+    expect(dataOf<{ threat: { discussions: unknown[] } }>(r).threat.discussions).toEqual([
+      {
+        site: 'hn',
+        title: 'Log4j RCE found',
+        url: 'https://news.ycombinator.com/item?id=101',
+        points: 1561,
+        comments: 712,
+        date: '2021-12-10',
+      },
+    ])
+    expect(textOf(r)).toContain(
+      'Discussions (1):\n  hn, 1561 points, 712 comments: Log4j RCE found https://news.ycombinator.com/item?id=101',
+    )
+  })
+
   it('marks Mine when a Stack is given', async () => {
     const { client } = await connect()
     const r = await call(client, 'get_threat', { id: 'CVE-2025-29927', stack: ['next'] })

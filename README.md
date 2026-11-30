@@ -146,6 +146,8 @@ The sweep (`pnpm nx collect web`) merges these into one list of threats, and eac
 
 Link-only sources have no usable public feed, or block automated clients. They stay on the Sources page so the list is honest about what is and is not collected.
 
+Discussions come from Hacker News, which is not a Source: each Sweep reads its stories of 100 points or more and attaches them to the Threats they name. Turn them off under Settings › Appearance.
+
 ---
 
 ## ⚠️ Limits
