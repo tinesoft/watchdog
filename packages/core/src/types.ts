@@ -27,6 +27,8 @@ export interface Threat {
   sources?: string[]
   /** Other Sources' published records about it. */
   advisories?: Advisory[]
+  /** Community threads about it, most points first. */
+  discussions?: Discussion[]
 }
 
 /** One source's published record about a Threat. */
@@ -34,6 +36,18 @@ export interface Advisory {
   source: string
   title: string
   url: string
+}
+
+/** A community thread about a Threat, with how much attention it drew. Not an Advisory. */
+export interface Discussion {
+  site: 'hn'
+  title: string
+  /** The thread itself, not the page it links to. */
+  url: string
+  points: number
+  comments: number
+  /** YYYY-MM-DD */
+  date: string
 }
 
 export interface FieldReport {

@@ -17,5 +17,8 @@ export const NVD_LOOKUP_CAP = Number(process.env.NVD_LOOKUP_CAP ?? 25)
 export const CVE_ORG_LOOKUP_CAP = Number(process.env.CVE_ORG_LOOKUP_CAP ?? 3000)
 export const REPORT_DAYS = 21
 export const REPORTS_PER_LAB = 12
+/** HN stories become Discussions from this many points, over the Threat window. */
+export const HN_MIN_POINTS = 100
+export const DISCUSSIONS_PER_THREAT = 3
 export const SIZE_BUDGET_GZ = 1_000_000
 export const SITE = 'https://tinesoft.github.io/watchdog'
