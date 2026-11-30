@@ -57,6 +57,9 @@ test('a discussed Threat shows its HN tag and its Discussions, top thread first'
   await serve(page, threads)
   await open(page)
   await expect(row(page)).toContainText('▲ HN 1.6K')
+  await expect(
+    page.getByRole('button', { name: `${LOG4J}: `, exact: false }).first(),
+  ).toHaveAccessibleName(/discussed on Hacker News, top thread 1,561 points$/)
   const box = pane(page).getByRole('region', { name: 'Discussions' })
   await expect(box.getByRole('link')).toHaveCount(2)
   await expect(box.getByRole('link').first()).toHaveAttribute('href', threads[0]!.url)
