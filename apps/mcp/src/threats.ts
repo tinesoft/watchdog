@@ -34,16 +34,6 @@ export const compactThreatSchema = z.object({
   published: z.string(),
   fixed: nullableString().describe('Fixed versions, as the Sources give them'),
   url: z.string().describe("The Threat on watchdog's site"),
-})
-
-export const fullThreatSchema = compactThreatSchema.extend({
-  summary: z.string(),
-  affected: nullableString().describe('Affected versions, as the Sources give them'),
-  kevAction: nullableString().describe("CISA's required action, when Exploited"),
-  category: categorySchema,
-  advisories: z
-    .array(z.object({ source: z.string(), title: z.string(), url: z.string() }))
-    .describe("Other Sources' records about this Threat"),
   discussions: z
     .array(
       z.object({
@@ -58,6 +48,16 @@ export const fullThreatSchema = compactThreatSchema.extend({
     .describe(
       'Community threads about this Threat, most points first. A sign of attention, not of exploitation',
     ),
+})
+
+export const fullThreatSchema = compactThreatSchema.extend({
+  summary: z.string(),
+  affected: nullableString().describe('Affected versions, as the Sources give them'),
+  kevAction: nullableString().describe("CISA's required action, when Exploited"),
+  category: categorySchema,
+  advisories: z
+    .array(z.object({ source: z.string(), title: z.string(), url: z.string() }))
+    .describe("Other Sources' records about this Threat"),
   fixCommands: z
     .array(z.object({ label: z.string(), cmd: z.string() }))
     .describe('One command for each release line with a fix, at its highest fixed version'),
@@ -87,6 +87,7 @@ export function toCompact(t: Threat, feedUrl: string, stack?: readonly string[])
     published: t.published,
     fixed: t.fixed,
     url: threatUrl(feedUrl, t.id),
+    discussions: t.discussions ?? [],
   }
 }
 
@@ -104,14 +105,6 @@ export function toFull(
     kevAction: t.kevAction,
     category: t.category,
     advisories: (t.advisories ?? []).map(a => ({ source: a.source, title: a.title, url: a.url })),
-    discussions: (t.discussions ?? []).map(d => ({
-      site: d.site,
-      title: d.title,
-      url: d.url,
-      points: d.points,
-      comments: d.comments,
-      date: d.date,
-    })),
     fixCommands: fixCommands(t),
     reports: reports
       .filter(r => r.cves.some(c => c.toUpperCase() === id))
@@ -135,6 +128,7 @@ export function threatLine(t: CompactThreat): string {
     ...(t.mine ? ['Mine'] : []),
     t.eco ? `${t.eco} ${t.pkg}` : t.product,
     t.fixed ? `fixed ${t.fixed}` : 'no fix listed',
+    ...(t.discussions[0] ? [`discussed on HN, top thread ${t.discussions[0].points} points`] : []),
     t.title,
   ].join(' · ')
 }
