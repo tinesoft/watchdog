@@ -112,3 +112,17 @@ test('the tab icon turns to the alarm colour while the dog barks, and back', asy
   await page.getByRole('button', { name: /Log4j/ }).click()
   expect(await icon()).toBe('/watchdog/favicon.svg')
 })
+
+test("a row's accessible name says what each of its tags shows", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'watchdog:v1',
+      JSON.stringify({ seen: [], stack: ['log4j'], triage: { 'CVE-2021-44228': 'investigating' } }),
+    ),
+  )
+  await page.goto('./')
+  await page.getByRole('button', { name: /^Triage/ }).click()
+  await expect(page.locator('.trow', { hasText: 'CVE-2021-44228' })).toHaveAccessibleName(
+    /^CVE-2021-44228: .+, exploited, in my stack, investigating$/,
+  )
+})
