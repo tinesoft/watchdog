@@ -44,6 +44,20 @@ export const fullThreatSchema = compactThreatSchema.extend({
   advisories: z
     .array(z.object({ source: z.string(), title: z.string(), url: z.string() }))
     .describe("Other Sources' records about this Threat"),
+  discussions: z
+    .array(
+      z.object({
+        site: z.literal('hn'),
+        title: z.string(),
+        url: z.string().describe('The thread itself'),
+        points: z.number(),
+        comments: z.number(),
+        date: z.string(),
+      }),
+    )
+    .describe(
+      'Community threads about this Threat, most points first. A sign of attention, not of exploitation',
+    ),
   fixCommands: z
     .array(z.object({ label: z.string(), cmd: z.string() }))
     .describe('One command for each release line with a fix, at its highest fixed version'),
@@ -90,6 +104,14 @@ export function toFull(
     kevAction: t.kevAction,
     category: t.category,
     advisories: (t.advisories ?? []).map(a => ({ source: a.source, title: a.title, url: a.url })),
+    discussions: (t.discussions ?? []).map(d => ({
+      site: d.site,
+      title: d.title,
+      url: d.url,
+      points: d.points,
+      comments: d.comments,
+      date: d.date,
+    })),
     fixCommands: fixCommands(t),
     reports: reports
       .filter(r => r.cves.some(c => c.toUpperCase() === id))

@@ -80,6 +80,11 @@ function threatText(t: FullThreat): string[] {
     lines.push(`Advisories (${t.advisories.length}):`)
     for (const a of t.advisories) lines.push(`  ${a.source}: ${a.title} ${a.url}`)
   }
+  if (t.discussions.length) {
+    lines.push(`Discussions (${t.discussions.length}):`)
+    for (const d of t.discussions)
+      lines.push(`  ${d.site}, ${d.points} points, ${d.comments} comments: ${d.title} ${d.url}`)
+  }
   if (t.reports.length) {
     lines.push(`Field reports (${t.reports.length}):`)
     for (const r of t.reports) lines.push(`  ${r.lab}, ${r.date}: ${r.title} ${r.url}`)
