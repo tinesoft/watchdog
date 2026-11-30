@@ -101,6 +101,27 @@ describe('get_threat', () => {
 })
 
 describe('search_threats', () => {
+  it("carries each Threat's Discussions, and their top thread in its line", async () => {
+    const discussions = [
+      {
+        site: 'hn' as const,
+        title: 'Log4j RCE found',
+        url: 'https://news.ycombinator.com/item?id=101',
+        points: 1561,
+        comments: 712,
+        date: '2021-12-10',
+      },
+    ]
+    const threats = sweptFiles().threats.items.map(t =>
+      t.id === 'CVE-2021-44228' ? { ...t, discussions } : t,
+    )
+    const { client } = await connect({ feed: fakeFeed(sweptFiles(undefined, threats)) })
+    const r = await call(client, 'search_threats', { query: 'log4j' })
+    const found = dataOf<{ threats: { id: string; discussions: unknown[] }[] }>(r).threats
+    expect(found.find(t => t.id === 'CVE-2021-44228')?.discussions).toEqual(discussions)
+    expect(textOf(r)).toContain('discussed on HN, top thread 1561 points')
+  })
+
   it('ranks by Risk: Exploited first, then CVSS', async () => {
     const { client } = await connect()
     const r = await call(client, 'search_threats', {})
