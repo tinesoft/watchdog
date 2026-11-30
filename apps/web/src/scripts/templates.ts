@@ -288,13 +288,27 @@ ${keyTips.map(([k, l, tip]) => `<span class="lg" tabindex="0" aria-describedby="
 ${sevTips.map(([k, l, tip]) => `<span class="lg lg-r" tabindex="0" aria-describedby="lg-${k}"><span class="ic-${k}" style="flex: none; width: 10px; height: 10px; border-radius: 3px; background: currentColor"></span><span class="lg-label">${l}</span><span class="lg-tip" role="tooltip" id="lg-${k}">${tip}</span></span>`).join('')}</section>`
 }
 
-function row(v: Row, selected: boolean): string {
+/** 1561 → "1.6K": the row tag's short form of a thread's points. */
+export const shortPoints = (n: number): string =>
+  n >= 1000 ? `${Math.round(n / 100) / 10}K` : String(n)
+
+/** The Threat's Discussions when the setting shows them, else none. */
+const shownDiscussions = (v: Row, show: boolean) => (show ? (v.discussions ?? []) : [])
+
+function hnTag(v: Row, show: boolean): string {
+  const top = shownDiscussions(v, show)[0]
+  return top
+    ? `<span class="mono" title="Discussed on Hacker News: top thread's points" style="font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--dim)">▲ HN ${shortPoints(top.points)}</span>`
+    : ''
+}
+
+function row(v: Row, selected: boolean, showDiscussions: boolean): string {
   const done = v.status === 'patched' || v.status === 'ignored' || v.status === 'not_affected'
   return `<button type="button" data-enter="row:${esc(v.id)}" class="trow ${selected ? 'trow-sel' : ''} ${done ? 'trow-done' : ''}" data-act="pick" data-arg="${esc(v.id)}" aria-label="${esc(v.id)}: ${esc(v.title)}">
 <span class="trow-ic ic-${v.severity}" style="display: inline-flex; width: 36px; height: 36px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); align-items: center; justify-content: center">${icons[v.threat]}</span>
 <span class="trow-main" style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span class="mono" style="font-size: 13px; font-weight: 600; display: flex; gap: 8px; align-items: center">${esc(v.id)}${v.isNew ? '<span class="newtag">NEW</span>' : ''}</span><span class="trow-title" style="font-size: 15px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${esc(v.title)}</span></span>
 <span class="sev sev-${v.severity}">${sevShort[v.severity]} ${v.cvss.toFixed(1)}</span>
-<span class="trow-tags" style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px">${v.exploited ? '<span class="kev">exploited</span>' : ''}${v.mine ? '<span class="mono" style="font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--lime)">◆ my stack</span>' : ''}${v.status ? `<span class="st st-${v.status}">${statusLabel[v.status]}</span>` : ''}</span></button>`
+<span class="trow-tags" style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px">${v.exploited ? '<span class="kev">exploited</span>' : ''}${v.mine ? '<span class="mono" style="font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--lime)">◆ my stack</span>' : ''}${v.status ? `<span class="st st-${v.status}">${statusLabel[v.status]}</span>` : ''}${hnTag(v, showDiscussions)}</span></button>`
 }
 
 export function listView(c: Ctx): string {
@@ -319,7 +333,7 @@ export function listView(c: Ctx): string {
 ${paneScroll(c)}${shown.length === 0 ? emptyState(c) : ''}
 <div style="display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface)">${shown
     .slice(0, c.e.limit)
-    .map(v => row(v, v.id === c.e.sel))
+    .map(v => row(v, v.id === c.e.sel, c.p.showDiscussions))
     .join('')}</div>${showMore(Math.min(c.e.limit, shown.length), shown.length)}</div>
 ${legend()}`
 }
@@ -357,6 +371,18 @@ function advisoriesBox(v: Row): string {
     .join('')}</div>`
 }
 
+function discussionsBox(v: Row, show: boolean): string {
+  const list = shownDiscussions(v, show)
+  if (!list.length) return ''
+  const n = (x: number) => x.toLocaleString('en')
+  return `<section aria-label="Discussions" style="border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px"><span class="mono" style="font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">Discussions</span>${list
+    .map(
+      d =>
+        `<a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener" style="display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.4"><span class="mono" style="font-size: 12px; color: var(--dim)">hn · ${n(d.points)} pts · ${n(d.comments)} comments</span><span>${esc(d.title)} ↗</span></a>`,
+    )
+    .join('')}</section>`
+}
+
 /** Holds the details column on large screens while nothing is picked; hidden below that. */
 const detailEmpty = `<aside aria-label="Threat details" class="detail-pane detail-empty" style="flex: 1 1 380px; max-width: 460px; min-width: 0; border-left: 1px solid var(--line); background: var(--bg2); padding: 20px 22px 40px; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center">
 <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="color: var(--dim)"><circle cx="10" cy="10" r="6"></circle><path d="M14.5 14.5L21 21"></path></svg>
@@ -384,7 +410,7 @@ ${v.exploited ? `<div style="border: 1px solid var(--crit); background: var(--cr
 <p style="margin: 0; color: var(--text2); line-height: 1.6">${esc(v.summary)}</p>
 <div style="border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px"><span class="mono" style="font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">How to fix</span>
 <dl style="margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 13px"><dt style="color: var(--dim)">Package</dt><dd class="mono" style="margin: 0">${esc(product)}</dd><dt style="color: var(--dim)">Affected</dt><dd class="mono" style="margin: 0; color: var(--high-t)">${esc(v.affected ?? 'See advisory')}</dd><dt style="color: var(--dim)">Fixed in</dt><dd class="mono" style="margin: 0; color: var(--lime)">${esc(v.fixed ?? 'See advisory')}</dd></dl>${cmds.map(c => `<span class="mono" style="font-size: 12px; color: var(--dim)">${esc(c.label)}</span>${cmdBox(c.cmd)}`).join('')}</div>
-${advisoriesBox(v)}<div style="border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px"><span class="mono" style="font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">Your triage</span><div style="display: flex; flex-wrap: wrap; gap: 6px">${picks}</div>
+${advisoriesBox(v)}${discussionsBox(v, c.p.showDiscussions)}<div style="border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px"><span class="mono" style="font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">Your triage</span><div style="display: flex; flex-wrap: wrap; gap: 6px">${picks}</div>
 <label for="wd-note" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Notes</label><textarea id="wd-note" data-in="note" rows="2" placeholder="Notes: where it runs, owner, ticket…" style="width: 100%; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); padding: 10px 12px; font: 400 13px 'JetBrains Mono', monospace; resize: vertical">${esc(c.p.notes[v.id] ?? '')}</textarea></div>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><button type="button" class="btn btn-p" data-act="issue">Open GitHub issue</button><button type="button" class="btn btn-g" data-act="copy-md">Copy as Markdown</button><button type="button" class="btn btn-g" data-act="copy-link">Copy link</button><button type="button" class="btn btn-g" data-act="add-stack">Add to my stack</button></div></aside>`
 }
@@ -604,7 +630,8 @@ export function settings(c: Ctx): string {
 <div role="dialog" aria-modal="true" aria-labelledby="wd-set-title" class="pop-in" data-enter="settings" style="width: 520px; max-width: 100%; background: var(--bg2); border: 1px solid var(--line2); border-radius: 16px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); display: flex; flex-direction: column">
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 22px; border-bottom: 1px solid var(--line)"><h2 id="wd-set-title" style="margin: 0; font-size: 20px; letter-spacing: -0.02em">Settings</h2><button type="button" class="btn" data-act="close-settings" aria-label="Close settings" style="width: 40px; min-height: 40px; padding: 0; color: var(--text2)">${closeIcon()}</button></div>
 <div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 22px">
-<div style="display: flex; flex-direction: column; gap: 8px">${h('Appearance')}<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span style="font-size: 14px; color: var(--text)">Theme</span><div style="display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg)">${(['dark', 'light'] as const).map(t => `<button type="button" class="seg ${c.theme === t ? 'seg-on' : ''}" data-act="set-theme" data-arg="${t}">${t === 'dark' ? 'Dark' : 'Light'}</button>`).join('')}</div></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px">${h('Appearance')}<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span style="font-size: 14px; color: var(--text)">Theme</span><div style="display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg)">${(['dark', 'light'] as const).map(t => `<button type="button" class="seg ${c.theme === t ? 'seg-on' : ''}" data-act="set-theme" data-arg="${t}">${t === 'dark' ? 'Dark' : 'Light'}</button>`).join('')}</div></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span id="wd-disc-label" style="font-size: 14px; color: var(--text)">Hacker News discussions</span><div role="group" aria-labelledby="wd-disc-label" style="display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg)">${(['on', 'off'] as const).map(o => `<button type="button" class="seg ${c.p.showDiscussions === (o === 'on') ? 'seg-on' : ''}" data-act="set-discussions" data-arg="${o}" aria-pressed="${c.p.showDiscussions === (o === 'on')}">${o === 'on' ? 'On' : 'Off'}</button>`).join('')}</div><span style="flex-basis: 100%; font-size: 12px; color: var(--dim)">Show HN threads about a Threat: the ▲ HN tag on rows and the Discussions box in the detail pane.</span></div></div>
 <div style="display: flex; flex-direction: column; gap: 10px">${h('GitHub issues')}${input('wd-repo', 'repo', 'Repository for “Open GitHub issue”', c.p.repo, 'owner/repo')}${labelField(c)}<span style="font-size: 12px; color: var(--dim)">Issues open pre-filled on github.com. Nothing is posted without you.</span></div>
 <div style="display: flex; flex-direction: column; gap: 10px">${h('Your data')}<span style="font-size: 13px; line-height: 1.5; color: var(--muted)">Your stack (${c.p.stack.length} entries), triage statuses (${Object.keys(c.p.triage).length}) and notes live in this browser only. Export them to move machines or share with your team.</span>
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn btn-g" data-act="export-json" style="min-height: 40px; font-size: 13px">Export JSON</button><button type="button" class="btn btn-g" data-act="import-json" style="min-height: 40px; font-size: 13px">Import JSON</button><button type="button" class="btn" data-act="reset" style="min-height: 40px; font-size: 13px; border: 1px solid var(--crit); color: var(--crit-t)">Reset everything</button></div></div>

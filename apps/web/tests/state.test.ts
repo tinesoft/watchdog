@@ -96,3 +96,13 @@ describe('old saved state, with seen but no seenExploited', () => {
     expect(migrateSeen(p, threats)).toBe(p)
   })
 })
+
+describe('the Discussions setting', () => {
+  it('starts on', () => expect(defaults().showDiscussions).toBe(true))
+  it('reads saved state from before it existed as on', () =>
+    expect(sanitize({ stack: ['next'] }).showDiscussions).toBe(true))
+  it('keeps an explicit off through a save and an import', () => {
+    const off = { ...defaults(), showDiscussions: false }
+    expect(sanitize(JSON.parse(JSON.stringify(off))).showDiscussions).toBe(false)
+  })
+})

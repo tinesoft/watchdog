@@ -448,6 +448,10 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     p = { ...p, theme: theme() === 'dark' ? 'light' : 'dark' }
     commit()
   },
+  'set-discussions': a => {
+    p = { ...p, showDiscussions: a === 'on' }
+    commit()
+  },
   'set-theme': a => {
     p = { ...p, theme: a as Theme }
     commit()
