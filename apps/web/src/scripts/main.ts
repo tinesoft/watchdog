@@ -73,6 +73,7 @@ const e: Ephemeral = {
   scanBusy: false,
   scan: null,
   limit: PAGE,
+  copiedId: null,
 }
 const data: Data = { threats: null, reports: null, status: null }
 
@@ -167,6 +168,7 @@ function setLabels(labels: string[]): void {
 }
 
 let toastTimer = 0
+let copiedTimer = 0
 function toast(msg: string): void {
   toastEl.textContent = msg
   toastEl.classList.add('on')
@@ -376,6 +378,19 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
   },
   triage: a => setTriage(a as TriageStatus),
   copy: a => void copy(a, 'Command copied'),
+  'copy-id': () => {
+    const v = selected()
+    if (!v) return
+    // Feedback shows even when the clipboard is blocked, as in the design.
+    navigator.clipboard?.writeText(v.id).catch(() => {})
+    e.copiedId = v.id
+    clearTimeout(copiedTimer)
+    copiedTimer = window.setTimeout(() => {
+      e.copiedId = null
+      render()
+    }, 1600)
+    render()
+  },
   'copy-md': () => {
     const v = selected()
     if (v) void copy(toMarkdown(v, linkFor(v.id)), 'Markdown copied')

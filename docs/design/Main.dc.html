@@ -189,6 +189,10 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 .pane-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -8px;padding:2px 8px 8px;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 .legend-pin{position:static !important;flex:none}
 }
+.copybtn{all:unset;box-sizing:border-box;flex:none;width:36px;height:36px;border-radius:9px;border:1px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;color:var(--text2);cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+.copybtn:hover{color:var(--lime);border-color:var(--lime)}
+.copybtn:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.copybtn-done{color:var(--lime);border-color:var(--lime);background:var(--sel-bg)}
 .mascot-alarm{animation:shake .5s 3}
 .eye{animation:blink 1s steps(1) infinite}
 .panel-in{animation:slidein .3s both}
@@ -497,7 +501,7 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <sc-if value="{{showDetail}}" hint-placeholder-val="{{ true }}">
 <aside aria-label="Threat details" class="panel-in detail-pane" style="flex: 1 1 380px; max-width: 460px; min-width: 0; border-left: 1px solid var(--line); background: var(--bg2); padding: 20px 22px 40px; display: flex; flex-direction: column; gap: 18px">
 <div style="display: flex; justify-content: space-between; align-items: center"><span class="mono" style="font-size: 12px; color: var(--lime); letter-spacing: .12em; text-transform: uppercase">under the magnifier</span><button type="button" class="btn" onClick="{{closeSel}}" aria-label="Close details" style="width: 44px; padding: 0; color: var(--text2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></div>
-<div style="display: flex; flex-direction: column; gap: 6px"><span class="mono" style="font-size: 21px; font-weight: 700">{{sel.id}}</span><h2 style="margin: 0; font-size: 19px; line-height: 1.3">{{sel.title}}</h2></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span class="mono" style="font-size: 21px; font-weight: 700; min-width: 0; overflow-wrap: anywhere">{{sel.id}}</span><button type="button" class="copybtn {{copyCls}}" onClick="{{copyId}}" aria-label="{{copyLabel}}" title="{{copyLabel}}"><sc-if value="{{copyIdle}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg></sc-if><sc-if value="{{copyDone}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if></button></span><h2 style="margin: 0; font-size: 19px; line-height: 1.3">{{sel.title}}</h2></div>
 <div style="display: flex; flex-direction: column; gap: 8px" class="ic-{{sel.severity}}">
 <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted)"><span>CVSS base score · {{sel.published}}</span><b class="mono ic-{{sel.severity}}" style="font-size: 26px">{{sel.cvssText}}</b></div>
 <div style="height: 8px; border-radius: 4px; background: var(--line); overflow: hidden"><div style="height: 100%; width: {{sel.pct}}%; background: currentColor; border-radius: 4px"></div></div>
@@ -595,10 +599,10 @@ class Component extends DCLogic {
     var self = this;
     this.wdTimer = setInterval(function () { self.setState({ now: Date.now() }); }, 30000);
   }
-  componentWillUnmount() { clearInterval(this.wdTimer); }
+  componentWillUnmount() { clearInterval(this.wdTimer); clearTimeout(this.wdCopyTimer); }
   constructor(props) {
     super(props);
-    this.state = { mobileNav: false, now: Date.now(), lab: 'all', sideCollapsed: false, acQuery: '', acIndex: 0, settingsOpen: false, repo: 'acme/api', labelChips: ['security'], labelDraft: '', theme: null, alertsOpen: false, alertsOn: true, alertLevel: 'stack', view: 'inbox', sel: 'CVE-2025-29927', cat: 'all', exp: false, q: '', triage: { 'CVE-2024-6387': 'patched' }, stack: ['next', 'windows', 'openssh'], cleared: false, limit: WD_PAGE };
+    this.state = { copiedId: null, mobileNav: false, now: Date.now(), lab: 'all', sideCollapsed: false, acQuery: '', acIndex: 0, settingsOpen: false, repo: 'acme/api', labelChips: ['security'], labelDraft: '', theme: null, alertsOpen: false, alertsOn: true, alertLevel: 'stack', view: 'inbox', sel: 'CVE-2025-29927', cat: 'all', exp: false, q: '', triage: { 'CVE-2024-6387': 'patched' }, stack: ['next', 'windows', 'openssh'], cleared: false, limit: WD_PAGE };
   }
   renderVals() {
     var self = this, st = this.state;
@@ -831,6 +835,18 @@ class Component extends DCLogic {
       mobileNavLabel: st.mobileNav ? 'Close navigation' : 'Open navigation',
       toggleMobileNav: function () { self.setState({ mobileNav: !st.mobileNav, alertsOpen: false }); },
       openSettingsMobile: function () { self.setState({ settingsOpen: true, mobileNav: false, alertsOpen: false }); },
+      copyIdle: !sel || st.copiedId !== sel.id,
+      copyDone: !!sel && st.copiedId === sel.id,
+      copyCls: sel && st.copiedId === sel.id ? 'copybtn-done' : '',
+      copyLabel: sel && st.copiedId === sel.id ? 'Copied ' + sel.id : 'Copy ' + (sel ? sel.id : 'ID') + ' to clipboard',
+      copyId: function () {
+        if (!sel) return;
+        var id = sel.id;
+        try { if (navigator.clipboard) navigator.clipboard.writeText(id); } catch (e) { /* blocked: still show feedback */ }
+        self.setState({ copiedId: id });
+        clearTimeout(self.wdCopyTimer);
+        self.wdCopyTimer = setTimeout(function () { self.setState({ copiedId: null }); }, 1600);
+      },
       themeCls: theme === 'light' ? 'wd-light' : 'wd-dark',
       isDark: theme !== 'light',
       isLight: theme === 'light',

@@ -79,6 +79,14 @@ export const isListView = (v: View) => v in titles
 const closeIcon = (s = 20) =>
   `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>`
 
+const copyIdButton = (id: string, done: boolean) => {
+  const label = done ? `Copied ${id}` : `Copy ${id} to clipboard`
+  const icon = done
+    ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>'
+    : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>'
+  return `<button type="button" class="copybtn ${done ? 'copybtn-done' : ''}" data-act="copy-id" aria-label="${esc(label)}" title="${esc(label)}">${icon}</button>`
+}
+
 export function inboxOf(rows: Row[]): Row[] {
   return rows.filter(v => v.isNew)
 }
@@ -370,7 +378,7 @@ export function detail(c: Ctx): string {
     `<div class="cmd"><code>${esc(text)}</code><button type="button" data-act="copy" data-arg="${esc(text)}" class="mono" style="all: unset; cursor: pointer; border-left: 1px solid var(--line2); background: var(--surface); color: var(--text2); padding: 10px 12px; font: 600 12px 'JetBrains Mono', monospace">Copy</button></div>`
   return `<aside aria-label="Threat details" class="panel-in detail-pane" data-scroll="detail-${esc(v.id)}" style="flex: 1 1 380px; max-width: 460px; min-width: 0; border-left: 1px solid var(--line); background: var(--bg2); padding: 20px 22px 40px; display: flex; flex-direction: column; gap: 18px">
 <div style="display: flex; justify-content: space-between; align-items: center"><span class="mono" style="font-size: 12px; color: var(--lime); letter-spacing: .12em; text-transform: uppercase">under the magnifier</span><button type="button" class="btn" data-act="close-detail" aria-label="Close details" style="width: 44px; padding: 0; color: var(--text2)">${closeIcon()}</button></div>
-<div style="display: flex; flex-direction: column; gap: 6px"><span class="mono" style="font-size: 21px; font-weight: 700">${esc(v.id)}</span><h2 style="margin: 0; font-size: 19px; line-height: 1.3">${esc(v.title)}</h2></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span class="mono" style="font-size: 21px; font-weight: 700; min-width: 0; overflow-wrap: anywhere">${esc(v.id)}</span>${copyIdButton(v.id, c.e.copiedId === v.id)}</span><h2 style="margin: 0; font-size: 19px; line-height: 1.3">${esc(v.title)}</h2></div>
 <div style="display: flex; flex-direction: column; gap: 8px" class="ic-${v.severity}"><div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted)"><span>CVSS base score · ${esc(v.published)}</span><b class="mono ic-${v.severity}" style="font-size: 26px">${v.cvss.toFixed(1)}</b></div><div style="height: 8px; border-radius: 4px; background: var(--line); overflow: hidden"><div style="height: 100%; width: ${Math.round(v.cvss * 10)}%; background: currentColor; border-radius: 4px"></div></div></div>
 ${v.exploited ? `<div style="border: 1px solid var(--crit); background: var(--crit-bg); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px"><span class="kev">exploited in the wild</span><span style="font-size: 14px; color: var(--crit-soft)">Listed in CISA’s KEV catalog. Required action: ${esc(v.kevAction ?? 'See the KEV entry.')}</span></div>` : ''}
 <p style="margin: 0; color: var(--text2); line-height: 1.6">${esc(v.summary)}</p>

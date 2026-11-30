@@ -69,6 +69,8 @@ export interface Ephemeral {
   scan: ScanOutcome | null
   /** How many rows a Threat list draws; "Show more" raises it by PAGE. */
   limit: number
+  /** The Threat ID just copied from the detail pane; its button shows a tick until it clears. */
+  copiedId: string | null
 }
 
 /** Rows a Threat list draws before "Show more". */

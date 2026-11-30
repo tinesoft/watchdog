@@ -1142,6 +1142,38 @@ a:hover {
     display: none;
   }
 }
+/* Detail pane: copy the Threat ID */
+.copybtn {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--line2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text2);
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+.copybtn:hover {
+  color: var(--lime);
+  border-color: var(--lime);
+}
+.copybtn:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.copybtn-done {
+  color: var(--lime);
+  border-color: var(--lime);
+  background: var(--sel-bg);
+}
 /* Settings: issue labels as chips */
 .chipbox {
   display: flex;
