@@ -2,11 +2,14 @@ name: CI
 
 on:
   pull_request:
+    # `edited` re-runs only the PR title lint, so fixing a title clears its check.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [develop]
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # A title edit runs apart, so it never cancels a build of the same branch.
+  group: ci-${{ github.ref }}-${{ github.event.action == 'edited' && 'title' || 'build' }}
   cancel-in-progress: true
 
 permissions:
@@ -17,6 +20,7 @@ env:
 
 jobs:
   check:
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,8 +52,22 @@ jobs:
 
       - run: pnpm nx affected -t e2e
 
+  pr-title:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
       - name: Lint PR title
-        if: github.event_name == 'pull_request'
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$PR_TITLE" | pnpm commitlint
