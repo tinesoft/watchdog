@@ -953,6 +953,10 @@ a:hover {
 .panel-in {
   animation: slidein 0.3s both;
 }
+/* An element already on screen before the render keeps still: see `entered` in main.ts. */
+[data-enter].entered {
+  animation: none;
+}
 @keyframes rise {
   from {
     opacity: 0;

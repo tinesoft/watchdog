@@ -124,7 +124,7 @@ function alertsPanel(c: Ctx, items: Row[]): string {
   const hint = c.p.alertsOn
     ? 'On. You hear about new threats in your stack when you open watchdog.'
     : 'Off. Turn on to get a browser notification for new threats in your stack.'
-  return `<div role="dialog" aria-label="Alerts" class="pop-in" style="position: absolute; top: calc(100% + 10px); right: 0; width: 380px; max-width: calc(100vw - 24px); background: var(--bg2); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 24px 60px -20px rgba(0,0,0,.55); display: flex; flex-direction: column; overflow: hidden; z-index: 40">
+  return `<div role="dialog" aria-label="Alerts" class="pop-in" data-enter="alerts" style="position: absolute; top: calc(100% + 10px); right: 0; width: 380px; max-width: calc(100vw - 24px); background: var(--bg2); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 24px 60px -20px rgba(0,0,0,.55); display: flex; flex-direction: column; overflow: hidden; z-index: 40">
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line)"><b style="font-size: 16px">Alerts</b><button type="button" class="btn" data-act="toggle-alerts" aria-label="Close alerts" style="width: 36px; min-height: 36px; padding: 0; color: var(--text2)">${closeIcon(18)}</button></div>
 <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--line)">
 <button type="button" role="switch" aria-checked="${c.p.alertsOn}" data-act="alerts-on" style="all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; cursor: pointer; min-height: 44px">
@@ -290,7 +290,7 @@ ${sevTips.map(([k, l, tip]) => `<span class="lg lg-r" tabindex="0" aria-describe
 
 function row(v: Row, selected: boolean): string {
   const done = v.status === 'patched' || v.status === 'ignored' || v.status === 'not_affected'
-  return `<button type="button" class="trow ${selected ? 'trow-sel' : ''} ${done ? 'trow-done' : ''}" data-act="pick" data-arg="${esc(v.id)}" aria-label="${esc(v.id)}: ${esc(v.title)}">
+  return `<button type="button" data-enter="row:${esc(v.id)}" class="trow ${selected ? 'trow-sel' : ''} ${done ? 'trow-done' : ''}" data-act="pick" data-arg="${esc(v.id)}" aria-label="${esc(v.id)}: ${esc(v.title)}">
 <span class="trow-ic ic-${v.severity}" style="display: inline-flex; width: 36px; height: 36px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); align-items: center; justify-content: center">${icons[v.threat]}</span>
 <span class="trow-main" style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span class="mono" style="font-size: 13px; font-weight: 600; display: flex; gap: 8px; align-items: center">${esc(v.id)}${v.isNew ? '<span class="newtag">NEW</span>' : ''}</span><span class="trow-title" style="font-size: 15px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${esc(v.title)}</span></span>
 <span class="sev sev-${v.severity}">${sevShort[v.severity]} ${v.cvss.toFixed(1)}</span>
@@ -376,7 +376,7 @@ export function detail(c: Ctx): string {
     .join('')
   const cmdBox = (text: string) =>
     `<div class="cmd"><code>${esc(text)}</code><button type="button" data-act="copy" data-arg="${esc(text)}" class="mono" style="all: unset; cursor: pointer; border-left: 1px solid var(--line2); background: var(--surface); color: var(--text2); padding: 10px 12px; font: 600 12px 'JetBrains Mono', monospace">Copy</button></div>`
-  return `<aside aria-label="Threat details" class="panel-in detail-pane" data-scroll="detail-${esc(v.id)}" style="flex: 1 1 380px; max-width: 460px; min-width: 0; border-left: 1px solid var(--line); background: var(--bg2); padding: 20px 22px 40px; display: flex; flex-direction: column; gap: 18px">
+  return `<aside aria-label="Threat details" class="panel-in detail-pane" data-enter="detail" data-scroll="detail-${esc(v.id)}" style="flex: 1 1 380px; max-width: 460px; min-width: 0; border-left: 1px solid var(--line); background: var(--bg2); padding: 20px 22px 40px; display: flex; flex-direction: column; gap: 18px">
 <div style="display: flex; justify-content: space-between; align-items: center"><span class="mono" style="font-size: 12px; color: var(--lime); letter-spacing: .12em; text-transform: uppercase">under the magnifier</span><button type="button" class="btn" data-act="close-detail" aria-label="Close details" style="width: 44px; padding: 0; color: var(--text2)">${closeIcon()}</button></div>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span class="mono" style="font-size: 21px; font-weight: 700; min-width: 0; overflow-wrap: anywhere">${esc(v.id)}</span>${copyIdButton(v.id, c.e.copiedId === v.id)}</span><h2 style="margin: 0; font-size: 19px; line-height: 1.3">${esc(v.title)}</h2></div>
 <div style="display: flex; flex-direction: column; gap: 8px" class="ic-${v.severity}"><div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted)"><span>CVSS base score · ${esc(v.published)}</span><b class="mono ic-${v.severity}" style="font-size: 26px">${v.cvss.toFixed(1)}</b></div><div style="height: 8px; border-radius: 4px; background: var(--line); overflow: hidden"><div style="height: 100%; width: ${Math.round(v.cvss * 10)}%; background: currentColor; border-radius: 4px"></div></div></div>
@@ -428,7 +428,7 @@ ${paneScroll(c)}<div style="border: 1px solid var(--line); border-radius: 14px; 
 <input id="wd-stack-add" data-in="ac" type="text" role="combobox" aria-autocomplete="list" aria-expanded="${m.length > 0}" aria-controls="wd-ac-list" autocomplete="off" value="${esc(c.e.acQuery)}" placeholder="Package, product, OS or tool, e.g. django, kafka, vmware esxi" style="min-height: 44px; width: 100%; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); font: 400 14px 'JetBrains Mono', monospace; outline: none">
 ${
   m.length
-    ? `<div id="wd-ac-list" role="listbox" aria-label="Suggestions" class="pop-in" style="position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 25; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.55); padding: 6px; display: flex; flex-direction: column">${m
+    ? `<div id="wd-ac-list" role="listbox" aria-label="Suggestions" class="pop-in" data-enter="ac" style="position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 25; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.55); padding: 6px; display: flex; flex-direction: column">${m
         .map(
           (x, i) =>
             `<button type="button" role="option" aria-selected="${i === idx}" class="acopt ${i === idx ? 'acopt-on' : ''}" data-act="ac-pick" data-arg="${esc(x.label)}"><span style="flex: 1; min-width: 0; font: 500 14px 'JetBrains Mono', monospace; color: var(--text)">${esc(x.label)}</span><span class="mono" style="flex: none; font-size: 11px; color: var(--dim); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 7px">${esc(x.kind)}</span></button>`,
@@ -518,7 +518,7 @@ ${paneScroll(c)}<div style="display: grid; grid-template-columns: repeat(auto-fi
           return r.url
         }
       })()
-      return `<article class="repcard"><div style="display: flex; align-items: center; gap: 10px"><span class="mono replab" style="color: ${col}; border-color: ${col}">${esc(
+      return `<article class="repcard" data-enter="report:${esc(r.url)}"><div style="display: flex; align-items: center; gap: 10px"><span class="mono replab" style="color: ${col}; border-color: ${col}">${esc(
         r.lab
           .split(/\s+/)
           .slice(0, 2)
@@ -601,7 +601,7 @@ export function settings(c: Ctx): string {
   const h = (t: string) =>
     `<span class="mono" style="font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">${t}</span>`
   return `<div data-act="scrim" style="position: fixed; inset: 0; z-index: 50; background: rgba(4,6,8,.6); display: flex; align-items: flex-start; justify-content: center; padding: 72px 16px 24px; overflow-y: auto">
-<div role="dialog" aria-modal="true" aria-labelledby="wd-set-title" class="pop-in" style="width: 520px; max-width: 100%; background: var(--bg2); border: 1px solid var(--line2); border-radius: 16px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); display: flex; flex-direction: column">
+<div role="dialog" aria-modal="true" aria-labelledby="wd-set-title" class="pop-in" data-enter="settings" style="width: 520px; max-width: 100%; background: var(--bg2); border: 1px solid var(--line2); border-radius: 16px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); display: flex; flex-direction: column">
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 22px; border-bottom: 1px solid var(--line)"><h2 id="wd-set-title" style="margin: 0; font-size: 20px; letter-spacing: -0.02em">Settings</h2><button type="button" class="btn" data-act="close-settings" aria-label="Close settings" style="width: 40px; min-height: 40px; padding: 0; color: var(--text2)">${closeIcon()}</button></div>
 <div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 22px">
 <div style="display: flex; flex-direction: column; gap: 8px">${h('Appearance')}<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span style="font-size: 14px; color: var(--text)">Theme</span><div style="display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg)">${(['dark', 'light'] as const).map(t => `<button type="button" class="seg ${c.theme === t ? 'seg-on' : ''}" data-act="set-theme" data-arg="${t}">${t === 'dark' ? 'Dark' : 'Light'}</button>`).join('')}</div></div></div>

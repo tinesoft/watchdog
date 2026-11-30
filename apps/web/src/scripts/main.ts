@@ -124,7 +124,8 @@ let listKey = ''
 function render(): void {
   searchRender.cancel()
   const key = [e.view, e.cat, e.exp, e.q].join('\0')
-  if (key !== listKey) {
+  const listChanged = key !== listKey
+  if (listChanged) {
     listKey = key
     e.limit = PAGE
   }
@@ -140,7 +141,18 @@ function render(): void {
     ]),
   )
   const c = ctx()
+  // An entrance animation plays when its element first appears, as on a React mount. innerHTML makes
+  // every element new, so one that was already on screen would replay it and the page would flicker.
+  // A changed list is new, so its rows rise in again.
+  const entered = new Set(
+    [...root.querySelectorAll<HTMLElement>('[data-enter]')]
+      .map(el => el.dataset.enter!)
+      .filter(k => !(listChanged && k.startsWith('row:'))),
+  )
   root.innerHTML = shell(c)
+  for (const el of root.querySelectorAll<HTMLElement>('[data-enter]')) {
+    if (entered.has(el.dataset.enter!)) el.classList.add('entered')
+  }
   for (const el of root.querySelectorAll<HTMLElement>('[data-scroll]')) {
     const top = scrolls.get(el.dataset.scroll)
     if (top) el.scrollTop = top
