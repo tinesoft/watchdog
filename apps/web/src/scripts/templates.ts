@@ -302,9 +302,17 @@ function hnTag(v: Row, show: boolean): string {
     : ''
 }
 
+/** The row button's label hides its tags from screen readers, so it says what the HN tag shows. */
+function hnLabel(v: Row, show: boolean): string {
+  const top = shownDiscussions(v, show)[0]
+  return top
+    ? `, discussed on Hacker News, top thread ${top.points.toLocaleString('en')} points`
+    : ''
+}
+
 function row(v: Row, selected: boolean, showDiscussions: boolean): string {
   const done = v.status === 'patched' || v.status === 'ignored' || v.status === 'not_affected'
-  return `<button type="button" data-enter="row:${esc(v.id)}" class="trow ${selected ? 'trow-sel' : ''} ${done ? 'trow-done' : ''}" data-act="pick" data-arg="${esc(v.id)}" aria-label="${esc(v.id)}: ${esc(v.title)}">
+  return `<button type="button" data-enter="row:${esc(v.id)}" class="trow ${selected ? 'trow-sel' : ''} ${done ? 'trow-done' : ''}" data-act="pick" data-arg="${esc(v.id)}" aria-label="${esc(v.id)}: ${esc(v.title)}${hnLabel(v, showDiscussions)}">
 <span class="trow-ic ic-${v.severity}" style="display: inline-flex; width: 36px; height: 36px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); align-items: center; justify-content: center">${icons[v.threat]}</span>
 <span class="trow-main" style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span class="mono" style="font-size: 13px; font-weight: 600; display: flex; gap: 8px; align-items: center">${esc(v.id)}${v.isNew ? '<span class="newtag">NEW</span>' : ''}</span><span class="trow-title" style="font-size: 15px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${esc(v.title)}</span></span>
 <span class="sev sev-${v.severity}">${sevShort[v.severity]} ${v.cvss.toFixed(1)}</span>
