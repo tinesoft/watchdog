@@ -38,6 +38,8 @@ export interface Persisted {
   alertLevel: AlertLevel
   /** Threat IDs already shown as a browser notification. */
   notified: string[]
+  /** Show Discussions in the UI. Off, the app looks as it did before them. */
+  showDiscussions: boolean
 }
 
 export interface ScanOutcome {
@@ -101,6 +103,7 @@ export const defaults = (): Persisted => ({
   alertsOn: false,
   alertLevel: 'stack',
   notified: [],
+  showDiscussions: true,
 })
 
 export function load(storage: Storage): Persisted {
@@ -152,6 +155,7 @@ export function sanitize(input: unknown): Persisted {
     alertLevel:
       o.alertLevel === 'exploited' || o.alertLevel === 'critical' ? o.alertLevel : 'stack',
     notified: isStrings(o.notified) ? o.notified : [],
+    showDiscussions: o.showDiscussions !== false,
   }
 }
 
