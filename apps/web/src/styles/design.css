@@ -1010,6 +1010,185 @@ a:hover {
     opacity: 1;
   }
 }
+/* Sidebar foot: the dog plugged into the MCP logo, linking to the MCP install guide. */
+.mcp-link {
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  width: 100%;
+  box-sizing: border-box;
+  position: relative;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--line2);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text2);
+  text-decoration: none;
+  transition:
+    border-color 0.25s,
+    background 0.25s,
+    color 0.25s;
+}
+.mcp-link:hover,
+.mcp-link:focus-visible {
+  border-style: solid;
+  border-color: var(--lime);
+  background: var(--sel-bg);
+  color: var(--text);
+}
+.mcp-link:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.mcp-tip {
+  left: -6px;
+  right: -6px;
+  width: auto;
+  padding-left: 8px;
+  padding-right: 8px;
+  text-align: center;
+  font-weight: 500;
+}
+.mcp-link:hover .mcp-tip,
+.mcp-link:focus-visible .mcp-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.side-collapsed .mcp-tip {
+  right: auto;
+  width: 220px;
+  text-align: left;
+}
+.mcp-scene {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.mcp-dog {
+  flex: none;
+  color: var(--lime);
+  animation: mcpbob 3s ease-in-out infinite;
+}
+.mcp-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: var(--text2);
+  -webkit-mask: url('../assets/mcp.png') center/contain no-repeat;
+  mask: url('../assets/mcp.png') center/contain no-repeat;
+  animation: mcppulse 1.8s ease-in-out infinite;
+  transition: background 0.25s;
+}
+.mcp-cord {
+  flex: none;
+  overflow: visible;
+}
+.cord-base {
+  stroke: var(--line2);
+  transition: stroke 0.25s;
+}
+.cord-flow {
+  stroke: var(--lime);
+  stroke-dasharray: 3 9;
+  opacity: 0.55;
+  animation: cordflow 1.6s linear infinite;
+  transition: opacity 0.25s;
+}
+.cord-plug {
+  stroke: var(--line2);
+  transition: stroke 0.25s;
+}
+.mcp-link:hover .cord-base,
+.mcp-link:focus-visible .cord-base {
+  stroke: var(--lime);
+  opacity: 0.35;
+}
+.mcp-link:hover .cord-flow,
+.mcp-link:focus-visible .cord-flow {
+  opacity: 1;
+  stroke-width: 3;
+  stroke-dasharray: 5 6;
+  animation-duration: 0.45s;
+  filter: drop-shadow(0 0 3px var(--lime));
+}
+.mcp-link:hover .cord-plug,
+.mcp-link:focus-visible .cord-plug {
+  stroke: var(--lime);
+}
+.mcp-link:hover .mcp-dog,
+.mcp-link:focus-visible .mcp-dog {
+  filter: drop-shadow(0 0 4px var(--lime));
+}
+.mcp-link:hover .mcp-icon,
+.mcp-link:focus-visible .mcp-icon {
+  background: var(--lime);
+  animation-duration: 0.9s;
+}
+.mcp-dog .eye {
+  animation-duration: 4s;
+}
+.mcp-link:hover .mcp-dog .eye,
+.mcp-link:focus-visible .mcp-dog .eye {
+  animation-duration: 1s;
+}
+@keyframes cordflow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes mcpbob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes mcppulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.75;
+    filter: none;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 1;
+    filter: drop-shadow(0 0 5px var(--lime));
+  }
+}
+.side-collapsed .mcp-link {
+  padding: 8px 0;
+  align-items: center;
+}
+.side-collapsed .mcp-scene {
+  flex-direction: column;
+  gap: 0;
+}
+.side-collapsed .mcp-cord {
+  width: 34px;
+  height: 14px;
+  transform: rotate(90deg);
+  margin: 8px 0;
+}
+@media (max-width: 760px) {
+  .side-collapsed .mcp-scene {
+    flex-direction: row;
+  }
+  .side-collapsed .mcp-cord {
+    width: 58px;
+    height: 22px;
+    transform: none;
+    margin: 0;
+  }
+}
 /* An element already on screen before the render keeps still: see `entered` in main.ts. */
 [data-enter].entered {
   animation: none;

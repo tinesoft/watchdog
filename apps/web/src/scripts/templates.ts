@@ -37,6 +37,16 @@ export interface Ctx {
 }
 
 const REPO_URL = 'https://github.com/tinesoft/watchdog'
+export const MCP_README_URL = `${REPO_URL}/blob/develop/apps/mcp/README.md`
+/** Sidebar foot: the dog plugged into the MCP logo, opening the MCP server's README (`open-mcp`). */
+const mcpLink = `<button type="button" class="mcp-link" data-act="open-mcp" aria-label="Connect Watchdog to your AI Agent (opens the MCP README in a new tab)">
+<span class="mcp-scene" aria-hidden="true">
+<svg class="mcp-dog" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 26 L6 15 L7 6 L11 13 L14 7 L16 14 L24 17 Q25.5 18 24.5 19.5 L19 21.5 L12 25 Z"></path><circle class="eye" cx="14.5" cy="16.5" r="1.8" fill="currentColor" stroke="none"></circle><circle cx="25" cy="18.2" r="1.3" fill="currentColor" stroke="none"></circle></svg>
+<svg class="mcp-cord" width="58" height="22" viewBox="0 0 58 22" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="cord-base" d="M3 11 h4 C 14 3, 20 19, 29 11 S 44 3, 51 11 h4" stroke-width="2.2"></path><path class="cord-flow" d="M3 11 h4 C 14 3, 20 19, 29 11 S 44 3, 51 11 h4" stroke-width="2.2"></path><path class="cord-plug" d="M1 8 v6 M57 8 v6" stroke-width="2.4"></path></svg>
+<span class="mcp-icon"></span>
+</span>
+<span class="lg-tip mcp-tip" role="tooltip" aria-hidden="true">Connect Watchdog to your AI&nbsp;Agent&nbsp;↗</span>
+</button>`
 const sevShort = { critical: 'CRIT', high: 'HIGH', medium: 'MED' } as const
 const statusLabel: Record<TriageStatus, string> = {
   investigating: 'Investigating',
@@ -247,7 +257,9 @@ ${nav
   .join('')}
 <button type="button" class="side-mini ${hot ? 'barking' : 'calm'}" data-act="go" data-arg="stack-feed" title="${barkTitle}" aria-label="${barkTitle}" style="color: ${dogColor}">${dogFace(30)}${hot ? `<span class="mono bark-count">${hot}</span><span class="mono bark-word">woof!</span>` : ''}</button>
 <div class="side-card" style="margin-top: 16px; border: 1px solid ${hot ? 'var(--crit)' : 'var(--line)'}; border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--text2)"><b class="mono" style="font-size: 13px; color: ${hot ? 'var(--crit-t)' : 'var(--lime)'}">${hot ? `// woof! ${hot} exploited` : '// patrolling'}</b><span>${hot ? 'New threats in your stack are being exploited in the wild.' : 'Nothing new in your stack is being exploited.'}</span></div>
-<div class="drawer-extra" style="flex-direction: column; gap: 2px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line)"><button type="button" class="nav" data-act="theme"><span class="nav-ic">${c.theme === 'dark' ? icons.sun : icons.moon}</span><span>${c.theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}</span></button><button type="button" class="nav" data-act="open-settings"><span class="nav-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg></span><span>Settings</span></button><span class="mono wd-sweep-text" style="padding: 10px 12px 0; font-size: 11.5px; color: var(--dim)">${sweepText(c)}</span></div></nav>`
+<div class="drawer-extra" style="flex-direction: column; gap: 2px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line)"><button type="button" class="nav" data-act="theme"><span class="nav-ic">${c.theme === 'dark' ? icons.sun : icons.moon}</span><span>${c.theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}</span></button><button type="button" class="nav" data-act="open-settings"><span class="nav-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg></span><span>Settings</span></button><span class="mono wd-sweep-text" style="padding: 10px 12px 0; font-size: 11.5px; color: var(--dim)">${sweepText(c)}</span></div>
+${mcpLink}
+</nav>`
 }
 
 function dogFace(size: number): string {

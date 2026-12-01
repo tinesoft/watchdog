@@ -18,6 +18,7 @@ import {
   acMatches,
   inboxOf as inbox,
   isListView,
+  MCP_README_URL,
   SETTINGS_TABS,
   shell,
   stackHot,
@@ -513,6 +514,9 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     p = { ...p, alertLevel: a as AlertLevel }
     commit()
     notifyNew()
+  },
+  'open-mcp': () => {
+    window.open(MCP_README_URL, '_blank', 'noopener')
   },
   'open-settings': () => {
     e.settingsOpen = true
