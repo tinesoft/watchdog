@@ -128,10 +128,10 @@ One-time setup on GitHub: Settings → Pages → Source: **GitHub Actions**. Opt
 
 ## Releases
 
-Two release groups, each from conventional commits on the files it holds:
+Two release groups, each from conventional commits on the files it holds. Each group's tag comes from its `releaseTag.pattern` in `nx.json`, which `release.yml` reads too. CI fails when a group's current version has no tag under that pattern, so a renamed pattern ships with its existing tags renamed.
 
 - `web`, from `apps/web/package.json`, tagged `web-v<version>`. Never published.
-- `mcp`, from `apps/mcp/package.json`, tagged `mcp-v<version>` with `apps/mcp/CHANGELOG.md`, and published to npm as `@watchdog-sec/mcp`. A change to `packages/core` is a patch for both. A breaking change to a tool's contract is a major; a tool, field or view added is a minor.
+- `mcp`, from `apps/mcp/package.json`, tagged `mcp-v<version>`, with `apps/mcp/CHANGELOG.md`, and published to npm as `@watchdog-sec/mcp`. A change to `packages/core` is a patch for both. A breaking change to a tool's contract is a major; a tool, field or view added is a minor.
 
 - Push to `main`: `release.yml` runs `nx release --skip-publish` for every group that has had its first release. A group with releasable commits gets a bump, its `CHANGELOG.md`, a commit, a tag and a GitHub Release. A `web` bump starts a deploy, because pushes made with `GITHUB_TOKEN` do not trigger workflows. An `mcp` bump builds the bin and publishes it to npm with provenance, through trusted publishing (OIDC). Then `main` is back-merged into `develop`.
 - A group's first release is run by hand: run the `Release` workflow with its `group` and a `specifier` such as `1.0.0`. Until then the automatic run skips it, because `nx release` would bump even a first release.

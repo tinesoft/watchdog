@@ -64,7 +64,9 @@ jobs:
           NX_GROUP: ${{ inputs.group }}
         run: |
           version() { node -p "require('./apps/$1/package.json').version"; }
-          tags() { case "$1" in web) git tag --list 'web-v*' ;; mcp) git tag --list 'mcp-v*' ;; esac; }
+          # Groups and their tag patterns come from nx.json, so a renamed pattern cannot drift from here.
+          all_groups=$(node -p "Object.keys(require('./nx.json').release.groups).join(' ')")
+          tags() { git tag --list "$(node -p "require('./nx.json').release.groups['$1'].releaseTag.pattern.replace('{version}', '*')")"; }
           web_before=$(version web)
           mcp_before=$(version mcp)
           args=(--skip-publish)
@@ -80,7 +82,7 @@ jobs:
             fi
           else
             # Only groups that have had their first release are released from conventional commits.
-            groups=$(for g in web mcp; do [ -n "$(tags $g)" ] && echo $g; done | paste -sd, -)
+            groups=$(for g in $all_groups; do [ -n "$(tags $g)" ] && echo $g; done | paste -sd, -)
             if [ -z "$groups" ]; then
               echo "::notice::No release tag yet. Run the Release workflow by hand with a group and its first version as specifier (for example mcp and 1.0.0)."
               exit 0
