@@ -34,23 +34,12 @@
         "projects": ["web"],
         "releaseTag": {
           "pattern": "v{version}"
-        },
-        "changelog": {
-          "projectChangelogs": {
-            "createRelease": "github"
-          }
         }
       },
       "mcp": {
         "projects": ["mcp"],
         "releaseTag": {
           "pattern": "mcp-v{version}"
-        },
-        "changelog": {
-          "projectChangelogs": {
-            "createRelease": "github",
-            "file": "{projectRoot}/CHANGELOG.md"
-          }
         }
       }
     },
@@ -59,7 +48,11 @@
       "fallbackCurrentVersionResolver": "disk"
     },
     "changelog": {
-      "workspaceChangelog": false
+      "workspaceChangelog": false,
+      "projectChangelogs": {
+        "createRelease": "github",
+        "file": "{projectRoot}/CHANGELOG.md"
+      }
     },
     "git": {
       "commit": true,
