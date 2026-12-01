@@ -130,7 +130,7 @@ One-time setup on GitHub: Settings → Pages → Source: **GitHub Actions**. Opt
 
 Two release groups, each from conventional commits on the files it holds:
 
-- `web`, from `apps/web/package.json`, tagged `v<version>`. Never published.
+- `web`, from `apps/web/package.json`, tagged `web-v<version>`. Never published.
 - `mcp`, from `apps/mcp/package.json`, tagged `mcp-v<version>` with `apps/mcp/CHANGELOG.md`, and published to npm as `@watchdog-sec/mcp`. A change to `packages/core` is a patch for both. A breaking change to a tool's contract is a major; a tool, field or view added is a minor.
 
 - Push to `main`: `release.yml` runs `nx release --skip-publish` for every group that has had its first release. A group with releasable commits gets a bump, its `CHANGELOG.md`, a commit, a tag and a GitHub Release. A `web` bump starts a deploy, because pushes made with `GITHUB_TOKEN` do not trigger workflows. An `mcp` bump builds the bin and publishes it to npm with provenance, through trusted publishing (OIDC). Then `main` is back-merged into `develop`.

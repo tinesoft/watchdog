@@ -1,6 +1,6 @@
 name: Release
 
-# Versions each release group from conventional commits on every push to main: web (tags vX.Y.Z,
+# Versions each release group from conventional commits on every push to main: web (tags web-vX.Y.Z,
 # never published) and mcp (tags mcp-vX.Y.Z, published to npm as @watchdog-sec/mcp). Each bump writes
 # the project's CHANGELOG.md and a GitHub Release. Then it brings main back into develop.
 on:
@@ -64,7 +64,7 @@ jobs:
           NX_GROUP: ${{ inputs.group }}
         run: |
           version() { node -p "require('./apps/$1/package.json').version"; }
-          tags() { case "$1" in web) git tag --list 'v*' ;; mcp) git tag --list 'mcp-v*' ;; esac; }
+          tags() { case "$1" in web) git tag --list 'web-v*' ;; mcp) git tag --list 'mcp-v*' ;; esac; }
           web_before=$(version web)
           mcp_before=$(version mcp)
           args=(--skip-publish)
