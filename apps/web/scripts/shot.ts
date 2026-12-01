@@ -131,12 +131,31 @@ try {
     await page.goto(url)
     for (const name of o.click) {
       const re = new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      await page
+      const target = page
         .getByRole('button', { name: re })
         .or(page.getByRole('tab', { name: re }))
         .filter({ visible: true })
         .first()
-        .click()
+      try {
+        await target.click({ timeout: 3000 })
+      } catch {
+        const seen = await page
+          .getByRole('button')
+          .or(page.getByRole('tab'))
+          .filter({ visible: true })
+          .evaluateAll(els =>
+            els
+              // A closed drawer's buttons are "visible" off screen, where no click lands.
+              .filter(el => {
+                const r = el.getBoundingClientRect()
+                return r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight
+              })
+              .map(el => (el.getAttribute('aria-label') ?? el.textContent ?? '').trim()),
+          )
+        throw new Error(
+          `no on-screen button or tab named "${name}"; on screen: ${[...new Set(seen.filter(Boolean))].join(', ')}`,
+        )
+      }
     }
     if (o.wheel) {
       await page.mouse.move(width / 2, height / 2)
