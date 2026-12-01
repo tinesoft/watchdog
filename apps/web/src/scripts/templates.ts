@@ -22,6 +22,7 @@ import {
   type Ephemeral,
   type Persisted,
   type Row,
+  type SettingsTab,
   type View,
 } from './state'
 
@@ -627,6 +628,12 @@ ${paneScroll(c)}<div style="display: grid; grid-template-columns: repeat(auto-fi
 
 // ---- settings -----------------------------------------------------------
 
+export const SETTINGS_TABS: readonly { key: SettingsTab; label: string }[] = [
+  { key: 'appearance', label: 'Appearance' },
+  { key: 'github', label: 'GitHub issues' },
+  { key: 'data', label: 'Your data' },
+]
+
 const removeIcon =
   '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>'
 
@@ -641,17 +648,23 @@ export function settings(c: Ctx): string {
   if (!c.e.settingsOpen) return ''
   const input = (id: string, key: string, label: string, val: string, ph: string) =>
     `<label for="${id}" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted)">${label}<input id="${id}" data-in="${key}" value="${esc(val)}" placeholder="${ph}" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font: 400 14px 'JetBrains Mono', monospace; outline: none"></label>`
-  const h = (t: string) =>
-    `<span class="mono" style="font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">${t}</span>`
+  const tab = c.e.settingsTab
+  const tabbar = `<div role="tablist" aria-label="Settings sections" class="tabbar">${SETTINGS_TABS.map(t => `<button type="button" role="tab" id="wd-tab-${t.key}" aria-selected="${t.key === tab}" ${t.key === tab ? `aria-controls="wd-tabpanel-${t.key}" ` : ''}tabindex="${t.key === tab ? 0 : -1}" class="tab ${t.key === tab ? 'tab-on' : ''}" data-act="settings-tab" data-arg="${t.key}">${t.label}</button>`).join('')}</div>`
+  const panels: Record<SettingsTab, () => string> = {
+    appearance:
+      () => `<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span style="font-size: 14px; color: var(--text)">Theme</span><div style="display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg)">${(['dark', 'light'] as const).map(t => `<button type="button" class="seg ${c.theme === t ? 'seg-on' : ''}" data-act="set-theme" data-arg="${t}">${t === 'dark' ? 'Dark' : 'Light'}</button>`).join('')}</div></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span id="wd-disc-label" style="font-size: 14px; color: var(--text)">Hacker News discussions</span><div role="group" aria-labelledby="wd-disc-label" style="display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg)">${(['on', 'off'] as const).map(o => `<button type="button" class="seg ${c.p.showDiscussions === (o === 'on') ? 'seg-on' : ''}" data-act="set-discussions" data-arg="${o}" aria-pressed="${c.p.showDiscussions === (o === 'on')}">${o === 'on' ? 'On' : 'Off'}</button>`).join('')}</div><span style="flex-basis: 100%; font-size: 12px; color: var(--dim)">Show HN threads about a Threat: the ▲ HN tag on rows and the Discussions box in the detail pane.</span></div></div>`,
+    github: () =>
+      `<div style="display: flex; flex-direction: column; gap: 10px">${input('wd-repo', 'repo', 'Repository for “Open GitHub issue”', c.p.repo, 'owner/repo')}${labelField(c)}<span style="font-size: 12px; color: var(--dim)">Issues open pre-filled on github.com. Nothing is posted without you.</span></div>`,
+    data: () => `<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-size: 13px; line-height: 1.5; color: var(--muted)">Your stack (${c.p.stack.length} entries), triage statuses (${Object.keys(c.p.triage).length}) and notes live in this browser only. Export them to move machines or share with your team.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn btn-g" data-act="export-json" style="min-height: 40px; font-size: 13px">Export JSON</button><button type="button" class="btn btn-g" data-act="import-json" style="min-height: 40px; font-size: 13px">Import JSON</button><button type="button" class="btn" data-act="reset" style="min-height: 40px; font-size: 13px; border: 1px solid var(--crit); color: var(--crit-t)">Reset everything</button></div></div>`,
+  }
   return `<div data-act="scrim" style="position: fixed; inset: 0; z-index: 50; background: rgba(4,6,8,.6); display: flex; align-items: flex-start; justify-content: center; padding: 72px 16px 24px; overflow-y: auto">
 <div role="dialog" aria-modal="true" aria-labelledby="wd-set-title" class="pop-in" data-enter="settings" style="width: 520px; max-width: 100%; background: var(--bg2); border: 1px solid var(--line2); border-radius: 16px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); display: flex; flex-direction: column">
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 22px; border-bottom: 1px solid var(--line)"><h2 id="wd-set-title" style="margin: 0; font-size: 20px; letter-spacing: -0.02em">Settings</h2><button type="button" class="btn" data-act="close-settings" aria-label="Close settings" style="width: 40px; min-height: 40px; padding: 0; color: var(--text2)">${closeIcon()}</button></div>
-<div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 22px">
-<div style="display: flex; flex-direction: column; gap: 8px">${h('Appearance')}<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span style="font-size: 14px; color: var(--text)">Theme</span><div style="display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg)">${(['dark', 'light'] as const).map(t => `<button type="button" class="seg ${c.theme === t ? 'seg-on' : ''}" data-act="set-theme" data-arg="${t}">${t === 'dark' ? 'Dark' : 'Light'}</button>`).join('')}</div></div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span id="wd-disc-label" style="font-size: 14px; color: var(--text)">Hacker News discussions</span><div role="group" aria-labelledby="wd-disc-label" style="display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg)">${(['on', 'off'] as const).map(o => `<button type="button" class="seg ${c.p.showDiscussions === (o === 'on') ? 'seg-on' : ''}" data-act="set-discussions" data-arg="${o}" aria-pressed="${c.p.showDiscussions === (o === 'on')}">${o === 'on' ? 'On' : 'Off'}</button>`).join('')}</div><span style="flex-basis: 100%; font-size: 12px; color: var(--dim)">Show HN threads about a Threat: the ▲ HN tag on rows and the Discussions box in the detail pane.</span></div></div>
-<div style="display: flex; flex-direction: column; gap: 10px">${h('GitHub issues')}${input('wd-repo', 'repo', 'Repository for “Open GitHub issue”', c.p.repo, 'owner/repo')}${labelField(c)}<span style="font-size: 12px; color: var(--dim)">Issues open pre-filled on github.com. Nothing is posted without you.</span></div>
-<div style="display: flex; flex-direction: column; gap: 10px">${h('Your data')}<span style="font-size: 13px; line-height: 1.5; color: var(--muted)">Your stack (${c.p.stack.length} entries), triage statuses (${Object.keys(c.p.triage).length}) and notes live in this browser only. Export them to move machines or share with your team.</span>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn btn-g" data-act="export-json" style="min-height: 40px; font-size: 13px">Export JSON</button><button type="button" class="btn btn-g" data-act="import-json" style="min-height: 40px; font-size: 13px">Import JSON</button><button type="button" class="btn" data-act="reset" style="min-height: 40px; font-size: 13px; border: 1px solid var(--crit); color: var(--crit-t)">Reset everything</button></div></div>
+${tabbar}
+<div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 22px; min-height: 250px">
+<div role="tabpanel" id="wd-tabpanel-${tab}" aria-labelledby="wd-tab-${tab}" class="tabpanel" data-enter="settings-tab:${tab}">${panels[tab]()}</div>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--line)"><span class="mono" style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; color: var(--dim)"><a href="${REPO_URL}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text2)">watchdog on ${icons.github}</a> at <a href="${REPO_URL}/releases/tag/v${esc(c.version)}" target="_blank" rel="noopener" title="Release notes for v${esc(c.version)}">v${esc(c.version)}</a></span><button type="button" class="btn btn-p" data-act="close-settings">Done</button></div></div></div>`
 }

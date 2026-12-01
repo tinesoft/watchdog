@@ -953,6 +953,63 @@ a:hover {
 .panel-in {
   animation: slidein 0.3s both;
 }
+/* Settings tabs */
+.tabbar {
+  display: flex;
+  gap: 4px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+.tab {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  min-height: 46px;
+  padding: 0 12px;
+  font:
+    500 14px 'Space Grotesk',
+    sans-serif;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+.tab:hover {
+  color: var(--text);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+.tab-on {
+  color: var(--text);
+}
+.tab-on::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lime);
+}
+.tabpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: fadein 0.2s both;
+}
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 /* An element already on screen before the render keeps still: see `entered` in main.ts. */
 [data-enter].entered {
   animation: none;

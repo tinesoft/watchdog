@@ -51,6 +51,36 @@ test('settings link the repository and the release notes', async ({ page }) => {
   )
 })
 
+test('settings group their sections into tabs, opening on Appearance', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Settings' })
+  const tabs = dialog.getByRole('tablist', { name: 'Settings sections' }).getByRole('tab')
+  await expect(tabs).toHaveText(['Appearance', 'GitHub issues', 'Your data'])
+  const appearance = dialog.getByRole('tab', { name: 'Appearance' })
+  await expect(appearance).toHaveAttribute('aria-selected', 'true')
+  await expect(dialog.getByRole('tabpanel', { name: 'Appearance' })).toContainText('Theme')
+  await expect(dialog.getByLabel('Repository for “Open GitHub issue”')).toHaveCount(0)
+
+  await dialog.getByRole('tab', { name: 'GitHub issues' }).click()
+  await expect(dialog.getByRole('tabpanel', { name: 'GitHub issues' })).toBeVisible()
+  await expect(dialog.getByLabel('Repository for “Open GitHub issue”')).toBeVisible()
+
+  // Arrow keys move between tabs and wrap round.
+  await dialog.getByRole('tab', { name: 'GitHub issues' }).press('ArrowRight')
+  await expect(dialog.getByRole('tab', { name: 'Your data' })).toBeFocused()
+  await expect(dialog.getByRole('button', { name: 'Export JSON' })).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(appearance).toBeFocused()
+  await expect(appearance).toHaveAttribute('aria-selected', 'true')
+
+  // Reopening starts on Appearance again.
+  await dialog.getByRole('tab', { name: 'Your data' }).click()
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(appearance).toHaveAttribute('aria-selected', 'true')
+})
+
 test('the next-sweep countdown ticks down by itself', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-03-10T08:00:00Z') })
   await page.route('**/data/threats.json', route =>
@@ -68,6 +98,7 @@ test('the next-sweep countdown ticks down by itself', async ({ page }) => {
 test('issue labels are chips: Enter and comma add, Backspace and × remove', async ({ page }) => {
   await page.goto('./')
   await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('tab', { name: 'GitHub issues' }).click()
   const field = page.getByLabel('Labels added to new issues')
   const chips = page.locator('.lchip')
   await expect(chips).toHaveText(['security'])

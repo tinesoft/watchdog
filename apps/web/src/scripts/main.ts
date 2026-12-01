@@ -18,6 +18,7 @@ import {
   acMatches,
   inboxOf as inbox,
   isListView,
+  SETTINGS_TABS,
   shell,
   stackHot,
   sweepText,
@@ -42,6 +43,7 @@ import {
   type Data,
   type Ephemeral,
   type Persisted,
+  type SettingsTab,
   type Theme,
   type View,
 } from './state'
@@ -65,6 +67,7 @@ const e: Ephemeral = {
   labelDraft: '',
   alertsOpen: false,
   settingsOpen: false,
+  settingsTab: 'appearance',
   mobileNav: false,
   offline: false,
   scanText: '',
@@ -424,6 +427,7 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     if (!url) {
       toast('Set a repository (owner/repo) in Settings first')
       e.settingsOpen = true
+      e.settingsTab = 'github'
       render()
       return
     }
@@ -512,8 +516,13 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
   },
   'open-settings': () => {
     e.settingsOpen = true
+    e.settingsTab = 'appearance'
     e.alertsOpen = false
     e.mobileNav = false
+    render()
+  },
+  'settings-tab': a => {
+    e.settingsTab = a as SettingsTab
     render()
   },
   'close-settings': () => {
@@ -587,6 +596,18 @@ root.addEventListener('input', ev => {
 
 root.addEventListener('keydown', ev => {
   const el = ev.target as HTMLElement
+  if (el.getAttribute('role') === 'tab' && el.dataset.act === 'settings-tab') {
+    const step = { ArrowRight: 1, ArrowLeft: -1, Home: -Infinity, End: Infinity }[ev.key]
+    if (step === undefined) return
+    ev.preventDefault()
+    const i = SETTINGS_TABS.findIndex(t => t.key === e.settingsTab)
+    const n = SETTINGS_TABS.length
+    const next = Number.isFinite(step) ? (i + step + n) % n : step < 0 ? 0 : n - 1
+    e.settingsTab = SETTINGS_TABS[next]!.key
+    render()
+    document.getElementById(`wd-tab-${e.settingsTab}`)?.focus()
+    return
+  }
   if (el.dataset.in === 'q') {
     if (ev.key === 'Enter') searchRender.flush()
     return

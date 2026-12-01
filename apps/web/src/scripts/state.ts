@@ -18,6 +18,7 @@ export type View =
   'inbox' | 'all' | 'stack-feed' | 'triage' | 'scan' | 'stack' | 'reports' | 'sources'
 export type AlertLevel = 'exploited' | 'critical' | 'stack'
 export type Theme = 'dark' | 'light'
+export type SettingsTab = 'appearance' | 'github' | 'data'
 
 /** Everything the user owns. Lives in localStorage, exportable as JSON. */
 export interface Persisted {
@@ -62,6 +63,8 @@ export interface Ephemeral {
   labelDraft: string
   alertsOpen: boolean
   settingsOpen: boolean
+  /** The Settings tab on show; opening Settings starts on Appearance. */
+  settingsTab: SettingsTab
   mobileNav: boolean
   offline: boolean
   scanText: string
