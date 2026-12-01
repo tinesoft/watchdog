@@ -90,9 +90,9 @@ test('the next-sweep countdown ticks down by itself', async ({ page }) => {
   )
   await page.goto('./')
   const pill = page.locator('#wd-sweep')
-  await expect(pill).toHaveText('swept 55 min ago · next in 6h00')
+  await expect(pill).toHaveText('swept 55 min ago · next in 1h23')
   await page.clock.fastForward('30:00')
-  await expect(pill).toHaveText('swept 1 h ago · next in 5h30')
+  await expect(pill).toHaveText('swept 1 h ago · next in 0h53')
 })
 
 test('issue labels are chips: Enter and comma add, Backspace and × remove', async ({ page }) => {
