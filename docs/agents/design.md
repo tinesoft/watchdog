@@ -34,6 +34,8 @@ A UI change the design doesn't show yet goes into the artifact before the code.
 
 Screenshot the changed state at the target viewport (390px for mobile) and look at it before reporting done. `e2e/mobile.spec.ts` guards sideways overflow only.
 
+Run the browser tests with `pnpm nx e2e web`; set `E2E_PORT=4322` when a dev server holds 4321.
+
 From `apps/web`, `node scripts/shot.ts --width 390 --click "All threats" out.png` builds, serves, shoots and stops the server; its header lists the options (`--wheel`, `--wait`, `--no-build`, ...). Write shots to the scratchpad.
 
 For a before/after, shoot the old commit from a worktree; the working tree stays untouched:
