@@ -193,6 +193,14 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 .copybtn:hover{color:var(--lime);border-color:var(--lime)}
 .copybtn:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 .copybtn-done{color:var(--lime);border-color:var(--lime);background:var(--sel-bg)}
+.tabbar{display:flex;gap:4px;padding:0 16px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{all:unset;box-sizing:border-box;position:relative;min-height:46px;padding:0 12px;font:500 14px 'Space Grotesk',sans-serif;color:var(--muted);cursor:pointer;white-space:nowrap;transition:color .2s}
+.tab:hover{color:var(--text)}
+.tab:focus-visible{outline:2px solid var(--lime);outline-offset:-4px;border-radius:8px}
+.tab-on{color:var(--text)}
+.tab-on::after{content:'';position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--lime)}
+.tabpanel{display:flex;flex-direction:column;gap:14px;animation:fadein .2s both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
 .mascot-alarm{animation:shake .5s 3}
 .eye{animation:blink 1s steps(1) infinite}
 .panel-in{animation:slidein .3s both}
@@ -554,9 +562,13 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <h2 id="wd-set-title" style="margin: 0; font-size: 20px; letter-spacing: -0.02em">Settings</h2>
 <button type="button" class="btn" onClick="{{closeSettings}}" aria-label="Close settings" style="width: 40px; min-height: 40px; padding: 0; color: var(--text2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
 </div>
-<div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 22px">
+<div role="tablist" aria-label="Settings sections" class="tabbar">
+<sc-for list="{{setTabs}}" as="tb" hint-placeholder-count="3"><button type="button" role="tab" id="wd-tab-{{tb.key}}" aria-selected="{{tb.on}}" aria-controls="wd-tabpanel-{{tb.key}}" class="tab {{tb.cls}}" onClick="{{tb.pick}}" onKeyDown="{{tb.key2}}">{{tb.label}}</button></sc-for>
+</div>
+<div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 22px; min-height: 250px">
+<sc-if value="{{setTab_appearance}}" hint-placeholder-val="{{ true }}">
+<div role="tabpanel" id="wd-tabpanel-appearance" aria-labelledby="wd-tab-appearance" class="tabpanel">
 <div style="display: flex; flex-direction: column; gap: 8px">
-<span class="mono" style="font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">Appearance</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px">
 <span style="font-size: 14px; color: var(--text)">Theme</span>
 <div style="display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg)">
@@ -571,8 +583,11 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <span style="flex-basis: 100%; font-size: 12px; color: var(--dim)">Show HN threads about a Threat: the ▲ HN tag on rows and the Discussions box in the detail pane.</span>
 </div>
 </div>
+</div>
+</sc-if>
+<sc-if value="{{setTab_github}}" hint-placeholder-val="{{ false }}">
+<div role="tabpanel" id="wd-tabpanel-github" aria-labelledby="wd-tab-github" class="tabpanel">
 <div style="display: flex; flex-direction: column; gap: 10px">
-<span class="mono" style="font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">GitHub issues</span>
 <label for="wd-repo" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted)">Repository for “Open GitHub issue”
 <input id="wd-repo" value="{{repo}}" onChange="{{onRepo}}" placeholder="owner/repo" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font: 400 14px 'JetBrains Mono', monospace; outline: none"></label>
 <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted)">
@@ -585,8 +600,11 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 </div>
 <span style="font-size: 12px; color: var(--dim)">Issues open pre-filled on github.com. Nothing is posted without you.</span>
 </div>
+</div>
+</sc-if>
+<sc-if value="{{setTab_data}}" hint-placeholder-val="{{ false }}">
+<div role="tabpanel" id="wd-tabpanel-data" aria-labelledby="wd-tab-data" class="tabpanel">
 <div style="display: flex; flex-direction: column; gap: 10px">
-<span class="mono" style="font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">Your data</span>
 <span style="font-size: 13px; line-height: 1.5; color: var(--muted)">Your stack ({{stackCount}} entries), triage statuses ({{triageCount}}) and notes live in this browser only. Export them to move machines or share with your team.</span>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <button type="button" class="btn btn-g" style="min-height: 40px; font-size: 13px">Export JSON</button>
@@ -594,6 +612,8 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <button type="button" class="btn" style="min-height: 40px; font-size: 13px; border: 1px solid var(--crit); color: var(--crit-t)">Reset everything</button>
 </div>
 </div>
+</div>
+</sc-if>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--line)">
 <span class="mono" style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; color: var(--dim)"><a href="{{repoUrl}}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text2)">watchdog on <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="GitHub"><circle cx="6" cy="6" r="2.5"></circle><circle cx="6" cy="18" r="2.5"></circle><circle cx="18" cy="8" r="2.5"></circle><path d="M6 8.5v7M18 10.5c0 4-6 3-11 6"></path></svg></a> at <a href="{{releaseUrl}}" target="_blank" rel="noopener" title="Release notes for {{version}}">{{version}}</a></span>
@@ -622,7 +642,7 @@ class Component extends DCLogic {
   componentWillUnmount() { clearInterval(this.wdTimer); clearTimeout(this.wdCopyTimer); }
   constructor(props) {
     super(props);
-    this.state = { copiedId: null, mobileNav: false, now: Date.now(), lab: 'all', sideCollapsed: false, acQuery: '', acIndex: 0, settingsOpen: false, showDiscussions: true, repo: 'acme/api', labelChips: ['security'], labelDraft: '', theme: null, alertsOpen: false, alertsOn: true, alertLevel: 'stack', view: 'inbox', sel: 'CVE-2025-29927', cat: 'all', exp: false, q: '', triage: { 'CVE-2024-6387': 'patched' }, stack: ['next', 'windows', 'openssh'], cleared: false, limit: WD_PAGE };
+    this.state = { setTab: 'appearance', copiedId: null, mobileNav: false, now: Date.now(), lab: 'all', sideCollapsed: false, acQuery: '', acIndex: 0, settingsOpen: false, showDiscussions: true, repo: 'acme/api', labelChips: ['security'], labelDraft: '', theme: null, alertsOpen: false, alertsOn: true, alertLevel: 'stack', view: 'inbox', sel: 'CVE-2025-29927', cat: 'all', exp: false, q: '', triage: { 'CVE-2024-6387': 'patched' }, stack: ['next', 'windows', 'openssh'], cleared: false, limit: WD_PAGE };
   }
   renderVals() {
     var self = this, st = this.state;
@@ -767,7 +787,7 @@ class Component extends DCLogic {
       alertCount: st.alertsOn && alertList.length ? alertList.length : 0,
       settingsOpen: !!st.settingsOpen,
       gearCls: st.settingsOpen ? 'bell-on' : '',
-      openSettings: function () { self.setState({ settingsOpen: true, alertsOpen: false }); },
+      openSettings: function () { self.setState({ setTab: 'appearance', settingsOpen: true, alertsOpen: false }); },
       closeSettings: function () { self.setState({ settingsOpen: false }); },
       themeOpts: [['dark', 'Dark'], ['light', 'Light']].map(function (o) {
         return { label: o[1], cls: theme === o[0] ? 'seg-on' : '', pick: function () { self.setState({ theme: o[0] }); } };
@@ -872,6 +892,21 @@ class Component extends DCLogic {
         clearTimeout(self.wdCopyTimer);
         self.wdCopyTimer = setTimeout(function () { self.setState({ copiedId: null }); }, 1600);
       },
+      setTab_appearance: (st.setTab || 'appearance') === 'appearance',
+      setTab_github: st.setTab === 'github',
+      setTab_data: st.setTab === 'data',
+      setTabs: [['appearance', 'Appearance'], ['github', 'GitHub issues'], ['data', 'Your data']].map(function (t, i, arr) {
+        var cur = st.setTab || 'appearance';
+        return { key: t[0], label: t[1], on: cur === t[0], cls: cur === t[0] ? 'tab-on' : '',
+          pick: function () { self.setState({ setTab: t[0] }); },
+          key2: function (e) {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+            e.preventDefault();
+            var n = arr[(i + (e.key === 'ArrowRight' ? 1 : arr.length - 1)) % arr.length][0];
+            self.setState({ setTab: n });
+            setTimeout(function () { var el = document.getElementById('wd-tab-' + n); if (el) el.focus(); }, 0);
+          } };
+      }),
       themeCls: theme === 'light' ? 'wd-light' : 'wd-dark',
       isDark: theme !== 'light',
       isLight: theme === 'light',
