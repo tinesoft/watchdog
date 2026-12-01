@@ -547,7 +547,7 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <textarea id="wd-note" rows="2" placeholder="Notes: where it runs, owner, ticket…" style="width: 100%; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); padding: 10px 12px; font: 400 13px 'JetBrains Mono', monospace; resize: vertical"></textarea>
 </div>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
-<button type="button" class="btn btn-p">Open GitHub issue</button>
+<button type="button" class="btn btn-p" onClick="{{openIssue}}">Open GitHub issue</button>
 <button type="button" class="btn btn-g">Copy as Markdown</button>
 <button type="button" class="btn btn-g">Copy link</button>
 <button type="button" class="btn btn-g">Add to my stack</button>
@@ -563,7 +563,7 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <button type="button" class="btn" onClick="{{closeSettings}}" aria-label="Close settings" style="width: 40px; min-height: 40px; padding: 0; color: var(--text2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
 </div>
 <div role="tablist" aria-label="Settings sections" class="tabbar">
-<sc-for list="{{setTabs}}" as="tb" hint-placeholder-count="3"><button type="button" role="tab" id="wd-tab-{{tb.key}}" aria-selected="{{tb.on}}" aria-controls="wd-tabpanel-{{tb.key}}" class="tab {{tb.cls}}" onClick="{{tb.pick}}" onKeyDown="{{tb.key2}}">{{tb.label}}</button></sc-for>
+<sc-for list="{{setTabs}}" as="tb" hint-placeholder-count="3"><button type="button" role="tab" id="wd-tab-{{tb.key}}" aria-selected="{{tb.on}}" aria-controls="{{tb.controls}}" tabindex="{{tb.tabindex}}" class="tab {{tb.cls}}" onClick="{{tb.pick}}" onKeyDown="{{tb.key2}}">{{tb.label}}</button></sc-for>
 </div>
 <div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 22px; min-height: 250px">
 <sc-if value="{{setTab_appearance}}" hint-placeholder-val="{{ true }}">
@@ -789,6 +789,10 @@ class Component extends DCLogic {
       gearCls: st.settingsOpen ? 'bell-on' : '',
       openSettings: function () { self.setState({ setTab: 'appearance', settingsOpen: true, alertsOpen: false }); },
       closeSettings: function () { self.setState({ settingsOpen: false }); },
+      openIssue: function () {
+        if (/^[\w.-]+\/[\w.-]+$/.test((st.repo || '').trim())) { window.open('https://github.com/' + st.repo.trim() + '/issues/new', '_blank', 'noopener'); return; }
+        self.setState({ setTab: 'github', settingsOpen: true, alertsOpen: false });
+      },
       themeOpts: [['dark', 'Dark'], ['light', 'Light']].map(function (o) {
         return { label: o[1], cls: theme === o[0] ? 'seg-on' : '', pick: function () { self.setState({ theme: o[0] }); } };
       }),
@@ -898,11 +902,13 @@ class Component extends DCLogic {
       setTabs: [['appearance', 'Appearance'], ['github', 'GitHub issues'], ['data', 'Your data']].map(function (t, i, arr) {
         var cur = st.setTab || 'appearance';
         return { key: t[0], label: t[1], on: cur === t[0], cls: cur === t[0] ? 'tab-on' : '',
+          tabindex: cur === t[0] ? 0 : -1, controls: cur === t[0] ? 'wd-tabpanel-' + t[0] : undefined,
           pick: function () { self.setState({ setTab: t[0] }); },
           key2: function (e) {
-            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+            var j = e.key === 'ArrowRight' ? (i + 1) % arr.length : e.key === 'ArrowLeft' ? (i + arr.length - 1) % arr.length : e.key === 'Home' ? 0 : e.key === 'End' ? arr.length - 1 : -1;
+            if (j < 0) return;
             e.preventDefault();
-            var n = arr[(i + (e.key === 'ArrowRight' ? 1 : arr.length - 1)) % arr.length][0];
+            var n = arr[j][0];
             self.setState({ setTab: n });
             setTimeout(function () { var el = document.getElementById('wd-tab-' + n); if (el) el.focus(); }, 0);
           } };
