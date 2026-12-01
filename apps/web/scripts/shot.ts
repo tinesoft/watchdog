@@ -5,7 +5,7 @@
  *
  *   --width <px>      viewport width (default 1440; 390 for mobile)
  *   --height <px>     viewport height (default 900)
- *   --click <name>    click the button whose accessible name starts with <name>; repeatable, in order
+ *   --click <name>    click the button or tab whose accessible name starts with <name>; repeatable, in order
  *   --wheel <px>      scroll the mouse wheel by <px> over the middle of the viewport, after the clicks
  *   --wait <ms>       pause before the shot, for entry animations (default 800)
  *   --full            capture the whole page, not just the viewport
@@ -131,7 +131,12 @@ try {
     await page.goto(url)
     for (const name of o.click) {
       const re = new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      await page.getByRole('button', { name: re }).first().click()
+      await page
+        .getByRole('button', { name: re })
+        .or(page.getByRole('tab', { name: re }))
+        .filter({ visible: true })
+        .first()
+        .click()
     }
     if (o.wheel) {
       await page.mouse.move(width / 2, height / 2)
