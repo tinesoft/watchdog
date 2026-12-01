@@ -1,6 +1,6 @@
 {
   "name": "@watchdog-sec/mcp",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "watchdog's MCP server: query the published Threat feed and Scan a repo's dependencies from a coding agent.",
   "keywords": [
     "mcp",
