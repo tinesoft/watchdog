@@ -121,6 +121,13 @@ test('on a large screen only the page body scrolls; the frame stays in view', as
   await page.getByRole('button', { name: /^All threats/ }).click()
   const body = page.locator('.pane-scroll')
   await expect(page.locator('.detail-empty')).toBeVisible()
+  // The new list's rows rise in by 8px. Scrolling while they move leaves the list a few px off where it
+  // settles, so the click below would see it move.
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.trow')].every(r =>
+      r.getAnimations().every(a => a.playState === 'finished'),
+    ),
+  )
   await body.hover()
   await page.mouse.wheel(0, 3000)
   await expect.poll(() => body.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
