@@ -71,7 +71,7 @@ Everything visible in the design is part of the MVP.
 - **Tooling**: husky `commit-msg` (commitlint with conventional commits and Nx scopes), `pre-commit` (lint-staged running Prettier and ESLint), `pre-merge-commit` (linear-history guard). TypeScript strict, ESLint flat config.
 - **Tests**: Vitest for collectors against recorded fixtures, scoring, Mine matching, dependency-file parsing and fix commands. Playwright for a browser smoke test, theme, Triage persistence and an offline reload.
 - **CI** (`ci.yml`): pull requests and pushes to `develop`. Install, `nx affected -t lint typecheck test build`, collect dry-run, linear-history check, PR title lint.
-- **Deploy** (`deploy.yml`): on push to `main`, on cron `0 7,14 * * *` (UTC), and on manual dispatch. Collect, build, upload and deploy to GitHub Pages. The 7AM and 2PM times are UTC because GitHub cron has no time zone.
+- **Deploy** (`deploy.yml`): on push to `main`, on cron `23 1,9,17 * * *` (UTC), and on manual dispatch. Collect, build, upload and deploy to GitHub Pages. The times are UTC because GitHub cron has no time zone: one Sweep in the workday of APAC, EMEA and the Americas.
 - **Release** (`release.yml`): on push to `main`, as in `tinesoft/claude-mods`. `nx release` with conventional commits, a `v<version>` tag, `CHANGELOG.md` and a GitHub Release. The first release is run by hand with a version specifier. A back-merge job brings `main` back into `develop`. The app shows its version in Settings.
 - **Hosting**: `https://tinesoft.github.io/watchdog/`, no custom domain. A single `base` constant feeds Astro, the manifest and the service worker.
 
@@ -113,7 +113,7 @@ Items in the design that section 2 did not list. All are in the MVP.
 - **Alerts panel:** "Mark all as read" and an RSS feed link. The MVP therefore publishes `feed.xml`, an RSS 2.0 feed of the newest Mine-agnostic Threats (Exploited and critical first), written by the Sweep.
 - **Scan dependencies:** the design accepts `package.json`, `package-lock.json`, `requirements.txt`, `go.mod`, `Cargo.lock`, `Gemfile.lock`, `composer.lock` and `pom.xml`, and has a "Check with OSV.dev" option that sends only package names and versions to `api.osv.dev`. This is the one runtime call to another origin. It is opt-in and off by default, and a Scan without it matches only the collected Threats. ADR 0001 is amended accordingly.
 - **Settings:** "Reset everything", and the version shown at the bottom.
-- **Copy mismatch:** the design says the dog patrols "every morning at 06:00". The app says 07:00 and 14:00 UTC, which is what runs.
+- **Copy mismatch:** the design says the dog patrols "every morning at 06:00". The app says 01:23, 09:23 and 17:23 UTC, which is what runs.
 
 ## 10. Addendum: what the Sweep actually collects (2026-11-25)
 

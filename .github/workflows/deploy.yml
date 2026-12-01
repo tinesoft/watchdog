@@ -1,12 +1,15 @@
 name: Deploy
 
 # Collects the sources, builds the site and publishes it to GitHub Pages: on every push to main,
-# twice a day, and by hand. GitHub cron is UTC only, so 7AM and 2PM are 07:00 and 14:00 UTC.
+# three times a day, and by hand. GitHub cron is UTC only. 01:23, 09:23 and 17:23 UTC land in the
+# workday of APAC, EMEA and the Americas, roughly every 8 hours. Minute 23 keeps off the top of the
+# hour, when GitHub's scheduler is busiest and delays or drops the most runs. Keep in step with
+# SWEEP_HOURS_UTC and SWEEP_MINUTE_UTC in packages/core/src/sweep.ts.
 on:
   push:
     branches: [main]
   schedule:
-    - cron: '0 7,14 * * *'
+    - cron: '23 1,9,17 * * *'
   workflow_dispatch:
 
 concurrency:

@@ -116,13 +116,13 @@ CI runs the same, plus the linear-history check, on Node 24.
 
 ## How it ships
 
-| Workflow      | When                                              | What                                                                                                                      |
-| ------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`      | pull requests, pushes to `develop`                | linear-history check, lint, typecheck, unit and browser tests, build, PR title lint                                       |
-| `deploy.yml`  | push to `main`, 07:00 and 14:00 UTC daily, manual | runs the Sweep, builds, deploys to GitHub Pages                                                                           |
-| `release.yml` | push to `main`, manual                            | `nx release` per group: version from conventional commits, `CHANGELOG.md`, tag, GitHub Release, npm for `mcp`, back-merge |
+| Workflow      | When                                                     | What                                                                                                                      |
+| ------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`      | pull requests, pushes to `develop`                       | linear-history check, lint, typecheck, unit and browser tests, build, PR title lint                                       |
+| `deploy.yml`  | push to `main`, 01:23, 09:23 and 17:23 UTC daily, manual | runs the Sweep, builds, deploys to GitHub Pages                                                                           |
+| `release.yml` | push to `main`, manual                                   | `nx release` per group: version from conventional commits, `CHANGELOG.md`, tag, GitHub Release, npm for `mcp`, back-merge |
 
-GitHub cron has no time zone, so 7AM and 2PM are 07:00 and 14:00 UTC.
+GitHub cron has no time zone. `23 1,9,17 * * *` gives one Sweep in each region's workday (APAC 01:23, EMEA 09:23, the Americas 17:23 UTC), roughly every 8 hours, off the top of the hour when GitHub's scheduler is busiest. The schedule also lives in `SWEEP_HOURS_UTC` and `SWEEP_MINUTE_UTC` (`packages/core/src/sweep.ts`), which drive the "next in" pill and the `overdue` flag, so change both together.
 
 One-time setup on GitHub: Settings → Pages → Source: **GitHub Actions**. Optionally add an `NVD_API_KEY` repository secret to speed the Sweep up. Without it a Sweep takes a few minutes longer, because NVD allows five requests per 30 seconds.
 

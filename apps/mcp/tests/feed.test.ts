@@ -151,12 +151,12 @@ describe('the feed layer', () => {
     const time = clock('2026-11-26T13:00:00Z')
     const { client } = await connect({ time })
     expect(dataOf(await status(client)).overdue).toBe(false)
-    // 14:00 and the next day's 07:00 both passed without a Sweep.
-    time.set('2026-11-27T07:30:00Z')
+    // 09:23 and 17:23 both passed without a Sweep.
+    time.set('2026-11-26T17:30:00Z')
     const r = await status(client)
     expect(dataOf(r).overdue).toBe(true)
     expect(textOf(r)).toContain(
-      "⚠ The last Sweep was 24 h ago; watchdog's collection may be failing.",
+      "⚠ The last Sweep was 10 h ago; watchdog's collection may be failing.",
     )
     expect(textOf(r)).not.toContain('Next in')
   })
@@ -220,11 +220,11 @@ describe('sweep_status', () => {
     const { client } = await connect()
     const r = await status(client)
     expect(textOf(r)).toBe(
-      'Last Sweep 3 h ago (2026-11-26T07:05:00Z). Next in 3h55.\n2/3 Sources ok; failed: cisa-kev (HTTP 503)',
+      'Last Sweep 3 h ago (2026-11-26T07:05:00Z). Next in 7h18.\n2/3 Sources ok; failed: cisa-kev (HTTP 503)',
     )
     expect(dataOf(r)).toEqual({
       collectedAt: COLLECTED_AT,
-      nextSweep: '2026-11-26T14:00:00.000Z',
+      nextSweep: '2026-11-26T17:23:00.000Z',
       stale: false,
       overdue: false,
       sample: false,

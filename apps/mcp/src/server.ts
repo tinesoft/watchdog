@@ -20,7 +20,7 @@ export function createServer(deps: ServerDeps): McpServer {
     { name: 'watchdog', title: 'watchdog', version: VERSION },
     {
       instructions:
-        "watchdog's public Threat feed: critical vulnerabilities, merged from many Sources twice a day. Look up a Threat, search the feed, Scan dependency files, or check when the last Sweep ran. Nothing is stored between calls: pass the user's `stack` terms on each call that takes it.",
+        "watchdog's public Threat feed: critical vulnerabilities, merged from many Sources three times a day. Look up a Threat, search the feed, Scan dependency files, or check when the last Sweep ran. Nothing is stored between calls: pass the user's `stack` terms on each call that takes it.",
     },
   )
   const ctx: ToolContext = { deps, feed: feedOf(deps) }

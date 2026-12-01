@@ -1,11 +1,22 @@
-/** The Sweep runs at these UTC hours (see .github/workflows/deploy.yml). */
-export const SWEEP_HOURS_UTC = [7, 14] as const
+/**
+ * The Sweep runs at these UTC hours, at minute `SWEEP_MINUTE_UTC` (cron `23 1,9,17 * * *` in
+ * .github/workflows/deploy.yml): a workday slot in APAC, EMEA and the Americas.
+ */
+export const SWEEP_HOURS_UTC = [1, 9, 17] as const
+/** Off the hour, when GitHub's scheduler is least loaded and drops or delays fewer runs. */
+export const SWEEP_MINUTE_UTC = 23
 
 export function nextSweep(now: Date): Date {
   for (let day = 0; day < 2; day++) {
     for (const h of SWEEP_HOURS_UTC) {
       const d = new Date(
-        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + day, h),
+        Date.UTC(
+          now.getUTCFullYear(),
+          now.getUTCMonth(),
+          now.getUTCDate() + day,
+          h,
+          SWEEP_MINUTE_UTC,
+        ),
       )
       if (d.getTime() > now.getTime()) return d
     }
@@ -32,7 +43,13 @@ export function lastSweeps(now: Date, n: number): Date[] {
   for (let day = 0; out.length < n; day--) {
     for (const h of [...SWEEP_HOURS_UTC].reverse()) {
       const d = new Date(
-        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + day, h),
+        Date.UTC(
+          now.getUTCFullYear(),
+          now.getUTCMonth(),
+          now.getUTCDate() + day,
+          h,
+          SWEEP_MINUTE_UTC,
+        ),
       )
       if (d.getTime() <= now.getTime() && out.length < n) out.push(d)
     }

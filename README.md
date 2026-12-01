@@ -157,7 +157,7 @@ Discussions come from Hacker News, which is not a Source: each Sweep reads its s
 - **Matching is by name.** A stack entry matches a whole word in a threat's title, product or package. It does not know what version you run, except in **Scan**, which does.
 - **Threat type and category are heuristics.** They come from keywords and CWE ids, with a small hand-curated file for notable CVEs.
 - **A threat with no score waits.** One that no source has scored cannot be ranked, so it appears once a later sweep finds a score.
-- **Twice a day.** Sweeps run at 07:00 and 14:00 UTC (GitHub cron has no time zone), so the newest hours can be missing.
+- **Three times a day.** Sweeps run at 01:23, 09:23 and 17:23 UTC (GitHub cron has no time zone), so the newest hours can be missing, and GitHub can start a scheduled run late.
 - **Not a scanner for your infrastructure.** It reads public advisories and the files you give it. It does not see your servers.
 
 ---

@@ -15,7 +15,7 @@
 
 </div>
 
-An MCP server for [watchdog](https://tinesoft.github.io/watchdog/), the free feed of critical, exploited vulnerabilities (Threats) merged from many Sources twice a day. A coding agent can look up a Threat, search the feed, and Scan a repo's dependency files for what to upgrade, Exploited first. In Claude Desktop, VS Code and Cursor, the Scan and the Threat detail also show as interactive views.
+An MCP server for [watchdog](https://tinesoft.github.io/watchdog/), the free feed of critical, exploited vulnerabilities (Threats) merged from many Sources three times a day. A coding agent can look up a Threat, search the feed, and Scan a repo's dependency files for what to upgrade, Exploited first. In Claude Desktop, VS Code and Cursor, the Scan and the Threat detail also show as interactive views.
 
 It runs on your machine over stdio, reads only watchdog's published JSON (from <https://tinesoft.github.io/watchdog/data/>), and stores nothing.
 

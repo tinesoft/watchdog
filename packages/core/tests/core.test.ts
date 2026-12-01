@@ -35,14 +35,17 @@ import { ago, nextSweep, until } from '../src/sweep.ts'
 
 describe('sweep schedule', () => {
   it('finds the next Sweep today or tomorrow', () => {
-    expect(nextSweep(new Date('2026-11-25T06:00:00Z')).toISOString()).toBe(
-      '2026-11-25T07:00:00.000Z',
+    expect(nextSweep(new Date('2026-11-25T00:00:00Z')).toISOString()).toBe(
+      '2026-11-25T01:23:00.000Z',
     )
-    expect(nextSweep(new Date('2026-11-25T07:00:00Z')).toISOString()).toBe(
-      '2026-11-25T14:00:00.000Z',
+    expect(nextSweep(new Date('2026-11-25T01:23:00Z')).toISOString()).toBe(
+      '2026-11-25T09:23:00.000Z',
     )
-    expect(nextSweep(new Date('2026-11-25T15:00:00Z')).toISOString()).toBe(
-      '2026-11-26T07:00:00.000Z',
+    expect(nextSweep(new Date('2026-11-25T12:00:00Z')).toISOString()).toBe(
+      '2026-11-25T17:23:00.000Z',
+    )
+    expect(nextSweep(new Date('2026-11-25T18:00:00Z')).toISOString()).toBe(
+      '2026-11-26T01:23:00.000Z',
     )
   })
   it('formats elapsed and remaining time', () => {
