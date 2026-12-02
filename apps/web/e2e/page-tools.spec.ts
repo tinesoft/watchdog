@@ -54,8 +54,10 @@ test("an agent lists the read tools and sees the user's Triage status, note and 
       'get_threat',
       'scan_dependencies',
       'search_threats',
+      'set_note',
       'set_triage_status',
       'sweep_status',
+      'update_stack',
     ])
 
   const patched = await call(page, 'search_threats', { status: 'patched' })
@@ -210,6 +212,54 @@ test("a second tab shows the agent's change", async ({ context }) => {
   await expect(b.getByRole('button', { name: /^Inbox, 11/ })).toBeVisible()
   await b.getByRole('button', { name: /^Triage/ }).click()
   await expect(row(b, 'CVE-2021-44228')).toContainText('Patched')
+})
+
+test("an agent's Stack change makes a Threat Mine at once, and Undo restores the Stack", async ({
+  page,
+}) => {
+  await withWebMcp(page)
+  await page.goto('./')
+  await expect(page.getByRole('button', { name: /^My stack, 1/ })).toBeVisible()
+  await expect.poll(() => toolNames(page)).toContain('update_stack')
+
+  const r = await call(page, 'update_stack', { add: ['  RunC '] })
+  expect(r).toEqual({ stack: ['xz', 'runc'], added: ['runc'], removed: [] })
+
+  const toast = page.locator('#wd-toast')
+  await expect(toast).toContainText('Agent added runc to your Stack')
+  await page.getByRole('button', { name: /^My stack, 2/ }).click()
+  await expect(row(page, 'CVE-2024-21626')).toBeVisible()
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('watchdog:v1')!).stack)
+  expect(await saved()).toEqual(['xz', 'runc'])
+
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('button', { name: /^My stack, 1/ })).toBeVisible()
+  await expect(row(page, 'CVE-2024-21626')).toHaveCount(0)
+  expect(await saved()).toEqual(['xz'])
+})
+
+test("an agent's note shows on the Threat, and Undo puts the old one back", async ({ page }) => {
+  await withWebMcp(page)
+  await page.goto('./')
+  await expect.poll(() => toolNames(page)).toContain('set_note')
+
+  const r = await call(page, 'set_note', { id: 'cve-2024-3094', text: 'Rebuilt from 5.6.2' })
+  expect(r).toEqual({ id: 'CVE-2024-3094', note: 'Rebuilt from 5.6.2' })
+  const toast = page.locator('#wd-toast')
+  await expect(toast).toContainText('Agent wrote a note on CVE-2024-3094')
+  await page.getByRole('button', { name: /^Triage/ }).click()
+  await row(page, 'CVE-2024-3094').click()
+  await expect(page.locator('#wd-note')).toHaveValue('Rebuilt from 5.6.2')
+  const notes = () => page.evaluate(() => JSON.parse(localStorage.getItem('watchdog:v1')!).notes)
+  expect(await notes()).toEqual({ 'CVE-2024-3094': 'Rebuilt from 5.6.2' })
+
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  await expect(toast).toContainText('Undone')
+  await expect(page.locator('#wd-note')).toHaveValue('rolled back to 5.4.6')
+  expect(await notes()).toEqual({ 'CVE-2024-3094': 'rolled back to 5.4.6' })
+
+  const unknown = await call(page, 'set_note', { id: 'CVE-1999-0001', text: 'x' })
+  expect(unknown.error).toContain('CVE-1999-0001')
 })
 
 test('the tools register only once the data has loaded', async ({ page }) => {

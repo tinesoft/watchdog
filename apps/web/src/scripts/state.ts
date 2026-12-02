@@ -11,6 +11,7 @@ import {
   type Severity,
   type SweepStatus,
   type Threat,
+  normalizeStack,
   type TriageStatus,
 } from '@watchdog-sec/core'
 
@@ -145,9 +146,7 @@ export function sanitize(input: unknown): Persisted {
   return {
     theme: o.theme === 'dark' || o.theme === 'light' ? o.theme : null,
     sideCollapsed: o.sideCollapsed === true,
-    stack: isStrings(o.stack)
-      ? [...new Set(o.stack.map(s => s.trim().toLowerCase()).filter(Boolean))]
-      : [],
+    stack: isStrings(o.stack) ? normalizeStack(o.stack) : [],
     triage: record(o.triage, x => STATUSES.includes(x)),
     notes: record(o.notes, () => true),
     seen: isStrings(o.seen) ? o.seen : [],
