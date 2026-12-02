@@ -41,8 +41,14 @@ export function registerPageTools(host: PageHost): void {
   const mc = document.modelContext
   if (!mc) return
   for (const def of pageToolDefinitions()) {
-    mc.registerTool({ ...def, execute: input => answer(def.name, input, host) }).catch(
-      (err: unknown) => console.warn(`watchdog: could not register ${def.name}`, err),
-    )
+    // One refused tool mustn't stop the rest: a browser may throw at once, or answer with no promise.
+    const refused = (err: unknown) => console.warn(`watchdog: could not register ${def.name}`, err)
+    try {
+      void Promise.resolve(
+        mc.registerTool({ ...def, execute: input => answer(def.name, input, host) }),
+      ).catch(refused)
+    } catch (err) {
+      refused(err)
+    }
   }
 }
