@@ -1,4 +1,5 @@
 import type { FieldReport, SweepStatus, Threat } from '../types.ts'
+import type { UserContext } from './user.ts'
 
 /** What the dispatcher answers from: one Sweep's published files, as the caller holds them. */
 export interface SweepData {
@@ -18,3 +19,11 @@ export interface SweepData {
 /** A tool's answer: its structured result and its text form, or a message saying how to fix the call. */
 export type ToolResult<S = Record<string, unknown>> =
   { structured: S; text: string } | { error: string }
+
+/**
+ * A write's answer: besides the result, the user context it leads to (a new object: the one given
+ * is left alone, so the caller's previous context is its Undo) and the change in a few words, to
+ * follow "Agent" in the tab's toast ("marked 12 Threats patched").
+ */
+export type WriteResult<S = Record<string, unknown>> =
+  { structured: S; text: string; next: UserContext; change: string } | { error: string }
