@@ -378,6 +378,38 @@ test('offline, the tools answer from the cached data and say it is stale', async
   expect(hit).toMatchObject({ stale: true, threat: { status: 'patched' } })
 })
 
+test('cached data stays stale while a refresh is in flight, until fresh data arrives', async ({
+  page,
+}) => {
+  await withWebMcp(page)
+  let calls = 0
+  let release!: () => void
+  const held = new Promise<void>(r => (release = r))
+  await page.route('**/data/threats.json', async route => {
+    const res = await route.fetch()
+    // The first load comes from the service worker's cache; the refresh waits, then is fresh.
+    if (++calls === 1)
+      return route.fulfill({ response: res, headers: { ...res.headers(), 'x-wd-cache': 'hit' } })
+    await held
+    await route.fulfill({ response: res })
+  })
+  await page.goto('./')
+  await expect.poll(() => toolNames(page)).toContain('sweep_status')
+  expect(await call(page, 'sweep_status')).toMatchObject({ stale: true })
+
+  // Back to the tab after ten minutes: watchdog refreshes.
+  await page.evaluate(() => {
+    const now = Date.now
+    Date.now = () => now() + 11 * 60_000
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect.poll(() => calls).toBe(2)
+  expect(await call(page, 'sweep_status')).toMatchObject({ stale: true })
+
+  release()
+  await expect.poll(async () => (await call(page, 'sweep_status')).stale).toBe(false)
+})
+
 test('without WebMCP the tool module is never requested', async ({ page }) => {
   const requested: string[] = []
   page.on('request', r => requested.push(r.url()))
