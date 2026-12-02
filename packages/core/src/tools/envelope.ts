@@ -1,7 +1,7 @@
-import { ago, isOverdue } from '@watchdog-sec/core'
 import * as z from 'zod/v4'
-import { DEFAULT_FEED_URL } from './config.ts'
-import type { FeedRead } from './feed.ts'
+import { ago, isOverdue } from '../sweep.ts'
+import type { SweepData } from './data.ts'
+import { DEFAULT_FEED_URL } from './site.ts'
 
 /** Carried by every result, so an agent can tell how fresh the answer is. */
 export const envelopeShape = {
@@ -19,13 +19,13 @@ export const envelopeShape = {
 
 export type Envelope = { [K in keyof typeof envelopeShape]: z.infer<(typeof envelopeShape)[K]> }
 
-export function envelope(read: FeedRead, feedUrl: string, now: Date): Envelope {
+export function envelope(data: SweepData): Envelope {
   return {
-    collectedAt: read.snap.collectedAt,
-    stale: read.stale,
-    overdue: isOverdue(read.snap.collectedAt, now),
-    sample: read.snap.sample,
-    feedUrl,
+    collectedAt: data.collectedAt,
+    stale: data.stale,
+    overdue: isOverdue(data.collectedAt, data.now),
+    sample: data.sample,
+    feedUrl: data.feedUrl,
   }
 }
 

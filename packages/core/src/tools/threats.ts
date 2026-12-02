@@ -1,5 +1,9 @@
-import { fixCommands, isMine, risk, type FieldReport, type Threat } from '@watchdog-sec/core'
 import * as z from 'zod/v4'
+import { fixCommands } from '../fixcmd.ts'
+import { isMine } from '../match.ts'
+import { risk } from '../risk.ts'
+import type { FieldReport, Threat } from '../types.ts'
+import { threatUrl } from './site.ts'
 
 const SEVERITIES = ['medium', 'high', 'critical'] as const
 const CATEGORIES = ['packages', 'languages', 'os', 'ai', 'tools', 'supply'] as const
@@ -68,10 +72,6 @@ export const fullThreatSchema = compactThreatSchema.extend({
 
 export type CompactThreat = z.infer<typeof compactThreatSchema>
 export type FullThreat = z.infer<typeof fullThreatSchema>
-
-/** watchdog's site, beside the feed's `data/` folder. */
-export const siteOf = (feedUrl: string) => new URL('../', feedUrl).toString()
-export const threatUrl = (feedUrl: string, id: string) => `${siteOf(feedUrl)}#${id}`
 
 export function toCompact(t: Threat, feedUrl: string, stack?: readonly string[]): CompactThreat {
   return {
