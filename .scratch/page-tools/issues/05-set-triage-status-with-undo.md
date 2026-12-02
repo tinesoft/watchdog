@@ -14,7 +14,7 @@ See the spec, "New tools" and "Web app".
 
 **Status:** ready-for-agent
 
-- [ ] Dispatcher tests: one ID, many IDs, "clear" (the Threat can come back to the Inbox), mixed-case IDs, and an unknown ID leaving the state unchanged
-- [ ] E2E (polyfill): the call re-renders the row, the toast names the change, and Undo restores the previous statuses
-- [ ] E2E: a second tab shows the change
-- [ ] The UI's own Triage status buttons behave as before
+- [x] Dispatcher tests: one ID, many IDs, "clear" (the Threat can come back to the Inbox), mixed-case IDs, and an unknown ID leaving the state unchanged
+- [x] E2E (polyfill): the call re-renders the row, the toast names the change, and Undo restores the previous statuses
+- [x] E2E: a second tab shows the change
+- [x] The UI's own Triage status buttons behave as before
