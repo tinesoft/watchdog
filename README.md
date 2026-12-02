@@ -138,7 +138,7 @@ A Page tool is an action the open tab offers to an AI agent in the same browser,
 | `update_stack`      | Adds terms to your Stack and removes others                                                                    |
 | `set_note`          | Writes or clears your note on one Threat                                                                       |
 
-Every change shows at once, in every open tab, with a toast naming the agent and an **Undo** button. An agent can't clear your Inbox, change settings, import or export your data, or open GitHub issues. Agents on other websites can't reach these tools. When the browser supports WebMCP, **Settings → Your data** says so.
+Every change shows at once, in every open tab, with a toast naming the agent and an **Undo** button. An agent can't clear your Inbox, change settings, import or export your data, or open GitHub issues. Agents on other websites can't reach these tools. The 🧪 button beside the MCP link opens **Settings → 🧪 WebMCP**, which says whether WebMCP is on in this browser and how to enable it.
 
 WebMCP is an origin trial in Chrome and Edge. To try Page tools locally, turn on `about:flags#enable-webmcp-testing` (`chrome://flags/#enable-webmcp-testing` in Chrome) and restart the browser.
 
