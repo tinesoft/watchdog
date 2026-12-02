@@ -1,6 +1,6 @@
 /** The Scan results view, linked from scan_dependencies: a numbered fix plan in Risk order. */
 import type { z } from 'zod/v4'
-import type { scanOutput } from '../tools/scan-dependencies.ts'
+import type { scanOutput } from '@watchdog-sec/core/tools'
 import { connectHost, type Host } from './host.ts'
 import { threatCard, type ThreatResult } from './threat-card.ts'
 import { ago, applyTheme, banners, cmdBox, esc, link, wireActions } from './ui.ts'

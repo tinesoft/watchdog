@@ -1,6 +1,6 @@
 /** Shared pieces of the App views: escaping, theme, banners, commands, links and copying. */
 import type { McpUiHostContext } from '@modelcontextprotocol/ext-apps'
-import type { Envelope } from '../envelope.ts'
+import type { Envelope } from '@watchdog-sec/core/tools'
 import type { Host } from './host.ts'
 
 export const esc = (s: unknown) =>
