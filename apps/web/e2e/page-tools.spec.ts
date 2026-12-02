@@ -49,7 +49,14 @@ test("an agent lists the read tools and sees the user's Triage status, note and 
   await expect(page.getByRole('button', { name: /^Inbox, 12/ })).toBeVisible()
   await expect
     .poll(() => toolNames(page))
-    .toEqual(['get_inbox', 'get_threat', 'scan_dependencies', 'search_threats', 'sweep_status'])
+    .toEqual([
+      'get_inbox',
+      'get_threat',
+      'scan_dependencies',
+      'search_threats',
+      'set_triage_status',
+      'sweep_status',
+    ])
 
   const patched = await call(page, 'search_threats', { status: 'patched' })
   expect(patched.threats).toEqual([
@@ -116,6 +123,93 @@ test('an agent Scans a file the user pasted, without a network request', async (
     }),
   ])
   expect(requested).toEqual([])
+})
+
+const row = (page: Page, id: string) => page.locator('.trow', { hasText: id })
+
+test("an agent's Triage status shows at once, names itself in a toast, and Undo puts it back", async ({
+  page,
+}) => {
+  await withWebMcp(page)
+  await page.goto('./')
+  await expect(page.getByRole('button', { name: /^Inbox, 12/ })).toBeVisible()
+  await expect.poll(() => toolNames(page)).toContain('set_triage_status')
+
+  const r = await call(page, 'set_triage_status', {
+    ids: ['cve-2021-44228', 'CVE-2023-4863', 'CVE-2024-3094'],
+    status: 'not_affected',
+  })
+  expect(r).toEqual({
+    status: 'not_affected',
+    ids: ['CVE-2021-44228', 'CVE-2023-4863', 'CVE-2024-3094'],
+    changed: 3,
+  })
+
+  const toast = page.locator('#wd-toast')
+  await expect(toast).toContainText('Agent marked 3 Threats not affected')
+  await expect(page.getByRole('button', { name: /^Inbox, 10/ })).toBeVisible()
+  await page.getByRole('button', { name: /^Triage/ }).click()
+  await expect(row(page, 'CVE-2021-44228')).toContainText('Not affected')
+  await expect(row(page, 'CVE-2024-3094')).toContainText('Not affected')
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('watchdog:v1')!).triage)
+  expect(await saved()).toMatchObject({ 'CVE-2021-44228': 'not_affected' })
+
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('button', { name: /^Inbox, 12/ })).toBeVisible()
+  await expect(row(page, 'CVE-2024-3094')).toContainText('Patched')
+  await expect(row(page, 'CVE-2021-44228')).toHaveCount(0)
+  expect(await saved()).toEqual({ 'CVE-2024-3094': 'patched' })
+})
+
+test('a later write replaces the toast and its Undo', async ({ page }) => {
+  await withWebMcp(page)
+  await page.goto('./')
+  await expect.poll(() => toolNames(page)).toContain('set_triage_status')
+
+  await call(page, 'set_triage_status', { ids: ['CVE-2021-44228'], status: 'ignored' })
+  await call(page, 'set_triage_status', { ids: ['CVE-2024-3094'], status: 'clear' })
+  const toast = page.locator('#wd-toast')
+  await expect(toast).toContainText('Agent cleared the Triage status of CVE-2024-3094')
+  await expect(toast.getByRole('button', { name: 'Undo' })).toHaveCount(1)
+
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  const triage = await page.evaluate(() => JSON.parse(localStorage.getItem('watchdog:v1')!).triage)
+  expect(triage).toEqual({ 'CVE-2024-3094': 'patched', 'CVE-2021-44228': 'ignored' })
+})
+
+test('an unknown id rejects the call and changes nothing', async ({ page }) => {
+  await withWebMcp(page)
+  await page.goto('./')
+  await expect.poll(() => toolNames(page)).toContain('set_triage_status')
+
+  const r = await call(page, 'set_triage_status', {
+    ids: ['CVE-2021-44228', 'CVE-1999-0001'],
+    status: 'patched',
+  })
+  expect(r.error).toContain('CVE-1999-0001')
+  await expect(page.getByRole('button', { name: /^Inbox, 12/ })).toBeVisible()
+  await expect(page.locator('#wd-toast')).not.toContainText('Agent')
+})
+
+test("a second tab shows the agent's change", async ({ context }) => {
+  await context.addInitScript({ path: POLYFILL })
+  await context.addInitScript(user => {
+    if (!localStorage.getItem('watchdog:v1'))
+      localStorage.setItem('watchdog:v1', JSON.stringify(user))
+  }, USER)
+  const a = await context.newPage()
+  const b = await context.newPage()
+  for (const page of [a, b]) {
+    await page.goto('./')
+    await expect(page.getByRole('button', { name: /^Inbox, 12/ })).toBeVisible()
+  }
+  await expect.poll(() => toolNames(a)).toContain('set_triage_status')
+
+  await call(a, 'set_triage_status', { ids: ['CVE-2021-44228'], status: 'patched' })
+
+  await expect(b.getByRole('button', { name: /^Inbox, 11/ })).toBeVisible()
+  await b.getByRole('button', { name: /^Triage/ }).click()
+  await expect(row(b, 'CVE-2021-44228')).toContainText('Patched')
 })
 
 test('the tools register only once the data has loaded', async ({ page }) => {

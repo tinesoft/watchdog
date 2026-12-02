@@ -16,18 +16,25 @@ import {
 export interface PageHost {
   data: () => SweepData
   user: () => UserContext
+  /**
+   * A write tool changed the user's state to `next`: replace `Persisted` with it, save, re-render,
+   * and show a toast "Agent <change>" whose Undo restores the state from before.
+   */
+  write: (next: UserContext, change: string) => void
 }
 
 /** An answer, or `{ error }` saying how to fix the call: a thrown error reaches the agent as a bare OperationError. */
 export function answer(name: PageToolName, input: unknown, host: PageHost): unknown {
   const r = dispatch(name, (input ?? {}) as never, host.data(), host.user())
-  return 'error' in r ? { error: r.error } : r.structured
+  if ('error' in r) return { error: r.error }
+  if ('next' in r) host.write(r.next, r.change)
+  return r.structured
 }
 
 /**
  * Registers the Page tools with one abort signal. Abort the returned controller to unregister them
  * all. Reads never touch the user's state: the dispatcher is pure, and `seen` only changes when the
- * user clears the Inbox.
+ * user clears the Inbox. Writes carry no read-only hint, so the browser asks the user first.
  */
 export function registerPageTools(host: PageHost): AbortController {
   const controller = new AbortController()
