@@ -18,9 +18,9 @@ See the spec, "Shared tool contract in core" and "Web app".
 
 **Status:** ready-for-agent
 
-- [ ] With no user context the dispatcher's results are unchanged, so the MCP server tests stay green
-- [ ] Dispatcher tests cover `status`, `note` and `inInbox`, the Stack default, the `stack` override and the `status` filter
-- [ ] On a browser without `modelContext`, the module is never requested and the app behaves as before
-- [ ] Tools register only after data has loaded, and work on cached data offline with `stale` set
-- [ ] A Playwright spec using `@w3c/webmcp-polyfill` (dev dependency only, injected before boot) lists and calls the three tools and sees the user's Triage status in results. If the polyfill offers no way to call tools from a test, add a test-only hook on its registry
-- [ ] Reading through the tools never changes `seen`
+- [x] With no user context the dispatcher's results are unchanged, so the MCP server tests stay green
+- [x] Dispatcher tests cover `status`, `note` and `inInbox`, the Stack default, the `stack` override and the `status` filter
+- [x] On a browser without `modelContext`, the module is never requested and the app behaves as before
+- [x] Tools register only after data has loaded, and work on cached data offline with `stale` set
+- [x] A Playwright spec using `@w3c/webmcp-polyfill` (dev dependency only, injected before boot) lists and calls the three tools and sees the user's Triage status in results. If the polyfill offers no way to call tools from a test, add a test-only hook on its registry
+- [x] Reading through the tools never changes `seen`
