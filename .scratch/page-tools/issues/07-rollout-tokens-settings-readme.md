@@ -10,7 +10,7 @@ Getting the tokens and setting the repository variable is a human step, out of s
 
 **Blocked by:** 04, 06
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] A build with the variable unset has no origin-trial meta tag; a build with two tokens has two
 - [x] The deploy workflow passes the repository variable to the build

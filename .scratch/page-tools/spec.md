@@ -1,6 +1,6 @@
 # Spec: Page tools through WebMCP
 
-Status: ready-for-agent
+Status: resolved
 
 The open watchdog tab offers Page tools (see `GLOSSARY.md`) to an AI agent in the same browser, through WebMCP. The decision and the alternatives it rejected are in [ADR 0003](../../docs/adr/0003-page-tools-via-webmcp.md), which builds on ADR 0001 (browser-held state) and ADR 0002 (stateless MCP server). Every decision below was settled with the maintainer in a grilling session.
 

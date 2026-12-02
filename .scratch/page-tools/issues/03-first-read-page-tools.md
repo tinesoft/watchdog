@@ -16,7 +16,7 @@ See the spec, "Shared tool contract in core" and "Web app".
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] With no user context the dispatcher's results are unchanged, so the MCP server tests stay green
 - [x] Dispatcher tests cover `status`, `note` and `inInbox`, the Stack default, the `stack` override and the `status` filter

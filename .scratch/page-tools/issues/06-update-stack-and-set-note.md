@@ -10,7 +10,7 @@ See the spec, "New tools".
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Dispatcher tests: add, remove, add and remove in one call, normalisation and duplicates, removing a term that isn't there, note set and clear, unknown ID
 - [x] E2E (polyfill): adding a term makes a matching Threat Mine in the UI, and Undo restores the previous Stack

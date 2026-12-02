@@ -9,7 +9,7 @@ Both carry read annotations. See the spec, "New tools" and "Page Scan input".
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Dispatcher tests: `get_inbox` agrees with the web Inbox rule, including a Threat that became Exploited after it was seen, and excludes triaged and seen ones
 - [x] Dispatcher tests: a page Scan of supported dependency files finds the same Threats as the Scan view, with no `fetch` available
