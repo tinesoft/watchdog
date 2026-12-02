@@ -303,3 +303,26 @@ test('without WebMCP the tool module is never requested', async ({ page }) => {
   expect(await page.evaluate(() => 'modelContext' in document)).toBe(false)
   expect(requested.filter(u => /page-tools/.test(u))).toEqual([])
 })
+
+const PAGE_TOOLS_LINE = /offers Page tools to your browser's AI agent/
+
+async function openYourData(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Settings' }).first().click()
+  await page.getByRole('tab', { name: 'Your data' }).click()
+}
+
+test('Settings → Your data says the tab offers Page tools when WebMCP is there', async ({
+  page,
+}) => {
+  await withWebMcp(page)
+  await page.goto('./')
+  await openYourData(page)
+  await expect(page.getByRole('tabpanel').getByText(PAGE_TOOLS_LINE)).toBeVisible()
+})
+
+test('without WebMCP, Settings → Your data has no Page tools line', async ({ page }) => {
+  await page.goto('./')
+  await openYourData(page)
+  await expect(page.getByRole('tabpanel').getByText(/Export them/)).toBeVisible()
+  await expect(page.getByText(PAGE_TOOLS_LINE)).toHaveCount(0)
+})

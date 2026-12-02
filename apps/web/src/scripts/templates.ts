@@ -34,6 +34,8 @@ export interface Ctx {
   now: Date
   theme: 'dark' | 'light'
   version: string
+  /** The browser has WebMCP (`document.modelContext`), so this tab offers Page tools. */
+  webMcp: boolean
 }
 
 const REPO_URL = 'https://github.com/tinesoft/watchdog'
@@ -656,6 +658,9 @@ function labelField(c: Ctx): string {
 <span style="font-size: 12px; color: var(--dim)">Press Enter or comma to add a label. Backspace in the empty field removes the last one.</span></div>`
 }
 
+/** Settings → Your data, only where the browser has WebMCP: tells the user this tab offers Page tools. */
+const pageToolsLine = `<span style="font-size: 12px; color: var(--dim)">This tab offers Page tools to your browser's AI agent: it can search Threats and update your Stack, Triage statuses and notes.</span>`
+
 export function settings(c: Ctx): string {
   if (!c.e.settingsOpen) return ''
   const input = (id: string, key: string, label: string, val: string, ph: string) =>
@@ -669,7 +674,7 @@ export function settings(c: Ctx): string {
     github: () =>
       `<div style="display: flex; flex-direction: column; gap: 10px">${input('wd-repo', 'repo', 'Repository for “Open GitHub issue”', c.p.repo, 'owner/repo')}${labelField(c)}<span style="font-size: 12px; color: var(--dim)">Issues open pre-filled on github.com. Nothing is posted without you.</span></div>`,
     data: () => `<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-size: 13px; line-height: 1.5; color: var(--muted)">Your stack (${c.p.stack.length} entries), triage statuses (${Object.keys(c.p.triage).length}) and notes live in this browser only. Export them to move machines or share with your team.</span>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn btn-g" data-act="export-json" style="min-height: 40px; font-size: 13px">Export JSON</button><button type="button" class="btn btn-g" data-act="import-json" style="min-height: 40px; font-size: 13px">Import JSON</button><button type="button" class="btn" data-act="reset" style="min-height: 40px; font-size: 13px; border: 1px solid var(--crit); color: var(--crit-t)">Reset everything</button></div></div>`,
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn btn-g" data-act="export-json" style="min-height: 40px; font-size: 13px">Export JSON</button><button type="button" class="btn btn-g" data-act="import-json" style="min-height: 40px; font-size: 13px">Import JSON</button><button type="button" class="btn" data-act="reset" style="min-height: 40px; font-size: 13px; border: 1px solid var(--crit); color: var(--crit-t)">Reset everything</button></div>${c.webMcp ? pageToolsLine : ''}</div>`,
   }
   return `<div data-act="scrim" style="position: fixed; inset: 0; z-index: 50; background: rgba(4,6,8,.6); display: flex; align-items: flex-start; justify-content: center; padding: 72px 16px 24px; overflow-y: auto">
 <div role="dialog" aria-modal="true" aria-labelledby="wd-set-title" class="pop-in" data-enter="settings" style="width: 520px; max-width: 100%; background: var(--bg2); border: 1px solid var(--line2); border-radius: 16px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); display: flex; flex-direction: column">
