@@ -151,3 +151,27 @@ test('on a large screen only the page body scrolls; the frame stays in view', as
   const pane = page.locator('.detail-pane')
   expect(await pane.evaluate(el => getComputedStyle(el).overflowY)).toBe('auto')
 })
+
+test('the collapsed sidebar’s 🧪 tooltip shows above the main column', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click()
+  await page.getByRole('button', { name: /^All threats/ }).click()
+  await page.locator('.lab-btn').hover()
+  const tip = page.locator('.lab-tip')
+  await expect(tip).toBeVisible()
+  // The tooltip overhangs the rail into the main column: the point near its right edge must be the tooltip.
+  // It ignores the pointer, which hit-testing skips, so let it take the pointer for the check.
+  await expect
+    .poll(() =>
+      tip.evaluate(el => {
+        el.style.pointerEvents = 'auto'
+        const r = el.getBoundingClientRect()
+        const [x, y] = [r.right - 10, r.top + r.height / 2]
+        const main = document.querySelector('.mainpane')!.getBoundingClientRect()
+        const overMain = x > main.left && x < main.right && y > main.top && y < main.bottom
+        return overMain && el.contains(document.elementFromPoint(x, y))
+      }),
+    )
+    .toBe(true)
+})
