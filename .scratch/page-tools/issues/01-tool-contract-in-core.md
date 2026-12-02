@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] `@watchdog-sec/core/tools` exports the shared definitions and the dispatcher; the dispatcher does no I/O
 - [x] The MCP server registers its four tools from the shared definitions

@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Setting a Triage status in tab A updates the row in tab B without a reload
 - [x] A later action in tab B keeps tab A's change instead of overwriting it
