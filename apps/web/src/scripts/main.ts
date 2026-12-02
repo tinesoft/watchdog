@@ -12,7 +12,9 @@ import {
   type SweepStatus,
   type Threat,
   type TriageStatus,
+  withTriage,
 } from '@watchdog-sec/core'
+import type { UserContext } from '@watchdog-sec/core/tools'
 import { registerServiceWorker } from './pwa'
 import {
   acMatches,
@@ -185,11 +187,24 @@ function setLabels(labels: string[]): void {
 
 let toastTimer = 0
 let copiedTimer = 0
-function toast(msg: string): void {
+/** Shows `msg`, replacing any toast on screen. With `undo`, it carries an Undo button and stays longer. */
+function toast(msg: string, undo?: () => void): void {
   toastEl.textContent = msg
+  if (undo) {
+    const btn = Object.assign(document.createElement('button'), {
+      type: 'button',
+      textContent: 'Undo',
+    })
+    btn.addEventListener('click', () => {
+      undo()
+      toast('Undone')
+    })
+    toastEl.append(btn)
+  }
+  toastEl.classList.toggle('act', !!undo)
   toastEl.classList.add('on')
   clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), 2200)
+  toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), undo ? 8000 : 2200)
 }
 
 async function copy(text: string, what = 'Copied'): Promise<void> {
@@ -229,14 +244,30 @@ function go(view: View): void {
   if (location.hash) history.replaceState(null, '', location.pathname + location.search)
 }
 
+/** Sets the Triage status of the Threats `ids`, or clears it with `null`. */
+function setTriageOf(ids: readonly string[], status: TriageStatus | null): void {
+  p = { ...p, triage: withTriage(p.triage, ids, status) }
+  commit()
+}
+
+/** The Triage buttons: a status on the selected Threat, or off when it already has it. */
 function setTriage(status: TriageStatus): void {
   const v = selected()
-  if (!v) return
-  const triage = { ...p.triage }
-  if (triage[v.id] === status) delete triage[v.id]
-  else triage[v.id] = status
-  p = { ...p, triage }
+  if (v) setTriageOf([v.id], p.triage[v.id] === status ? null : status)
+}
+
+/**
+ * An agent changed the user's state through a Page tool. `Persisted` is replaced, never mutated, so
+ * the one before is the Undo. A later write's toast replaces this one, and its Undo with it.
+ */
+function agentWrite(next: UserContext, change: string): void {
+  const before = p
+  p = { ...p, stack: [...next.stack], triage: { ...next.triage }, notes: { ...next.notes } }
   commit()
+  toast(`Agent ${change}`, () => {
+    p = before
+    commit()
+  })
 }
 
 function importJson(): void {
@@ -712,6 +743,7 @@ function offerPageTools(): void {
   pageTools = import('./page-tools').then(m =>
     m.registerPageTools({
       user: () => p,
+      write: agentWrite,
       data: () => ({
         threats: data.threats?.items ?? [],
         reports: data.reports?.items ?? [],

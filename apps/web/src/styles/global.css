@@ -44,6 +44,20 @@ textarea:focus-visible {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+#wd-toast.act.on {
+  pointer-events: auto;
+}
+#wd-toast button {
+  all: unset;
+  cursor: pointer;
+  margin-left: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#wd-toast button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 #wd-update {
   position: fixed;
   right: 16px;
