@@ -60,6 +60,12 @@ _Avoid_: Audit, check
 The order Threats are ranked in: Exploited first, then Mine, then CVSS score.
 _Avoid_: Priority, score
 
+### Agents
+
+**Page tool**:
+An action the open watchdog tab offers to an AI agent in the same browser. Unlike the MCP server's tools, it sees the user's context: Mine, the Inbox and Triage statuses.
+_Avoid_: WebMCP tool, browser tool
+
 ### Mascot
 
 **Dog**:
