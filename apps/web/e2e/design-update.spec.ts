@@ -38,7 +38,7 @@ test('the sources groups have plural names', async ({ page }) => {
 
 test('settings link the repository and the release notes', async ({ page }) => {
   await page.goto('./')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('link', { name: /watchdog on/ })).toHaveAttribute(
     'href',
@@ -53,10 +53,10 @@ test('settings link the repository and the release notes', async ({ page }) => {
 
 test('settings group their sections into tabs, opening on Appearance', async ({ page }) => {
   await page.goto('./')
-  await page.getByRole('button', { name: 'Settings' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
   const tabs = dialog.getByRole('tablist', { name: 'Settings sections' }).getByRole('tab')
-  await expect(tabs).toHaveText(['Appearance', 'GitHub issues', 'Your data'])
+  await expect(tabs).toHaveText(['Appearance', 'GitHub issues', 'Your data', '🧪 WebMCP'])
   const appearance = dialog.getByRole('tab', { name: 'Appearance' })
   await expect(appearance).toHaveAttribute('aria-selected', 'true')
   await expect(dialog.getByRole('tabpanel', { name: 'Appearance' })).toContainText('Theme')
@@ -71,13 +71,15 @@ test('settings group their sections into tabs, opening on Appearance', async ({ 
   await expect(dialog.getByRole('tab', { name: 'Your data' })).toBeFocused()
   await expect(dialog.getByRole('button', { name: 'Export JSON' })).toBeVisible()
   await page.keyboard.press('ArrowRight')
+  await expect(dialog.getByRole('tab', { name: '🧪 WebMCP' })).toBeFocused()
+  await page.keyboard.press('ArrowRight')
   await expect(appearance).toBeFocused()
   await expect(appearance).toHaveAttribute('aria-selected', 'true')
 
   // Reopening starts on Appearance again.
   await dialog.getByRole('tab', { name: 'Your data' }).click()
   await dialog.getByRole('button', { name: 'Done' }).click()
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await expect(appearance).toHaveAttribute('aria-selected', 'true')
 })
 
@@ -97,7 +99,7 @@ test('the next-sweep countdown ticks down by itself', async ({ page }) => {
 
 test('issue labels are chips: Enter and comma add, Backspace and × remove', async ({ page }) => {
   await page.goto('./')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('tab', { name: 'GitHub issues' }).click()
   const field = page.getByLabel('Labels added to new issues')
   const chips = page.locator('.lchip')

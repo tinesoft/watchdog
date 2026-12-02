@@ -201,7 +201,17 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 .tab-on::after{content:'';position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--lime)}
 .tabpanel{display:flex;flex-direction:column;gap:14px;animation:fadein .2s both}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
-.mcp-link{font:inherit;text-align:inherit;cursor:pointer;width:100%;box-sizing:border-box;position:relative;margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px dashed var(--line2);border-radius:12px;background:var(--surface);color:var(--text2);text-decoration:none;transition:border-color .25s,background .25s,color .25s}
+.mcp-row{margin-top:auto;display:flex;align-items:stretch;gap:8px}
+.mcp-sep{flex:none;width:1px;align-self:stretch;margin:6px 0;background:var(--line2)}
+.lab-btn{all:unset;box-sizing:border-box;position:relative;flex:none;width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px dashed var(--line2);border-radius:12px;background:var(--surface);font-size:18px;line-height:1;cursor:pointer;transition:border-color .25s,background .25s}
+.lab-btn:hover,.lab-btn:focus-visible{border-style:solid;border-color:var(--lime);background:var(--sel-bg)}
+.lab-btn:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.lab-tip{left:auto;right:-6px;width:max-content;max-width:220px;text-align:left;font-weight:500}
+.lab-btn:hover .lab-tip,.lab-btn:focus-visible .lab-tip{opacity:1;visibility:visible;transform:none}
+.side-collapsed .mcp-row{flex-direction:column;align-items:center}
+.side-collapsed .mcp-sep{width:24px;height:1px;margin:0;align-self:center}
+.side-collapsed .lab-tip{right:auto;left:-6px}
+.mcp-link{font:inherit;text-align:inherit;cursor:pointer;flex:1 1 auto;min-width:0;box-sizing:border-box;position:relative;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px dashed var(--line2);border-radius:12px;background:var(--surface);color:var(--text2);text-decoration:none;transition:border-color .25s,background .25s,color .25s}
 .mcp-link:hover,.mcp-link:focus-visible{border-style:solid;border-color:var(--lime);background:var(--sel-bg);color:var(--text)}
 .mcp-link:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 .mcp-tip{left:-6px;right:-6px;width:auto;padding-left:8px;padding-right:8px;text-align:center;font-weight:500}
@@ -222,7 +232,7 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 @keyframes cordflow{to{stroke-dashoffset:-24}}
 @keyframes mcpbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 @keyframes mcppulse{0%,100%{transform:scale(1);opacity:.75;filter:none}50%{transform:scale(1.22);opacity:1;filter:drop-shadow(0 0 5px var(--lime))}}
-.side-collapsed .mcp-link{padding:8px 0;align-items:center}
+.side-collapsed .mcp-link{padding:8px 0;align-items:center;align-self:stretch;flex:none}
 .side-collapsed .mcp-scene{flex-direction:column;gap:0}
 .side-collapsed .mcp-cord{width:34px;height:14px;transform:rotate(90deg);margin:8px 0}
 @media (max-width: 760px){.side-collapsed .mcp-scene{flex-direction:row}.side-collapsed .mcp-cord{width:58px;height:22px;transform:none;margin:0}}
@@ -341,6 +351,7 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <button type="button" class="nav" onClick="{{openSettingsMobile}}"><span class="nav-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg></span><span>Settings</span></button>
 <span class="mono" style="padding: 10px 12px 0; font-size: 11.5px; color: var(--dim)">{{sweepText}}</span>
 </div>
+<div class="mcp-row">
 <button type="button" class="mcp-link" onClick="{{openMcp}}" aria-label="Connect Watchdog to your AI Agent (opens the MCP README in a new tab)">
 <span class="mcp-scene" aria-hidden="true">
 <svg class="mcp-dog" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 26 L6 15 L7 6 L11 13 L14 7 L16 14 L24 17 Q25.5 18 24.5 19.5 L19 21.5 L12 25 Z"></path><circle class="eye" cx="14.5" cy="16.5" r="1.8" fill="currentColor" stroke="none"></circle><circle cx="25" cy="18.2" r="1.3" fill="currentColor" stroke="none"></circle></svg>
@@ -349,6 +360,9 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 </span>
 <span class="lg-tip mcp-tip" role="tooltip" aria-hidden="true">Connect Watchdog to your AI&nbsp;Agent&nbsp;↗</span>
 </button>
+<span class="mcp-sep" aria-hidden="true"></span>
+<button type="button" class="lab-btn" onClick="{{openWebmcp}}" aria-label="Support for experimental WebMCP (opens WebMCP settings)"><span aria-hidden="true">🧪</span><span class="lg-tip lab-tip" role="tooltip" aria-hidden="true">Support for experimental WebMCP</span></button>
+</div>
 </nav>
 
 <main class="mainpane" style="flex: 999 1 520px; min-width: 0; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 18px">
@@ -651,9 +665,22 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <button type="button" class="btn btn-g" style="min-height: 40px; font-size: 13px">Import JSON</button>
 <button type="button" class="btn" style="min-height: 40px; font-size: 13px; border: 1px solid var(--crit); color: var(--crit-t)">Reset everything</button>
 </div>
-<sc-if value="{{hasModelContext}}" hint-placeholder-val="{{ true }}">
-<span style="font-size: 12px; color: var(--dim)">This tab offers Page tools to your browser's AI agent: it can search Threats and update your Stack, Triage statuses and notes.</span>
+</div>
+</div>
 </sc-if>
+<sc-if value="{{setTab_webmcp}}" hint-placeholder-val="{{ false }}">
+<div role="tabpanel" id="wd-tabpanel-webmcp" aria-labelledby="wd-tab-webmcp" class="tabpanel">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 13px; line-height: 1.5; color: var(--muted)">This tab has support for experimental <a href="https://developer.chrome.com/docs/ai/webmcp" target="_blank" rel="noopener" style="color: var(--lime); text-decoration: underline; text-underline-offset: 2px">WebMCP</a> and offers Page tools to your browser's AI agent: it can search Threats and update your Stack, Triage statuses and notes.</span>
+<span class="mono" style="align-self: flex-start; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid {{webmcpColor}}; color: {{webmcpColor}}">{{webmcpStatus}}</span>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 14px; color: var(--text)">How to enable it?</h3>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--text2)"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><b style="color: var(--text)">Chrome</b> : <code class="mono" style="font-size: 12.5px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line2); background: var(--bg); color: var(--lime); overflow-wrap: anywhere">chrome://flags/#enable-webmcp-testing</code><span style="font-size: 12px; color: var(--dim)">set to Enabled, then relaunch</span></li>
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--text2)"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><b style="color: var(--text)">Edge</b> : <code class="mono" style="font-size: 12.5px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line2); background: var(--bg); color: var(--lime); overflow-wrap: anywhere">edge://flags/#enable-webmcp-testing</code><span style="font-size: 12px; color: var(--dim)">set to Enabled, then relaunch</span></li>
+</ul>
+<span style="font-size: 12px; color: var(--dim)">Needs Chrome or Edge 146 or later. Firefox and Safari don't support WebMCP yet.</span>
+</div>
 </div>
 </div>
 </sc-if>
@@ -841,6 +868,7 @@ class Component extends DCLogic {
       alertCount: st.alertsOn && alertList.length ? alertList.length : 0,
       settingsOpen: !!st.settingsOpen,
       gearCls: st.settingsOpen ? 'bell-on' : '',
+      openWebmcp: function () { self.setState({ setTab: 'webmcp', settingsOpen: true, alertsOpen: false, mobileNav: false }); },
       openSettings: function () { self.setState({ setTab: 'appearance', settingsOpen: true, alertsOpen: false }); },
       closeSettings: function () { self.setState({ settingsOpen: false }); },
       openIssue: function () {
@@ -953,7 +981,10 @@ class Component extends DCLogic {
       setTab_appearance: (st.setTab || 'appearance') === 'appearance',
       setTab_github: st.setTab === 'github',
       setTab_data: st.setTab === 'data',
+      setTab_webmcp: st.setTab === 'webmcp',
       hasModelContext: 'modelContext' in document,
+      webmcpStatus: ('modelContext' in document || 'modelContext' in navigator) ? '● On in this browser' : '○ Off in this browser',
+      webmcpColor: ('modelContext' in document || 'modelContext' in navigator) ? 'var(--lime)' : 'var(--dim)',
       // A plain toast shows for 2.2 s and replaces the plain one before it. An agent's write shows its
       // own toast with Undo for 8 s, below any plain one: only a later write replaces it, and it goes
       // as soon as anything else changes the user's state, so Undo never rolls back other changes.
@@ -964,7 +995,7 @@ class Component extends DCLogic {
       undoAgent: function () { self.setState({ undone: true }); flash('Undone'); },
       copyMd: function () { flash('Markdown copied'); },
       copyLink: function () { flash('Link copied'); },
-      setTabs: [['appearance', 'Appearance'], ['github', 'GitHub issues'], ['data', 'Your data']].map(function (t, i, arr) {
+      setTabs: [['appearance', 'Appearance'], ['github', 'GitHub issues'], ['data', 'Your data'], ['webmcp', '🧪 WebMCP']].map(function (t, i, arr) {
         var cur = st.setTab || 'appearance';
         return { key: t[0], label: t[1], on: cur === t[0], cls: cur === t[0] ? 'tab-on' : '',
           tabindex: cur === t[0] ? 0 : -1, controls: cur === t[0] ? 'wd-tabpanel-' + t[0] : undefined,

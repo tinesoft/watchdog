@@ -42,8 +42,8 @@ async function open(page: Page) {
 }
 
 async function setDiscussions(page: Page, label: 'On' | 'Off') {
-  await page.getByRole('button', { name: 'Settings' }).first().click()
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
+  await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
+  const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
   await dialog
     .getByRole('group', { name: 'Hacker News discussions' })
     .getByRole('button', { name: label })
