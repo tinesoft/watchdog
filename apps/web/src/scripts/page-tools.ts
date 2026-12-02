@@ -18,7 +18,8 @@ export interface PageHost {
   user: () => UserContext
   /**
    * A write tool changed the user's state to `next`: replace `Persisted` with it, save, re-render,
-   * and show a toast "Agent <change>" whose Undo restores the state from before.
+   * and show a toast "Agent <change>" whose Undo restores the state from before. Not called when
+   * the call changed nothing.
    */
   write: (next: UserContext, change: string) => void
 }
@@ -32,19 +33,16 @@ export function answer(name: PageToolName, input: unknown, host: PageHost): unkn
 }
 
 /**
- * Registers the Page tools with one abort signal. Abort the returned controller to unregister them
- * all. Reads never touch the user's state: the dispatcher is pure, and `seen` only changes when the
- * user clears the Inbox. Writes carry no read-only hint, so the browser asks the user first.
+ * Registers the Page tools for the life of the tab. Call it once: a second registration of a name
+ * is rejected. Reads never touch the user's state: the dispatcher is pure, and `seen` only changes
+ * when the user clears the Inbox. Writes carry no read-only hint, so the browser asks the user first.
  */
-export function registerPageTools(host: PageHost): AbortController {
-  const controller = new AbortController()
+export function registerPageTools(host: PageHost): void {
   const mc = document.modelContext
-  if (!mc) return controller
+  if (!mc) return
   for (const def of pageToolDefinitions()) {
-    mc.registerTool(
-      { ...def, execute: input => answer(def.name, input, host) },
-      { signal: controller.signal },
-    ).catch((err: unknown) => console.warn(`watchdog: could not register ${def.name}`, err))
+    mc.registerTool({ ...def, execute: input => answer(def.name, input, host) }).catch(
+      (err: unknown) => console.warn(`watchdog: could not register ${def.name}`, err),
+    )
   }
-  return controller
 }
