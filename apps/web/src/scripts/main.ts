@@ -12,6 +12,9 @@ import {
   type SweepStatus,
   type Threat,
   type TriageStatus,
+  stackTerm,
+  withNote,
+  withStack,
   withTriage,
 } from '@watchdog-sec/core'
 import type { UserContext } from '@watchdog-sec/core/tools'
@@ -227,9 +230,8 @@ const linkFor = (id: string) => `${location.origin}${base}#${id}`
 const selected = () => ctx().rows.find(r => r.id === e.sel)
 
 function addToStack(name: string): void {
-  const n = name.trim().toLowerCase()
-  if (!n) return
-  if (!p.stack.includes(n)) p = { ...p, stack: [...p.stack, n] }
+  if (!stackTerm(name)) return
+  p = { ...p, stack: withStack(p.stack, [name]) }
   e.acQuery = ''
   e.acIndex = 0
   commit()
@@ -515,7 +517,7 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     document.getElementById('wd-labels')?.focus()
   },
   'stack-remove': a => {
-    p = { ...p, stack: p.stack.filter(x => x !== a) }
+    p = { ...p, stack: withStack(p.stack, [], [a]) }
     commit()
   },
   lab: a => {
@@ -603,10 +605,7 @@ root.addEventListener('input', ev => {
     case 'note': {
       const v = selected()
       if (v) {
-        const notes = { ...p.notes }
-        if (el.value) notes[v.id] = el.value
-        else delete notes[v.id]
-        p = { ...p, notes }
+        p = { ...p, notes: withNote(p.notes, v.id, el.value) }
         persist()
       }
       break
