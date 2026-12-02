@@ -1,3 +1,4 @@
-import { defineConfig } from 'vitest/config'
+import { getViteConfig } from 'astro/config'
 
-export default defineConfig({ test: { include: ['tests/**/*.test.ts'] } })
+// Astro's Vite config, so tests can render .astro components with the Container API.
+export default getViteConfig({ test: { include: ['tests/**/*.test.ts'] } })

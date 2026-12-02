@@ -9,6 +9,11 @@ interface Props {
 }
 const { title = 'watchdog' } = Astro.props
 const base = import.meta.env.BASE_URL
+// WebMCP origin-trial tokens (Chrome, Edge), comma-separated. Unset in forks: no tag, no foreign token.
+const originTrialTokens = (import.meta.env.PUBLIC_ORIGIN_TRIAL_TOKENS ?? '')
+  .split(',')
+  .map(t => t.trim())
+  .filter(Boolean)
 ---
 
 <!doctype html>
@@ -18,6 +23,9 @@ const base = import.meta.env.BASE_URL
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Which public vulnerabilities affect the software you run." />
     <meta name="theme-color" content="#07090C" />
+    {originTrialTokens.map(token => (
+      <meta http-equiv="origin-trial" content={token} />
+    ))}
     <title>{title}</title>
     <link id="wd-favicon" rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
     <link rel="manifest" href={`${base}manifest.webmanifest`} />
