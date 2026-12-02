@@ -13,7 +13,9 @@ import {
   stackInput,
   threatLine,
   toCompact,
+  pageCompactThreatSchema,
 } from './threats.ts'
+import { lensOf, stackOverride, TRIAGE_STATUSES, type UserContext } from './user.ts'
 
 export const searchThreatsInput = z.object({
   query: z
@@ -50,6 +52,26 @@ export const searchThreatsOutput = z.object({
   threats: z.array(compactThreatSchema).describe('In Risk order: Exploited, then Mine, then CVSS'),
 })
 
+export const pageSearchThreatsInput = searchThreatsInput.extend({
+  mine: z
+    .boolean()
+    .optional()
+    .describe("Only Threats that match the user's Stack, or `stack` (true), or only the others"),
+  status: z
+    .enum([...TRIAGE_STATUSES, 'untriaged'])
+    .optional()
+    .describe("Only Threats with this Triage status from the user, or with none ('untriaged')"),
+  stack: stackOverride,
+})
+
+export const pageSearchThreatsOutput = searchThreatsOutput.extend({
+  threats: z
+    .array(pageCompactThreatSchema)
+    .describe('In Risk order: Exploited, then Mine, then CVSS'),
+})
+
+type PageArgs = z.infer<typeof pageSearchThreatsInput>
+
 export const searchThreatsTool = {
   name: 'search_threats',
   title: 'Search Threats',
@@ -64,19 +86,22 @@ export const searchThreatsTool = {
 const day = (d: string) => (d + '-01-01').slice(0, 10)
 
 export function searchThreats(
-  args: z.infer<typeof searchThreatsInput>,
+  input: z.infer<typeof searchThreatsInput> | PageArgs,
   data: SweepData,
+  user?: UserContext,
 ): ToolResult<z.infer<typeof searchThreatsOutput>> {
+  const lens = lensOf(input.stack, user)
+  const args: PageArgs = { ...input, stack: lens.stack ? [...lens.stack] : undefined }
   if (args.mine !== undefined && !args.stack)
     return {
       error:
         "`mine` needs the user's Stack: pass `stack` with the terms they track, or drop `mine`.",
     }
   const env = envelope(data)
-  const hits = data.threats.filter(matches(args)).sort(byRisk(args.stack))
+  const hits = data.threats.filter(matches(args, user)).sort(byRisk(args.stack))
   const page = hits
     .slice(args.offset, args.offset + args.limit)
-    .map(t => toCompact(t, data.feedUrl, args.stack))
+    .map(t => toCompact(t, data.feedUrl, args.stack, lens.fields))
   const rest = hits.length - args.offset - page.length
   const body = !hits.length
     ? ['No Threat in the feed matches.']
@@ -101,7 +126,7 @@ export function searchThreats(
   }
 }
 
-function matches(a: z.infer<typeof searchThreatsInput>) {
+function matches(a: PageArgs, user?: UserContext) {
   const words = (a.query ?? '').toLowerCase().split(/\s+/).filter(Boolean)
   const eco = a.ecosystem?.toLowerCase()
   const pkg = a.package?.toLowerCase()
@@ -119,6 +144,7 @@ function matches(a: z.infer<typeof searchThreatsInput>) {
     if (severityRank(t.severity) < min) return false
     if (a.mine !== undefined && isMine(t, a.stack!) !== a.mine) return false
     if (since && day(t.published) < since) return false
+    if (a.status && user && (user.triage[t.id] ?? 'untriaged') !== a.status) return false
     return true
   }
 }

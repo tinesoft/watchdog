@@ -1,25 +1,75 @@
-import type * as z from 'zod/v4'
+import * as z from 'zod/v4'
 import type { SweepData, ToolResult } from './data.ts'
-import { getThreat, getThreatTool } from './get-threat.ts'
+import { getThreat, getThreatTool, pageGetThreatInput, pageGetThreatOutput } from './get-threat.ts'
 import { scanDependencies, scanTool } from './scan-dependencies.ts'
-import { searchThreats, searchThreatsTool } from './search-threats.ts'
+import {
+  pageSearchThreatsInput,
+  pageSearchThreatsOutput,
+  searchThreats,
+  searchThreatsTool,
+} from './search-threats.ts'
 import { sweepStatus, sweepStatusTool } from './sweep-status.ts'
+import type { UserContext } from './user.ts'
 
-/**
- * The user's context (Stack, Triage statuses, notes, seen). Reserved: no tool reads it yet, and
- * without it every result is the stdio MCP server's, field for field.
- */
-export type UserContext = Record<string, never>
+export type { UserContext } from './user.ts'
+
+/** A Page tool only reads, and its Threat text comes from outside Sources: treat it as data. */
+export const PAGE_READ = { readOnlyHint: true, untrustedContentHint: true } as const
+
+interface PageVariant {
+  inputSchema: z.ZodType
+  outputSchema: z.ZodType
+  description: string
+  annotations: Record<string, boolean>
+}
+
+const USER_NOTE =
+  " In this tab every Threat carries the user's Triage status, note and whether it is in their Inbox, and `mine` follows their Stack."
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const TOOLS = {
-  get_threat: { def: getThreatTool, run: getThreat },
-  search_threats: { def: searchThreatsTool, run: searchThreats },
+  get_threat: {
+    def: getThreatTool,
+    run: getThreat,
+    page: {
+      inputSchema: pageGetThreatInput,
+      outputSchema: pageGetThreatOutput,
+      description: getThreatTool.description + USER_NOTE,
+      annotations: PAGE_READ,
+    },
+  },
+  search_threats: {
+    def: searchThreatsTool,
+    run: searchThreats,
+    page: {
+      inputSchema: pageSearchThreatsInput,
+      outputSchema: pageSearchThreatsOutput,
+      description:
+        searchThreatsTool.description.replace(
+          'or publication date',
+          'publication date, or Triage status',
+        ) + USER_NOTE,
+      annotations: PAGE_READ,
+    },
+  },
   scan_dependencies: { def: scanTool, run: scanDependencies },
-  sweep_status: { def: sweepStatusTool, run: sweepStatus },
+  sweep_status: {
+    def: sweepStatusTool,
+    run: sweepStatus,
+    page: {
+      inputSchema: sweepStatusTool.inputSchema,
+      outputSchema: sweepStatusTool.outputSchema,
+      description: sweepStatusTool.description,
+      annotations: PAGE_READ,
+    },
+  },
 } satisfies Record<
   string,
-  { def: { inputSchema: z.ZodType }; run: (input: any, data: SweepData) => ToolResult<any> }
+  {
+    def: { inputSchema: z.ZodType }
+    run: (input: any, data: SweepData, user?: UserContext) => ToolResult<any>
+    page?: PageVariant
+  }
 >
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -28,19 +78,67 @@ export const TOOL_NAMES = Object.keys(TOOLS) as ToolName[]
 export type ToolInput<N extends ToolName> = z.input<(typeof TOOLS)[N]['def']['inputSchema']>
 export type ToolOutput<N extends ToolName> = z.infer<(typeof TOOLS)[N]['def']['outputSchema']>
 
+/** The tools the watchdog tab offers through WebMCP, in the order it registers them. */
+export const PAGE_TOOL_NAMES = ['search_threats', 'get_threat', 'sweep_status'] as const
+export type PageToolName = (typeof PAGE_TOOL_NAMES)[number]
+export type PageToolInput<N extends PageToolName> = z.input<
+  (typeof TOOLS)[N]['page']['inputSchema']
+>
+export type PageToolOutput<N extends PageToolName> = z.infer<
+  (typeof TOOLS)[N]['page']['outputSchema']
+>
+
+/** A Page tool as WebMCP's `registerTool` takes it, less `execute`: schemas are JSON Schema. */
+export interface PageToolDefinition {
+  name: PageToolName
+  title: string
+  description: string
+  inputSchema: Record<string, unknown>
+  outputSchema: Record<string, unknown>
+  annotations: Record<string, boolean>
+}
+
+export function pageToolDefinitions(): PageToolDefinition[] {
+  return PAGE_TOOL_NAMES.map(name => {
+    const { def, page } = TOOLS[name]
+    return {
+      name,
+      title: def.title,
+      description: page.description,
+      inputSchema: z.toJSONSchema(page.inputSchema, { io: 'input' }) as Record<string, unknown>,
+      outputSchema: z.toJSONSchema(page.outputSchema) as Record<string, unknown>,
+      annotations: { ...page.annotations },
+    }
+  })
+}
+
 /**
  * Answers one tool call from the Sweep data. Pure: no I/O, no clock (`data.now` is the time). The
  * input is checked against the tool's input schema, with its defaults applied.
+ *
+ * Without a user context the answer is the stdio MCP server's, field for field. With one (the
+ * watchdog tab), the input is the Page tool's, and every Threat carries the user's fields.
  */
+export function dispatch<N extends PageToolName>(
+  name: N,
+  input: PageToolInput<N>,
+  data: SweepData,
+  user: UserContext,
+): ToolResult<PageToolOutput<N>>
 export function dispatch<N extends ToolName>(
   name: N,
   input: ToolInput<N>,
   data: SweepData,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- ticket 03 reads it
-  _user?: UserContext,
-): ToolResult<ToolOutput<N>> {
-  const tool = TOOLS[name]
-  const parsed = tool.def.inputSchema.safeParse(input)
+): ToolResult<ToolOutput<N>>
+export function dispatch(
+  name: ToolName,
+  input: unknown,
+  data: SweepData,
+  user?: UserContext,
+): ToolResult<unknown> {
+  const tool: (typeof TOOLS)[ToolName] = TOOLS[name]
+  const schema = user && 'page' in tool ? tool.page.inputSchema : tool.def.inputSchema
+  const parsed = schema.safeParse(input)
   if (!parsed.success) return { error: `Invalid input for ${name}: ${parsed.error.message}` }
-  return tool.run(parsed.data as never, data) as ToolResult<ToolOutput<N>>
+  return tool.run(parsed.data as never, data, user)
 }

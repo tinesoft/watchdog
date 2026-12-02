@@ -2,7 +2,15 @@ import * as z from 'zod/v4'
 import { READ_ONLY } from './common.ts'
 import type { SweepData, ToolResult } from './data.ts'
 import { envelope, envelopeShape, text } from './envelope.ts'
-import { type FullThreat, fullThreatSchema, stackInput, threatLine, toFull } from './threats.ts'
+import {
+  type FullThreat,
+  fullThreatSchema,
+  pageFullThreatSchema,
+  stackInput,
+  threatLine,
+  toFull,
+} from './threats.ts'
+import { lensOf, stackOverride, type UserContext } from './user.ts'
 
 export const getThreatInput = z.object({
   id: z
@@ -16,6 +24,15 @@ export const getThreatOutput = z.object({
   threat: z
     .union([fullThreatSchema, z.null()])
     .describe("The Threat, or null when the feed doesn't list it"),
+})
+
+export const pageGetThreatInput = getThreatInput.extend({ stack: stackOverride })
+export const pageGetThreatOutput = getThreatOutput.extend({
+  threat: z
+    .union([pageFullThreatSchema, z.null()])
+    .describe(
+      "The Threat, with the user's Triage status and note, or null when the feed doesn't list it",
+    ),
 })
 
 export const getThreatTool = {
@@ -33,11 +50,13 @@ const CVE = /^CVE-\d{4}-\d{4,}$/i
 export function getThreat(
   { id, stack }: z.infer<typeof getThreatInput>,
   data: SweepData,
+  user?: UserContext,
 ): ToolResult<z.infer<typeof getThreatOutput>> {
   const env = envelope(data)
+  const lens = lensOf(stack, user)
   const wanted = id.trim().toUpperCase()
   const hit = data.threats.find(t => t.id.toUpperCase() === wanted)
-  const threat = hit ? toFull(hit, data.reports, data.feedUrl, stack) : null
+  const threat = hit ? toFull(hit, data.reports, data.feedUrl, lens.stack, lens.fields) : null
   const body = threat
     ? threatText(threat)
     : [
@@ -51,6 +70,7 @@ export function getThreat(
 
 function threatText(t: FullThreat): string[] {
   const lines = [threatLine(t), `Published ${t.published}. ${t.summary}`]
+  if (t.note) lines.push(`Note: ${t.note}`)
   if (t.exploited) lines.push(`KEV required action: ${t.kevAction ?? 'see the KEV entry.'}`)
   lines.push(
     `How to fix: ${t.eco ? `${t.eco} ${t.pkg}` : t.product}; affected ${t.affected ?? 'see the advisory'}; fixed in ${t.fixed ?? 'see the advisory'}.`,
