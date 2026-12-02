@@ -47,7 +47,7 @@ test('settings link the repository and the release notes', async ({ page }) => {
   const notes = dialog.getByRole('link', { name: /^v\d/ })
   await expect(notes).toHaveAttribute(
     'href',
-    /^https:\/\/github\.com\/tinesoft\/watchdog\/releases\/tag\/v\d+\.\d+\.\d+/,
+    /^https:\/\/github\.com\/tinesoft\/watchdog\/releases\/tag\/web-v\d+\.\d+\.\d+/,
   )
 })
 
