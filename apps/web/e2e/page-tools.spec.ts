@@ -421,25 +421,37 @@ test('without WebMCP the tool module is never requested', async ({ page }) => {
   expect(requested.filter(u => /page-tools/.test(u))).toEqual([])
 })
 
-const PAGE_TOOLS_LINE = /offers Page tools to your browser's AI agent/
-
-async function openYourData(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Settings' }).first().click()
-  await page.getByRole('tab', { name: 'Your data' }).click()
-}
-
-test('Settings → Your data says the tab offers Page tools when WebMCP is there', async ({
+test('the 🧪 button beside the MCP link opens Settings on the WebMCP tab, On with WebMCP', async ({
   page,
 }) => {
   await withWebMcp(page)
   await page.goto('./')
-  await openYourData(page)
-  await expect(page.getByRole('tabpanel').getByText(PAGE_TOOLS_LINE)).toBeVisible()
+  await page.getByRole('button', { name: /Support for experimental WebMCP/ }).click()
+  await expect(page.getByRole('tab', { name: '🧪 WebMCP' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  const panel = page.getByRole('tabpanel')
+  await expect(panel.getByText(/offers Page tools to your browser's AI agent/)).toBeVisible()
+  await expect(panel.getByText('● On in this browser')).toBeVisible()
+  await expect(panel.getByText('chrome://flags/#enable-webmcp-testing')).toBeVisible()
+  await expect(panel.getByText('edge://flags/#enable-webmcp-testing')).toBeVisible()
 })
 
-test('without WebMCP, Settings → Your data has no Page tools line', async ({ page }) => {
+test('without WebMCP, the WebMCP tab says it is Off and how to enable it', async ({ page }) => {
   await page.goto('./')
-  await openYourData(page)
+  await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
+  await page.getByRole('tab', { name: '🧪 WebMCP' }).click()
+  const panel = page.getByRole('tabpanel')
+  await expect(panel.getByText('○ Off in this browser')).toBeVisible()
+  await expect(panel.getByRole('heading', { name: 'How to enable it?' })).toBeVisible()
+})
+
+test('Settings → Your data no longer carries the Page tools line', async ({ page }) => {
+  await withWebMcp(page)
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
+  await page.getByRole('tab', { name: 'Your data' }).click()
   await expect(page.getByRole('tabpanel').getByText(/Export them/)).toBeVisible()
-  await expect(page.getByText(PAGE_TOOLS_LINE)).toHaveCount(0)
+  await expect(page.getByRole('tabpanel').getByText(/Page tools/)).toHaveCount(0)
 })

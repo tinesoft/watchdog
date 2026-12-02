@@ -20,7 +20,7 @@ export type View =
   'inbox' | 'all' | 'stack-feed' | 'triage' | 'scan' | 'stack' | 'reports' | 'sources'
 export type AlertLevel = 'exploited' | 'critical' | 'stack'
 export type Theme = 'dark' | 'light'
-export type SettingsTab = 'appearance' | 'github' | 'data'
+export type SettingsTab = 'appearance' | 'github' | 'data' | 'webmcp'
 
 /** Everything the user owns. Lives in localStorage, exportable as JSON. */
 export interface Persisted {

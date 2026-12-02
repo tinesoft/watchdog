@@ -577,6 +577,13 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
   'open-mcp': () => {
     window.open(MCP_README_URL, '_blank', 'noopener')
   },
+  'open-webmcp': () => {
+    e.settingsOpen = true
+    e.settingsTab = 'webmcp'
+    e.alertsOpen = false
+    e.mobileNav = false
+    render()
+  },
   'open-settings': () => {
     e.settingsOpen = true
     e.settingsTab = 'appearance'

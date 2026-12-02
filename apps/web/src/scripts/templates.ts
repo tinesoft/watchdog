@@ -40,15 +40,22 @@ export interface Ctx {
 
 const REPO_URL = 'https://github.com/tinesoft/watchdog'
 export const MCP_README_URL = `${REPO_URL}/blob/develop/apps/mcp/README.md`
-/** Sidebar foot: the dog plugged into the MCP logo, opening the MCP server's README (`open-mcp`). */
-const mcpLink = `<button type="button" class="mcp-link" data-act="open-mcp" aria-label="Connect Watchdog to your AI Agent (opens the MCP README in a new tab)">
+/**
+ * Sidebar foot: the dog plugged into the MCP logo, opening the MCP server's README (`open-mcp`), and
+ * beside it the 🧪 button opening Settings on the WebMCP tab (`open-webmcp`).
+ */
+const mcpLink = `<div class="mcp-row">
+<button type="button" class="mcp-link" data-act="open-mcp" aria-label="Connect Watchdog to your AI Agent (opens the MCP README in a new tab)">
 <span class="mcp-scene" aria-hidden="true">
 <svg class="mcp-dog" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 26 L6 15 L7 6 L11 13 L14 7 L16 14 L24 17 Q25.5 18 24.5 19.5 L19 21.5 L12 25 Z"></path><circle class="eye" cx="14.5" cy="16.5" r="1.8" fill="currentColor" stroke="none"></circle><circle cx="25" cy="18.2" r="1.3" fill="currentColor" stroke="none"></circle></svg>
 <svg class="mcp-cord" width="58" height="22" viewBox="0 0 58 22" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="cord-base" d="M3 11 h4 C 14 3, 20 19, 29 11 S 44 3, 51 11 h4" stroke-width="2.2"></path><path class="cord-flow" d="M3 11 h4 C 14 3, 20 19, 29 11 S 44 3, 51 11 h4" stroke-width="2.2"></path><path class="cord-plug" d="M1 8 v6 M57 8 v6" stroke-width="2.4"></path></svg>
 <span class="mcp-icon"></span>
 </span>
 <span class="lg-tip mcp-tip" role="tooltip" aria-hidden="true">Connect Watchdog to your AI&nbsp;Agent&nbsp;↗</span>
-</button>`
+</button>
+<span class="mcp-sep" aria-hidden="true"></span>
+<button type="button" class="lab-btn" data-act="open-webmcp" aria-label="Support for experimental WebMCP (opens WebMCP settings)"><span aria-hidden="true">🧪</span><span class="lg-tip lab-tip" role="tooltip" aria-hidden="true">Support for experimental WebMCP</span></button>
+</div>`
 const sevShort = { critical: 'CRIT', high: 'HIGH', medium: 'MED' } as const
 const statusLabel: Record<TriageStatus, string> = {
   investigating: 'Investigating',
@@ -646,6 +653,7 @@ export const SETTINGS_TABS: readonly { key: SettingsTab; label: string }[] = [
   { key: 'appearance', label: 'Appearance' },
   { key: 'github', label: 'GitHub issues' },
   { key: 'data', label: 'Your data' },
+  { key: 'webmcp', label: '🧪 WebMCP' },
 ]
 
 const removeIcon =
@@ -657,9 +665,6 @@ function labelField(c: Ctx): string {
 <div class="chipbox">${labels.map(l => `<span class="lchip">${esc(l)}<button type="button" data-act="label-remove" data-arg="${esc(l)}" aria-label="Remove label ${esc(l)}">${removeIcon}</button></span>`).join('')}<input id="wd-labels" data-in="label-draft" value="${esc(c.e.labelDraft)}" placeholder="${labels.length ? 'Add another label' : 'e.g. security'}" autocomplete="off" style="flex: 1 1 120px; min-width: 120px; min-height: 32px; border: 0; padding: 0 4px; background: transparent; color: var(--text); font: 400 14px 'JetBrains Mono', monospace; outline: none"></div>
 <span style="font-size: 12px; color: var(--dim)">Press Enter or comma to add a label. Backspace in the empty field removes the last one.</span></div>`
 }
-
-/** Settings → Your data, only where the browser has WebMCP: tells the user this tab offers Page tools. */
-const pageToolsLine = `<span style="font-size: 12px; color: var(--dim)">This tab offers Page tools to your browser's AI agent: it can search Threats and update your Stack, Triage statuses and notes.</span>`
 
 export function settings(c: Ctx): string {
   if (!c.e.settingsOpen) return ''
@@ -674,7 +679,19 @@ export function settings(c: Ctx): string {
     github: () =>
       `<div style="display: flex; flex-direction: column; gap: 10px">${input('wd-repo', 'repo', 'Repository for “Open GitHub issue”', c.p.repo, 'owner/repo')}${labelField(c)}<span style="font-size: 12px; color: var(--dim)">Issues open pre-filled on github.com. Nothing is posted without you.</span></div>`,
     data: () => `<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-size: 13px; line-height: 1.5; color: var(--muted)">Your stack (${c.p.stack.length} entries), triage statuses (${Object.keys(c.p.triage).length}) and notes live in this browser only. Export them to move machines or share with your team.</span>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn btn-g" data-act="export-json" style="min-height: 40px; font-size: 13px">Export JSON</button><button type="button" class="btn btn-g" data-act="import-json" style="min-height: 40px; font-size: 13px">Import JSON</button><button type="button" class="btn" data-act="reset" style="min-height: 40px; font-size: 13px; border: 1px solid var(--crit); color: var(--crit-t)">Reset everything</button></div>${c.webMcp ? pageToolsLine : ''}</div>`,
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn btn-g" data-act="export-json" style="min-height: 40px; font-size: 13px">Export JSON</button><button type="button" class="btn btn-g" data-act="import-json" style="min-height: 40px; font-size: 13px">Import JSON</button><button type="button" class="btn" data-act="reset" style="min-height: 40px; font-size: 13px; border: 1px solid var(--crit); color: var(--crit-t)">Reset everything</button></div></div>`,
+    webmcp: () => {
+      const on = c.webMcp
+      const color = on ? 'var(--lime)' : 'var(--dim)'
+      return `<div style="display: flex; flex-direction: column; gap: 16px"><span style="font-size: 13px; line-height: 1.5; color: var(--muted)">This tab has support for experimental <a href="https://developer.chrome.com/docs/ai/webmcp" target="_blank" rel="noopener" style="color: var(--lime); text-decoration: underline; text-underline-offset: 2px">WebMCP</a> and offers Page tools to your browser's AI agent: it can search Threats and update your Stack, Triage statuses and notes.</span>
+<span class="mono" style="align-self: flex-start; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid ${color}; color: ${color}">${on ? '● On in this browser' : '○ Off in this browser'}</span>
+<div style="display: flex; flex-direction: column; gap: 10px"><h3 style="margin: 0; font-size: 14px; color: var(--text)">How to enable it?</h3>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--text2)"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><b style="color: var(--text)">Chrome</b> : <code class="mono" style="font-size: 12.5px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line2); background: var(--bg); color: var(--lime); overflow-wrap: anywhere">chrome://flags/#enable-webmcp-testing</code><span style="font-size: 12px; color: var(--dim)">set to Enabled, then relaunch</span></li>
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--text2)"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><b style="color: var(--text)">Edge</b> : <code class="mono" style="font-size: 12.5px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line2); background: var(--bg); color: var(--lime); overflow-wrap: anywhere">edge://flags/#enable-webmcp-testing</code><span style="font-size: 12px; color: var(--dim)">set to Enabled, then relaunch</span></li>
+</ul>
+<span style="font-size: 12px; color: var(--dim)">Needs Chrome or Edge 146 or later. Firefox and Safari don't support WebMCP yet.</span></div></div>`
+    },
   }
   return `<div data-act="scrim" style="position: fixed; inset: 0; z-index: 50; background: rgba(4,6,8,.6); display: flex; align-items: flex-start; justify-content: center; padding: 72px 16px 24px; overflow-y: auto">
 <div role="dialog" aria-modal="true" aria-labelledby="wd-set-title" class="pop-in" data-enter="settings" style="width: 520px; max-width: 100%; background: var(--bg2); border: 1px solid var(--line2); border-radius: 16px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); display: flex; flex-direction: column">
