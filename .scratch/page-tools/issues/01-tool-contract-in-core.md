@@ -6,9 +6,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] `@watchdog-sec/core/tools` exports the shared definitions and the dispatcher; the dispatcher does no I/O
-- [ ] The MCP server registers its four tools from the shared definitions
-- [ ] The existing MCP client-harness tests pass unchanged
-- [ ] New core tests at the dispatcher, using the `@watchdog-sec/core/testing` fixtures, check that results match what the stdio server returns for the same input
-- [ ] The web app's main bundle does not grow (nothing in it imports the new subpath yet)
-- [ ] No change to `@watchdog-sec/mcp`'s tool contract, so no major version
+- [x] `@watchdog-sec/core/tools` exports the shared definitions and the dispatcher; the dispatcher does no I/O
+- [x] The MCP server registers its four tools from the shared definitions
+- [x] The existing MCP client-harness tests pass unchanged
+- [x] New core tests at the dispatcher, using the `@watchdog-sec/core/testing` fixtures, check that results match what the stdio server returns for the same input
+- [x] The web app's main bundle does not grow (nothing in it imports the new subpath yet)
+- [x] No change to `@watchdog-sec/mcp`'s tool contract, so no major version
