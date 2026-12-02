@@ -759,36 +759,43 @@ addEventListener('hashchange', () => {
 // writes over it on the user's next click.
 addEventListener('storage', ev => {
   if (ev.storageArea !== localStorage || (ev.key !== null && ev.key !== KEY)) return
-  // What the other tab saved already settled the first visit; don't overwrite its seen later.
-  if (localStorage.getItem(KEY)) firstVisit = false
+  // What the other tab saved already settled the first visit; storage emptied with nothing written
+  // back (devtools, or a Reset with no data loaded) starts one afresh, as on boot.
+  firstVisit = !localStorage.getItem(KEY)
   p = load(localStorage)
   settleSeen()
   render()
 })
 
-/** The Page tools are registered once, for the life of the tab. */
+/** The Page tools are registered once, for the life of the tab, once their module has loaded. */
 let pageToolsOffered = false
 
 /** Offers the Page tools to the browser's agent, once, when WebMCP is there and data is in memory. */
 function offerPageTools(): void {
   if (pageToolsOffered || !('modelContext' in document) || !data.threats) return
   pageToolsOffered = true
-  void import('./page-tools').then(m =>
-    m.registerPageTools({
-      user: () => p,
-      write: agentWrite,
-      data: () => ({
-        threats: data.threats?.items ?? [],
-        reports: data.reports?.items ?? [],
-        status: data.status,
-        collectedAt: data.threats?.collectedAt ?? null,
-        sample: data.threats?.sample ?? false,
-        stale: e.offline,
-        feedUrl: new URL(`${base}data/`, location.href).href,
-        now: new Date(),
+  import('./page-tools')
+    .then(m =>
+      m.registerPageTools({
+        user: () => p,
+        write: agentWrite,
+        data: () => ({
+          threats: data.threats?.items ?? [],
+          reports: data.reports?.items ?? [],
+          status: data.status,
+          collectedAt: data.threats?.collectedAt ?? null,
+          sample: data.threats?.sample ?? false,
+          stale: e.offline,
+          feedUrl: new URL(`${base}data/`, location.href).href,
+          now: new Date(),
+        }),
       }),
-    }),
-  )
+    )
+    .catch((err: unknown) => {
+      // The module didn't load (offline, or a deploy dropped the old chunk): the next refresh tries again.
+      pageToolsOffered = false
+      console.warn('watchdog: could not load the Page tools', err)
+    })
 }
 
 /** A dataset, or null when it could not be had; `offline` when it is missing or from the cache. */

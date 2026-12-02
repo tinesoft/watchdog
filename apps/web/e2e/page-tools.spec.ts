@@ -444,7 +444,14 @@ test('without WebMCP, the WebMCP tab says it is Off and how to enable it', async
   await page.getByRole('tab', { name: '🧪 WebMCP' }).click()
   const panel = page.getByRole('tabpanel')
   await expect(panel.getByText('○ Off in this browser')).toBeVisible()
+  // Nothing in the panel claims the tab offers Page tools while WebMCP is off.
+  await expect(panel).not.toContainText('This tab has support')
+  await expect(panel).toContainText(
+    "When experimental WebMCP is on in your browser, this tab offers Page tools to your browser's AI agent",
+  )
   await expect(panel.getByRole('heading', { name: 'How to enable it?' })).toBeVisible()
+  // The flags arrived in 146; the origin trials (149 and 150) are a separate thing.
+  await expect(panel).toContainText('These flags are in Chrome and Edge 146 or later.')
 })
 
 test('Settings → Your data no longer carries the Page tools line', async ({ page }) => {
@@ -454,4 +461,75 @@ test('Settings → Your data no longer carries the Page tools line', async ({ pa
   await page.getByRole('tab', { name: 'Your data' }).click()
   await expect(page.getByRole('tabpanel').getByText(/Export them/)).toBeVisible()
   await expect(page.getByRole('tabpanel').getByText(/Page tools/)).toHaveCount(0)
+})
+
+test('a write that changes nothing keeps the earlier Undo working', async ({ page }) => {
+  await withWebMcp(page)
+  await page.goto('./')
+  await expect.poll(() => toolNames(page)).toContain('set_note')
+  await call(page, 'set_triage_status', { ids: ['CVE-2021-44228'], status: 'ignored' })
+  const toast = page.locator('#wd-undo')
+  await expect(toast).toContainText('Agent marked CVE-2021-44228 ignored')
+  const before = await page.evaluate(() => localStorage.getItem('watchdog:v1'))
+
+  // An agent retrying the same call, or rewriting a note as it was.
+  const again = await call(page, 'set_triage_status', {
+    ids: ['cve-2021-44228'],
+    status: 'ignored',
+  })
+  expect(again).toMatchObject({ changed: 0 })
+  await call(page, 'set_note', { id: 'CVE-2024-3094', text: 'rolled back to 5.4.6' })
+  await call(page, 'set_triage_status', { ids: ['CVE-2023-4863'], status: 'clear' })
+  expect(await page.evaluate(() => localStorage.getItem('watchdog:v1'))).toBe(before)
+  await expect(toast).toContainText('Agent marked CVE-2021-44228 ignored')
+
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  expect((await saved(page)).triage).toEqual({ 'CVE-2024-3094': 'patched' })
+})
+
+test('a tool the browser refuses to register leaves the others offered', async ({ page }) => {
+  await withWebMcp(page)
+  // One registration throws at once; the others answer with no promise, as a browser may.
+  await page.addInitScript(() => {
+    const mc = document.modelContext!
+    const register = mc.registerTool.bind(mc)
+    mc.registerTool = ((tool: { name: string }, ...rest: unknown[]) => {
+      if (tool.name === 'search_threats') throw new TypeError('refused')
+      void (register as (...a: unknown[]) => Promise<void>)(tool, ...rest)
+      return undefined
+    }) as typeof mc.registerTool
+  })
+  await page.goto('./')
+  await expect.poll(() => toolNames(page)).toContain('set_note')
+  expect((await toolNames(page)).sort()).toEqual([
+    'get_inbox',
+    'get_threat',
+    'scan_dependencies',
+    'set_note',
+    'set_triage_status',
+    'sweep_status',
+    'update_stack',
+  ])
+})
+
+test('if the tool module fails to load, the next refresh offers the tools again', async ({
+  page,
+}) => {
+  await withWebMcp(page)
+  await page.clock.install()
+  let failed = false
+  await page.route(/page-tools/, route => {
+    if (failed) return route.continue()
+    failed = true
+    return route.abort()
+  })
+  await page.goto('./')
+  await expect(page.locator('.trow').first()).toBeVisible()
+  await expect.poll(() => failed).toBe(true)
+  expect(await toolNames(page)).toEqual([])
+
+  // The tab comes back to the foreground after a while and refreshes its data.
+  await page.clock.fastForward('11:00')
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect.poll(() => toolNames(page)).toContain('search_threats')
 })
