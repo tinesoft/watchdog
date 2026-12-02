@@ -12,7 +12,7 @@ Getting the tokens and setting the repository variable is a human step, out of s
 
 **Status:** ready-for-agent
 
-- [ ] A build with the variable unset has no origin-trial meta tag; a build with two tokens has two
-- [ ] The deploy workflow passes the repository variable to the build
-- [ ] E2E: the Settings line shows with the polyfill and is absent without it
-- [ ] README section added, using glossary terms (Page tool, Stack, Mine, Inbox, Triage status)
+- [x] A build with the variable unset has no origin-trial meta tag; a build with two tokens has two
+- [x] The deploy workflow passes the repository variable to the build
+- [x] E2E: the Settings line shows with the polyfill and is absent without it
+- [x] README section added, using glossary terms (Page tool, Stack, Mine, Inbox, Triage status)
