@@ -80,10 +80,11 @@ const TOOLS = {
       annotations: PAGE_READ,
     },
   },
+  // Page-only: the Inbox is the user's own, so the stdio server has no such tool.
   get_inbox: {
-    def: getInboxTool,
     run: getInbox,
     page: {
+      title: getInboxTool.title,
       inputSchema: getInboxTool.inputSchema,
       outputSchema: getInboxTool.outputSchema,
       description: getInboxTool.description + USER_NOTE,
@@ -217,6 +218,6 @@ export function dispatch(
     const p = parse(tool.page.inputSchema)
     return 'error' in p ? p : tool.write(p.input, data, user)
   }
-  const p = parse(user && 'page' in tool ? tool.page.inputSchema : tool.def.inputSchema)
+  const p = parse(user || !('def' in tool) ? tool.page.inputSchema : tool.def.inputSchema)
   return 'error' in p ? p : tool.run(p.input, data, user)
 }

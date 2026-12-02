@@ -86,6 +86,10 @@ export const searchThreatsTool = {
 /** A month-only or year-only date counts as its first day. */
 const day = (d: string) => (d + '-01-01').slice(0, 10)
 
+/** Why a search with `mine` and no Stack can't be answered, and how to fix the call. */
+export const MINE_NEEDS_STACK =
+  "`mine` needs the user's Stack: pass `stack` with the terms they track, or drop `mine`."
+
 export function searchThreats(
   input: z.infer<typeof searchThreatsInput> | PageArgs,
   data: SweepData,
@@ -93,11 +97,7 @@ export function searchThreats(
 ): ToolResult<z.infer<typeof searchThreatsOutput>> {
   const lens = lensOf(input.stack, user)
   const args: PageArgs = { ...input, stack: lens.stack ? [...lens.stack] : undefined }
-  if (args.mine !== undefined && !args.stack)
-    return {
-      error:
-        "`mine` needs the user's Stack: pass `stack` with the terms they track, or drop `mine`.",
-    }
+  if (args.mine !== undefined && !args.stack) return { error: MINE_NEEDS_STACK }
   const env = envelope(data)
   const hits = data.threats.filter(matches(args, user)).sort(byRisk(args.stack))
   const page = hits

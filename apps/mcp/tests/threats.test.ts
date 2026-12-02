@@ -211,6 +211,16 @@ describe('search_threats', () => {
     expect(textOf(bad)).toContain('pass `stack`')
   })
 
+  it('asks for `stack` before reading the feed, so the hint comes even when the feed is down', async () => {
+    const feed = fakeFeed()
+    feed.fail = true
+    const { client } = await connect({ feed })
+    const bad = await call(client, 'search_threats', { mine: true })
+    expect(bad.isError).toBe(true)
+    expect(textOf(bad)).toContain('pass `stack`')
+    expect(feed.requests).toEqual([])
+  })
+
   it('pages with limit and offset, and says how to get the rest', async () => {
     const { client } = await connect()
     const first = await call(client, 'search_threats', { limit: 5 })

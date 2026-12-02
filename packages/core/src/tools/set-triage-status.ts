@@ -47,6 +47,14 @@ export function setTriageStatus(
   const to = status === 'clear' ? null : status
   const changed = found.filter(id => (user.triage[id] ?? null) !== to).length
   const what = found.length === 1 ? found[0]! : `${found.length} Threats`
+  // A call that changes nothing writes nothing, so a retry can't replace the Undo of the real change.
+  if (!changed)
+    return {
+      structured: { status, ids: found, changed },
+      text: to
+        ? `Nothing changed: ${what} ${found.length === 1 ? 'is' : 'are'} already ${TRIAGE_LABEL[to]}.`
+        : `Nothing changed: ${what} ${found.length === 1 ? 'has' : 'have'} no Triage status.`,
+    }
   const [change, text] = to
     ? [`marked ${what} ${TRIAGE_LABEL[to].toLowerCase()}`, `Marked ${what} ${TRIAGE_LABEL[to]}.`]
     : [`cleared the Triage status of ${what}`, `Cleared the Triage status of ${what}.`]

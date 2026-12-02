@@ -166,6 +166,19 @@ describe('set_note', () => {
     }
   })
 
+  it('succeeds without a write when the note is already that text, or already empty', () => {
+    for (const input of [
+      { id: 'cve-2024-3094', text: 'Pinned liblzma' },
+      { id: 'CVE-2021-44228', text: '' },
+      { id: 'CVE-2021-44228', text: '  ' },
+    ]) {
+      const r = ok(dispatch('set_note', input, sweep, user()))
+      expect(r).not.toHaveProperty('next')
+      expect(r).not.toHaveProperty('change')
+      expect(r.text).toMatch(/^Nothing changed: /)
+    }
+  })
+
   it('rejects an unknown id and changes nothing', () => {
     const before = user()
     const copy = structuredClone(before)
