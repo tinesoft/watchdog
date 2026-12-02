@@ -692,6 +692,17 @@ addEventListener('hashchange', () => {
   render()
 })
 
+// Another tab saved (or cleared storage): take its state, through sanitize, so a stale tab never
+// writes over it on the user's next click.
+addEventListener('storage', ev => {
+  if (ev.storageArea !== localStorage || (ev.key !== null && ev.key !== KEY)) return
+  // What the other tab saved already settled the first visit; don't overwrite its seen later.
+  if (localStorage.getItem(KEY)) firstVisit = false
+  p = load(localStorage)
+  settleSeen()
+  render()
+})
+
 async function fetchDataset<T>(name: string): Promise<Dataset<T> | null> {
   try {
     const res = await fetch(`${base}data/${name}.json`)
