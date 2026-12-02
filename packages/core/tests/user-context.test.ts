@@ -4,6 +4,7 @@ import { seedReports, seedThreats } from '../src/testing/index.ts'
 import {
   dispatch,
   PAGE_TOOL_NAMES,
+  TOOL_NAMES,
   type PageToolOutput,
   pageToolDefinitions,
   type ToolResult,
@@ -140,6 +141,11 @@ const inboxOf = (r: Inbox) => {
 }
 
 describe('get_inbox', () => {
+  it('is a Page tool only: the stdio server has no Inbox to read', () => {
+    expect(TOOL_NAMES).not.toContain('get_inbox')
+    expect(PAGE_TOOL_NAMES).toContain('get_inbox')
+  })
+
   it('gives the Inbox in Risk order, untriaged only, by the same rule as the Inbox view', () => {
     const fresh = user({ seen: [], seenExploited: [] })
     const all = inboxOf(dispatch('get_inbox', { limit: 100 }, sweep(), fresh))
@@ -194,7 +200,8 @@ describe('get_inbox', () => {
   })
 
   it("needs the user's context", () => {
-    expect(dispatch('get_inbox', {}, sweep())).toMatchObject({
+    // The types refuse it; a caller that gets round them still gets an error, not a throw.
+    expect(dispatch('get_inbox' as never, {} as never, sweep())).toMatchObject({
       error: expect.stringContaining('Inbox'),
     })
   })

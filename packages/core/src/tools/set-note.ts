@@ -41,6 +41,14 @@ export function setNote(
     }
   const notes = withNote(user.notes, found, text)
   const note = notes[found] ?? null
+  // A call that changes nothing writes nothing, so a retry can't replace the Undo of the real change.
+  if (note === (user.notes[found] ?? null))
+    return {
+      structured: { id: found, note },
+      text: note
+        ? `Nothing changed: the note on ${found} already says that.`
+        : `Nothing changed: ${found} has no note.`,
+    }
   const change = note ? `wrote a note on ${found}` : `cleared the note on ${found}`
   return {
     structured: { id: found, note },

@@ -147,4 +147,19 @@ describe('set_triage_status, more', () => {
     })
     expect(TOOL_NAMES).not.toContain('set_triage_status')
   })
+
+  it('succeeds without a write when every Threat already has that status', () => {
+    for (const input of [
+      { ids: ['CVE-2024-3094'], status: 'patched' },
+      { ids: ['cve-2021-44228'], status: 'investigating' },
+      { ids: ['CVE-2023-4863'], status: 'clear' },
+    ]) {
+      const r = dispatch('set_triage_status', input as never, sweep, user())
+      if ('error' in r) throw new Error(r.error)
+      expect(r).not.toHaveProperty('next')
+      expect(r).not.toHaveProperty('change')
+      expect(r.structured).toMatchObject({ changed: 0 })
+      expect(r.text).toMatch(/^Nothing changed: /)
+    }
+  })
 })
