@@ -147,7 +147,7 @@ test("an agent's Triage status shows at once, names itself in a toast, and Undo 
     changed: 3,
   })
 
-  const toast = page.locator('#wd-toast')
+  const toast = page.locator('#wd-undo')
   await expect(toast).toContainText('Agent marked 3 Threats not affected')
   await expect(page.getByRole('button', { name: /^Inbox, 10/ })).toBeVisible()
   await page.getByRole('button', { name: /^Triage/ }).click()
@@ -170,13 +170,97 @@ test('a later write replaces the toast and its Undo', async ({ page }) => {
 
   await call(page, 'set_triage_status', { ids: ['CVE-2021-44228'], status: 'ignored' })
   await call(page, 'set_triage_status', { ids: ['CVE-2024-3094'], status: 'clear' })
-  const toast = page.locator('#wd-toast')
+  const toast = page.locator('#wd-undo')
   await expect(toast).toContainText('Agent cleared the Triage status of CVE-2024-3094')
   await expect(toast.getByRole('button', { name: 'Undo' })).toHaveCount(1)
 
   await toast.getByRole('button', { name: 'Undo' }).click()
   const triage = await page.evaluate(() => JSON.parse(localStorage.getItem('watchdog:v1')!).triage)
   expect(triage).toEqual({ 'CVE-2024-3094': 'patched', 'CVE-2021-44228': 'ignored' })
+})
+
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('watchdog:v1')!))
+
+test('a plain toast shows beside a pending Undo and leaves it working', async ({ page }) => {
+  await withWebMcp(page)
+  await page.goto('./')
+  await expect.poll(() => toolNames(page)).toContain('set_triage_status')
+
+  await call(page, 'set_triage_status', { ids: ['CVE-2021-44228'], status: 'ignored' })
+  const undo = page.locator('#wd-undo').getByRole('button', { name: 'Undo' })
+  await expect(undo).toBeVisible()
+
+  await row(page, 'CVE-2023-4863').click()
+  await page.getByRole('button', { name: 'Copy link' }).click()
+  await expect(page.locator('#wd-toast')).toContainText(/Link copied|Copy is blocked/)
+  await expect(undo).toBeVisible()
+
+  await undo.click()
+  expect((await saved(page)).triage).toEqual({ 'CVE-2024-3094': 'patched' })
+})
+
+test("the user's own change drops the Undo, so it can't roll that change back", async ({
+  page,
+}) => {
+  await withWebMcp(page)
+  await page.goto('./')
+  await expect.poll(() => toolNames(page)).toContain('set_triage_status')
+
+  await call(page, 'set_triage_status', { ids: ['CVE-2021-44228'], status: 'ignored' })
+  const undo = page.locator('#wd-undo').getByRole('button', { name: 'Undo' })
+  await expect(undo).toBeVisible()
+
+  await page.getByRole('button', { name: 'Switch to light theme' }).first().click()
+  await expect(undo).toHaveCount(0)
+  const p = await saved(page)
+  expect(p.theme).toBe('light')
+  expect(p.triage).toEqual({ 'CVE-2024-3094': 'patched', 'CVE-2021-44228': 'ignored' })
+})
+
+test("another tab's change drops the Undo", async ({ context }) => {
+  await context.addInitScript({ path: POLYFILL })
+  await context.addInitScript(user => {
+    if (!localStorage.getItem('watchdog:v1'))
+      localStorage.setItem('watchdog:v1', JSON.stringify(user))
+  }, USER)
+  const a = await context.newPage()
+  const b = await context.newPage()
+  for (const page of [a, b]) {
+    await page.goto('./')
+    await expect(page.getByRole('button', { name: /^Inbox, 12/ })).toBeVisible()
+  }
+  await expect.poll(() => toolNames(a)).toContain('set_triage_status')
+
+  await call(a, 'set_triage_status', { ids: ['CVE-2021-44228'], status: 'ignored' })
+  const undo = a.locator('#wd-undo').getByRole('button', { name: 'Undo' })
+  await expect(undo).toBeVisible()
+  await expect(b.getByRole('button', { name: /^Inbox, 11/ })).toBeVisible()
+
+  await b.locator('.trow', { hasText: 'CVE-2023-4863' }).click()
+  await b.getByRole('button', { name: 'Investigating' }).click()
+
+  await expect(a.getByRole('button', { name: /^Inbox, 10/ })).toBeVisible()
+  await expect(undo).toHaveCount(0)
+  expect((await saved(a)).triage).toEqual({
+    'CVE-2024-3094': 'patched',
+    'CVE-2021-44228': 'ignored',
+    'CVE-2023-4863': 'investigating',
+  })
+})
+
+test('an update_stack call that changes nothing saves nothing and shows no toast', async ({
+  page,
+}) => {
+  await withWebMcp(page)
+  await page.goto('./')
+  await expect.poll(() => toolNames(page)).toContain('update_stack')
+  const before = await page.evaluate(() => localStorage.getItem('watchdog:v1'))
+
+  const r = await call(page, 'update_stack', { add: ['XZ'], remove: ['redis'] })
+  expect(r).toEqual({ stack: ['xz'], added: [], removed: [] })
+  await expect(page.locator('#wd-undo')).toBeEmpty()
+  await expect(page.locator('#wd-toast')).toBeEmpty()
+  expect(await page.evaluate(() => localStorage.getItem('watchdog:v1'))).toBe(before)
 })
 
 test('an unknown id rejects the call and changes nothing', async ({ page }) => {
@@ -190,7 +274,7 @@ test('an unknown id rejects the call and changes nothing', async ({ page }) => {
   })
   expect(r.error).toContain('CVE-1999-0001')
   await expect(page.getByRole('button', { name: /^Inbox, 12/ })).toBeVisible()
-  await expect(page.locator('#wd-toast')).not.toContainText('Agent')
+  await expect(page.locator('#wd-undo')).not.toContainText('Agent')
 })
 
 test("a second tab shows the agent's change", async ({ context }) => {
@@ -225,7 +309,7 @@ test("an agent's Stack change makes a Threat Mine at once, and Undo restores the
   const r = await call(page, 'update_stack', { add: ['  RunC '] })
   expect(r).toEqual({ stack: ['xz', 'runc'], added: ['runc'], removed: [] })
 
-  const toast = page.locator('#wd-toast')
+  const toast = page.locator('#wd-undo')
   await expect(toast).toContainText('Agent updated your Stack: added runc')
   await page.getByRole('button', { name: /^My stack, 2/ }).click()
   await expect(row(page, 'CVE-2024-21626')).toBeVisible()
@@ -245,7 +329,7 @@ test("an agent's note shows on the Threat, and Undo puts the old one back", asyn
 
   const r = await call(page, 'set_note', { id: 'cve-2024-3094', text: 'Rebuilt from 5.6.2' })
   expect(r).toEqual({ id: 'CVE-2024-3094', note: 'Rebuilt from 5.6.2' })
-  const toast = page.locator('#wd-toast')
+  const toast = page.locator('#wd-undo')
   await expect(toast).toContainText('Agent wrote a note on CVE-2024-3094')
   await page.getByRole('button', { name: /^Triage/ }).click()
   await row(page, 'CVE-2024-3094').click()
@@ -254,7 +338,8 @@ test("an agent's note shows on the Threat, and Undo puts the old one back", asyn
   expect(await notes()).toEqual({ 'CVE-2024-3094': 'Rebuilt from 5.6.2' })
 
   await toast.getByRole('button', { name: 'Undo' }).click()
-  await expect(toast).toContainText('Undone')
+  await expect(page.locator('#wd-toast')).toContainText('Undone')
+  await expect(toast.getByRole('button', { name: 'Undo' })).toHaveCount(0)
   await expect(page.locator('#wd-note')).toHaveValue('rolled back to 5.4.6')
   expect(await notes()).toEqual({ 'CVE-2024-3094': 'rolled back to 5.4.6' })
 
