@@ -134,7 +134,10 @@ export type PageToolOutput<N extends PageToolName> = z.infer<
   (typeof TOOLS)[N]['page']['outputSchema']
 >
 
-/** A Page tool as WebMCP's `registerTool` takes it, less `execute`: schemas are JSON Schema. */
+/**
+ * A Page tool as WebMCP's `registerTool` takes it, less `execute`: schemas are JSON Schema. The
+ * output schema is the answer's or `{ error }`'s.
+ */
 export interface PageToolDefinition {
   name: PageToolName
   title: string
@@ -144,6 +147,17 @@ export interface PageToolDefinition {
   annotations: Record<string, boolean>
 }
 
+/**
+ * How a Page tool fails: an answer, not a throw. A callback's throw reaches the agent as a bare
+ * OperationError, its message lost, so `execute` returns this instead.
+ */
+export const pageToolError = z.object({
+  error: z.string().describe('What was wrong with the call and how to fix it. Nothing changed.'),
+})
+
+const FAILS =
+  ' A call that fails returns { error } with a message saying how to fix it, and changes nothing.'
+
 export function pageToolDefinitions(): PageToolDefinition[] {
   return PAGE_TOOL_NAMES.map(name => {
     const tool: (typeof TOOLS)[PageToolName] = TOOLS[name]
@@ -151,9 +165,12 @@ export function pageToolDefinitions(): PageToolDefinition[] {
     return {
       name,
       title: 'def' in tool ? tool.def.title : tool.page.title,
-      description: page.description,
+      description: page.description + FAILS,
       inputSchema: z.toJSONSchema(page.inputSchema, { io: 'input' }) as Record<string, unknown>,
-      outputSchema: z.toJSONSchema(page.outputSchema) as Record<string, unknown>,
+      outputSchema: z.toJSONSchema(z.union([page.outputSchema, pageToolError])) as Record<
+        string,
+        unknown
+      >,
       annotations: { ...page.annotations },
     }
   })

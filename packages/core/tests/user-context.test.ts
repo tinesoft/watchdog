@@ -297,4 +297,16 @@ describe('the Page tool definitions', () => {
     })
     expect(JSON.stringify(search.outputSchema)).toContain('inInbox')
   })
+
+  it('says, in each description and output schema, that a failure comes back as { error }', () => {
+    for (const d of pageToolDefinitions()) {
+      expect(d.description).toContain('{ error }')
+      expect(d.outputSchema).toMatchObject({
+        anyOf: [
+          { type: 'object' },
+          { type: 'object', properties: { error: { type: 'string' } }, required: ['error'] },
+        ],
+      })
+    }
+  })
 })
