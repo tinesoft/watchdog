@@ -236,6 +236,11 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,90,78,.7)}70%{box-shadow:0 0 0 8px rgba(255,90,78,0)}100%{box-shadow:0 0 0 0 rgba(255,90,78,0)}}
 @keyframes blink{50%{opacity:0}}
 @keyframes shake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+/* Toasts stack at the bottom: a plain message above an agent's Undo toast, so a plain one never hides a pending Undo. */
+.toasts{position:fixed;left:16px;right:16px;bottom:24px;z-index:80;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.toast{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:10px;background:var(--text);color:var(--bg);font:600 13px 'Space Grotesk',sans-serif;box-shadow:0 12px 30px -12px rgba(0,0,0,.5);animation:rise .2s both;pointer-events:auto}
+.toast button{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.toast button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
 </style>
 </helmet>
@@ -583,8 +588,8 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 </div>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
 <button type="button" class="btn btn-p" onClick="{{openIssue}}">Open GitHub issue</button>
-<button type="button" class="btn btn-g">Copy as Markdown</button>
-<button type="button" class="btn btn-g">Copy link</button>
+<button type="button" class="btn btn-g" onClick="{{copyMd}}">Copy as Markdown</button>
+<button type="button" class="btn btn-g" onClick="{{copyLink}}">Copy link</button>
 <button type="button" class="btn btn-g">Add to my stack</button>
 </div>
 </aside>
@@ -663,9 +668,13 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 </div>
 </div>
 </sc-if>
+<div class="toasts">
+<div role="status" aria-live="polite"><sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}"><div class="toast">{{toastMsg}}</div></sc-if></div>
+<div role="status" aria-live="polite"><sc-if value="{{agentToastOn}}" hint-placeholder-val="{{ false }}"><div class="toast">{{agentToastMsg}}<button type="button" onClick="{{undoAgent}}">Undo</button></div></sc-if></div>
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;},&quot;toasts&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;plain&quot;,&quot;undo&quot;,&quot;both&quot;],&quot;default&quot;:&quot;none&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960}}">
 var WD_SOURCES = [{"name": "Governments / CERTs", "desc": "Official agencies and national CERTs. Exploitation status, national advisories and regulatory notices.", "count": 6, "items": [{"name": "CISA Known Exploited Vulnerabilities", "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", "host": "cisa.gov"}, {"name": "CERT-EU security advisories", "url": "https://cert.europa.eu/publications/security-advisories/", "host": "cert.europa.eu"}, {"name": "CSSF ICT communiqués (Luxembourg)", "url": "https://www.cssf.lu/en/", "host": "cssf.lu"}, {"name": "CIRCL vulnerability lookup (Luxembourg)", "url": "https://vulnerability.circl.lu/", "host": "vulnerability.circl.lu"}, {"name": "NIST National Vulnerability Database", "url": "https://nvd.nist.gov/", "host": "nvd.nist.gov"}, {"name": "CERT-FR (ANSSI) avis", "url": "https://www.cert.ssi.gouv.fr/", "host": "cert.ssi.gouv.fr"}], "is_gov": true, "is_vendor": false, "is_db": false, "is_secvendor": false, "is_news": false, "color": "var(--blue)"}, {"name": "Vendors", "desc": "Security bulletins published by the makers of the software.", "count": 9, "items": [{"name": "Oracle Critical Patch Updates", "url": "https://www.oracle.com/security-alerts/", "host": "oracle.com"}, {"name": "OpenJDK vulnerability advisories", "url": "https://openjdk.org/groups/vulnerability/advisories/", "host": "openjdk.org"}, {"name": "Jenkins security advisories", "url": "https://www.jenkins.io/security/advisories/", "host": "jenkins.io"}, {"name": "Node.js security releases", "url": "https://nodejs.org/en/blog/vulnerability", "host": "nodejs.org"}, {"name": "Sonar community security advisories", "url": "https://community.sonarsource.com/", "host": "community.sonarsource.com"}, {"name": "Microsoft Security Response Center", "url": "https://msrc.microsoft.com/update-guide", "host": "msrc.microsoft.com"}, {"name": "Spring security advisories", "url": "https://spring.io/security", "host": "spring.io"}, {"name": "NGINX security advisories", "url": "https://nginx.org/en/security_advisories.html", "host": "nginx.org"}, {"name": "Palo Alto Networks advisories", "url": "https://security.paloaltonetworks.com/", "host": "security.paloaltonetworks.com"}], "is_gov": false, "is_vendor": true, "is_db": false, "is_secvendor": false, "is_news": false, "color": "var(--high)"}, {"name": "Advisory databases", "desc": "Package-level databases with affected and fixed versions.", "count": 5, "items": [{"name": "GitHub Advisory Database", "url": "https://github.com/advisories", "host": "github.com"}, {"name": "OSV.dev", "url": "https://osv.dev/", "host": "osv.dev"}, {"name": "Snyk Vulnerability DB", "url": "https://security.snyk.io/", "host": "security.snyk.io"}, {"name": "Docker Scout", "url": "https://scout.docker.com/", "host": "scout.docker.com"}, {"name": "GitLab Advisory Database", "url": "https://advisories.gitlab.com/", "host": "advisories.gitlab.com"}], "is_gov": false, "is_vendor": false, "is_db": true, "is_secvendor": false, "is_news": false, "color": "var(--lime)"}, {"name": "Security vendors", "desc": "Threat research from antivirus and security labs, shown as field reports.", "count": 4, "items": [{"name": "Sophos threat research", "url": "https://www.sophos.com/en-us/news/category/threat-research", "host": "sophos.com"}, {"name": "Kaspersky Securelist", "url": "https://securelist.com/", "host": "securelist.com"}, {"name": "ESET WeLiveSecurity", "url": "https://www.welivesecurity.com/", "host": "welivesecurity.com"}, {"name": "Sonatype research", "url": "https://www.sonatype.com/blog", "host": "sonatype.com"}], "is_gov": false, "is_vendor": false, "is_db": false, "is_secvendor": true, "is_news": false, "color": "var(--crit)"}, {"name": "Security news", "desc": "News coverage of new campaigns and disclosures.", "count": 3, "items": [{"name": "BleepingComputer", "url": "https://www.bleepingcomputer.com/", "host": "bleepingcomputer.com"}, {"name": "The Hacker News", "url": "https://thehackernews.com/", "host": "thehackernews.com"}, {"name": "SecurityWeek", "url": "https://www.securityweek.com/", "host": "securityweek.com"}], "is_gov": false, "is_vendor": false, "is_db": false, "is_secvendor": false, "is_news": true, "color": "var(--med)"}];
 var WD_REPORTS = [{"lab": "Kaspersky Securelist", "key": "kaspersky", "date": "2024-04", "title": "The xz backdoor story", "summary": "Analysis of the liblzma backdoor: how the malicious build step was hidden and how it hooked into sshd.", "cves": ["CVE-2024-3094"], "url": "https://securelist.com/"}, {"lab": "Google Project Zero", "key": "pz", "date": "2024-11", "title": "From Naptime to Big Sleep", "summary": "An AI agent found a previously unknown memory-safety bug in SQLite before it reached a release.", "cves": [], "url": "https://googleprojectzero.blogspot.com/"}, {"lab": "Sophos", "key": "sophos", "date": "2024-10", "title": "Pacific Rim", "summary": "A years-long investigation into state-backed groups targeting perimeter firewalls, Sophos devices included.", "cves": ["CVE-2020-12271", "CVE-2022-1040"], "url": "https://www.sophos.com/en-us/news/category/threat-research"}, {"lab": "ESET WeLiveSecurity", "key": "eset", "date": "2024-05", "title": "Ebury is alive but unseen", "summary": "The Linux SSH botnet has compromised hundreds of thousands of servers and moved into financial theft.", "cves": [], "url": "https://www.welivesecurity.com/"}, {"lab": "Microsoft Security Blog", "key": "microsoft", "date": "2024-01", "title": "Midnight Blizzard: guidance for responders", "summary": "How a nation-state actor used password spraying and OAuth apps against Microsoft, with detection advice.", "cves": [], "url": "https://www.microsoft.com/en-us/security/blog/"}, {"lab": "Kaspersky Securelist", "key": "kaspersky", "date": "2023-12", "title": "Operation Triangulation: the last (hardware) mystery", "summary": "The iOS zero-click chain behind Triangulation, including an undocumented hardware feature used to bypass memory protection.", "cves": ["CVE-2023-32434", "CVE-2023-38606", "CVE-2023-41990"], "url": "https://securelist.com/"}];
 var WD_LABS = [["all", "All labs"], ["kaspersky", "Kaspersky"], ["eset", "ESET"], ["sophos", "Sophos"], ["microsoft", "Microsoft"], ["pz", "Project Zero"]];
@@ -677,13 +686,20 @@ class Component extends DCLogic {
     var self = this;
     this.wdTimer = setInterval(function () { self.setState({ now: Date.now() }); }, 30000);
   }
-  componentWillUnmount() { clearInterval(this.wdTimer); clearTimeout(this.wdCopyTimer); }
+  componentWillUnmount() { clearInterval(this.wdTimer); clearTimeout(this.wdCopyTimer); clearTimeout(this.wdToastTimer); }
   constructor(props) {
     super(props);
     this.state = { setTab: 'appearance', copiedId: null, mobileNav: false, now: Date.now(), lab: 'all', sideCollapsed: false, acQuery: '', acIndex: 0, settingsOpen: false, showDiscussions: true, repo: 'acme/api', labelChips: ['security'], labelDraft: '', theme: null, alertsOpen: false, alertsOn: true, alertLevel: 'stack', view: 'inbox', sel: 'CVE-2025-29927', cat: 'all', exp: false, q: '', triage: { 'CVE-2024-6387': 'patched' }, stack: ['next', 'windows', 'openssh'], cleared: false, limit: WD_PAGE };
   }
   renderVals() {
     var self = this, st = this.state;
+    var toasts = this.props.toasts || 'none';
+    var toastMsg = st.toastMsg || (toasts === 'plain' || toasts === 'both' ? 'Link copied' : null);
+    var flash = function (msg) {
+      self.setState({ toastMsg: msg });
+      clearTimeout(self.wdToastTimer);
+      self.wdToastTimer = setTimeout(function () { self.setState({ toastMsg: null }); }, 2200);
+    };
     var sevShort = { critical: 'CRIT', high: 'HIGH', medium: 'MED' };
     var statusLabel = { investigating: 'Investigating', patched: 'Patched', not_affected: 'Not affected', ignored: 'Ignored' };
     var catLabel = { all: 'All', packages: 'Packages', languages: 'Languages', os: 'OS', ai: 'AI', tools: 'Tools', supply: 'Supply chain attack' };
@@ -938,6 +954,16 @@ class Component extends DCLogic {
       setTab_github: st.setTab === 'github',
       setTab_data: st.setTab === 'data',
       hasModelContext: 'modelContext' in document,
+      // A plain toast shows for 2.2 s and replaces the plain one before it. An agent's write shows its
+      // own toast with Undo for 8 s, below any plain one: only a later write replaces it, and it goes
+      // as soon as anything else changes the user's state, so Undo never rolls back other changes.
+      toastOn: !!toastMsg,
+      toastMsg: toastMsg,
+      agentToastOn: !st.undone && (toasts === 'undo' || toasts === 'both'),
+      agentToastMsg: 'Agent marked CVE-2025-29927 patched',
+      undoAgent: function () { self.setState({ undone: true }); flash('Undone'); },
+      copyMd: function () { flash('Markdown copied'); },
+      copyLink: function () { flash('Link copied'); },
       setTabs: [['appearance', 'Appearance'], ['github', 'GitHub issues'], ['data', 'Your data']].map(function (t, i, arr) {
         var cur = st.setTab || 'appearance';
         return { key: t[0], label: t[1], on: cur === t[0], cls: cur === t[0] ? 'tab-on' : '',
