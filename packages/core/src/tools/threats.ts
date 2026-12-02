@@ -9,6 +9,15 @@ import { TRIAGE_LABEL, type UserFields, userFieldsShape } from './user.ts'
 const SEVERITIES = ['medium', 'high', 'critical'] as const
 const CATEGORIES = ['packages', 'languages', 'os', 'ai', 'tools', 'supply'] as const
 export const severitySchema = z.enum(SEVERITIES)
+
+/**
+ * Finds Threats by id as an agent types it: trimmed, any case. One lookup for every tool that takes
+ * an id, so they agree on what matches.
+ */
+export function threatFinder(threats: readonly Threat[]): (id: string) => Threat | undefined {
+  const byId = new Map(threats.map(t => [t.id.toUpperCase(), t]))
+  return id => byId.get(id.trim().toUpperCase())
+}
 export const categorySchema = z.enum(CATEGORIES)
 export const severityRank = (s: string) => SEVERITIES.indexOf(s as (typeof SEVERITIES)[number])
 

@@ -90,16 +90,21 @@ const TOOLS = {
       annotations: PAGE_READ,
     },
   },
-  set_triage_status: { run: setTriageStatus, page: setTriageStatusTool },
-  update_stack: { run: updateStack, page: updateStackTool },
-  set_note: { run: setNote, page: setNoteTool },
+  set_triage_status: { write: setTriageStatus, page: setTriageStatusTool },
+  update_stack: { write: updateStack, page: updateStackTool },
+  set_note: { write: setNote, page: setNoteTool },
 } satisfies Record<
   string,
-  {
-    def?: { inputSchema: z.ZodType }
-    run: (input: any, data: SweepData, user?: UserContext) => ToolResult<any>
-    page?: PageVariant
-  }
+  | {
+      def?: { inputSchema: z.ZodType }
+      run: (input: any, data: SweepData, user?: UserContext) => ToolResult<any>
+      page?: PageVariant
+    }
+  /** A write: Page-only, so it always has the user context it changes. */
+  | {
+      write: (input: any, data: SweepData, user: UserContext) => WriteResult<any>
+      page: PageVariant
+    }
 >
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -164,7 +169,7 @@ export function pageToolDefinitions(): PageToolDefinition[] {
     const { page } = tool
     return {
       name,
-      title: 'def' in tool ? tool.def.title : tool.page.title,
+      title: 'def' in tool ? tool.def.title : tool.page.title!,
       description: page.description + FAILS,
       inputSchema: z.toJSONSchema(page.inputSchema, { io: 'input' }) as Record<string, unknown>,
       outputSchema: z.toJSONSchema(z.union([page.outputSchema, pageToolError])) as Record<
@@ -201,10 +206,17 @@ export function dispatch(
   user?: UserContext,
 ): ToolResult<unknown> {
   const tool: (typeof TOOLS)[keyof typeof TOOLS] = TOOLS[name]
-  const schema =
-    user && 'page' in tool ? tool.page.inputSchema : 'def' in tool ? tool.def.inputSchema : null
-  if (!schema) return { error: `${name} needs the user context of a watchdog tab.` }
-  const parsed = schema.safeParse(input)
-  if (!parsed.success) return { error: `Invalid input for ${name}: ${parsed.error.message}` }
-  return tool.run(parsed.data as never, data, user)
+  const parse = (schema: z.ZodType): { input: never } | { error: string } => {
+    const parsed = schema.safeParse(input)
+    return parsed.success
+      ? { input: parsed.data as never }
+      : { error: `Invalid input for ${name}: ${parsed.error.message}` }
+  }
+  if ('write' in tool) {
+    if (!user) return { error: `${name} needs the user context of a watchdog tab.` }
+    const p = parse(tool.page.inputSchema)
+    return 'error' in p ? p : tool.write(p.input, data, user)
+  }
+  const p = parse(user && 'page' in tool ? tool.page.inputSchema : tool.def.inputSchema)
+  return 'error' in p ? p : tool.run(p.input, data, user)
 }

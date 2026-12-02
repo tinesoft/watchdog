@@ -7,6 +7,7 @@ import {
   fullThreatSchema,
   pageFullThreatSchema,
   stackInput,
+  threatFinder,
   threatLine,
   toFull,
 } from './threats.ts'
@@ -54,14 +55,13 @@ export function getThreat(
 ): ToolResult<z.infer<typeof getThreatOutput>> {
   const env = envelope(data)
   const lens = lensOf(stack, user)
-  const wanted = id.trim().toUpperCase()
-  const hit = data.threats.find(t => t.id.toUpperCase() === wanted)
+  const hit = threatFinder(data.threats)(id)
   const threat = hit ? toFull(hit, data.reports, data.feedUrl, lens.stack, lens.fields) : null
   const body = threat
     ? threatText(threat)
     : [
         `watchdog's feed doesn't list ${id.trim()}.`,
-        ...(CVE.test(wanted)
+        ...(CVE.test(id.trim())
           ? []
           : ['watchdog keys Threats by CVE where one exists; try the CVE.']),
       ]
