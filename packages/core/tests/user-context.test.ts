@@ -282,14 +282,9 @@ describe('the Page tool definitions', () => {
   it('offers the read tools, as JSON Schema, marked read-only and untrusted', () => {
     const defs = pageToolDefinitions()
     expect(defs.map(d => d.name)).toEqual(PAGE_TOOL_NAMES)
-    expect(PAGE_TOOL_NAMES).toEqual([
-      'search_threats',
-      'get_threat',
-      'sweep_status',
-      'get_inbox',
-      'scan_dependencies',
-    ])
-    for (const d of defs) {
+    const reads = ['search_threats', 'get_threat', 'sweep_status', 'get_inbox', 'scan_dependencies']
+    expect(PAGE_TOOL_NAMES).toEqual([...reads, 'set_triage_status'])
+    for (const d of defs.filter(d => reads.includes(d.name))) {
       expect(d.annotations).toEqual({ readOnlyHint: true, untrustedContentHint: true })
       expect(d.inputSchema).toMatchObject({ type: 'object' })
       expect(d.description).not.toBe('')

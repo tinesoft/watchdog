@@ -1,5 +1,5 @@
 import * as z from 'zod/v4'
-import type { SweepData, ToolResult } from './data.ts'
+import type { SweepData, ToolResult, WriteResult } from './data.ts'
 import { getThreat, getThreatTool, pageGetThreatInput, pageGetThreatOutput } from './get-threat.ts'
 import { getInbox, getInboxTool } from './get-inbox.ts'
 import { pageScanInput, pageScanOutput, scanDependencies, scanTool } from './scan-dependencies.ts'
@@ -9,6 +9,7 @@ import {
   searchThreats,
   searchThreatsTool,
 } from './search-threats.ts'
+import { setTriageStatus, setTriageStatusTool } from './set-triage-status.ts'
 import { sweepStatus, sweepStatusTool } from './sweep-status.ts'
 import type { UserContext } from './user.ts'
 
@@ -18,6 +19,8 @@ export type { UserContext } from './user.ts'
 export const PAGE_READ = { readOnlyHint: true, untrustedContentHint: true } as const
 
 interface PageVariant {
+  /** A Page-only tool has no stdio definition to take its title from. */
+  title?: string
   inputSchema: z.ZodType
   outputSchema: z.ZodType
   description: string
@@ -85,18 +88,24 @@ const TOOLS = {
       annotations: PAGE_READ,
     },
   },
+  set_triage_status: { run: setTriageStatus, page: setTriageStatusTool },
 } satisfies Record<
   string,
   {
-    def: { inputSchema: z.ZodType }
+    def?: { inputSchema: z.ZodType }
     run: (input: any, data: SweepData, user?: UserContext) => ToolResult<any>
     page?: PageVariant
   }
 >
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-export type ToolName = keyof typeof TOOLS
-export const TOOL_NAMES = Object.keys(TOOLS) as ToolName[]
+/** The tools the stdio MCP server offers: those with a definition outside the page. */
+export type ToolName = {
+  [K in keyof typeof TOOLS]: (typeof TOOLS)[K] extends { def: unknown } ? K : never
+}[keyof typeof TOOLS]
+export const TOOL_NAMES = (Object.keys(TOOLS) as (keyof typeof TOOLS)[]).filter(
+  (n): n is ToolName => 'def' in TOOLS[n],
+)
 export type ToolInput<N extends ToolName> = z.input<(typeof TOOLS)[N]['def']['inputSchema']>
 export type ToolOutput<N extends ToolName> = z.infer<(typeof TOOLS)[N]['def']['outputSchema']>
 
@@ -107,8 +116,11 @@ export const PAGE_TOOL_NAMES = [
   'sweep_status',
   'get_inbox',
   'scan_dependencies',
+  'set_triage_status',
 ] as const
 export type PageToolName = (typeof PAGE_TOOL_NAMES)[number]
+/** The Page tools that change the user's state: each answers with the next user context. */
+export type PageWriteName = Extract<PageToolName, 'set_triage_status'>
 export type PageToolInput<N extends PageToolName> = z.input<
   (typeof TOOLS)[N]['page']['inputSchema']
 >
@@ -128,10 +140,11 @@ export interface PageToolDefinition {
 
 export function pageToolDefinitions(): PageToolDefinition[] {
   return PAGE_TOOL_NAMES.map(name => {
-    const { def, page } = TOOLS[name]
+    const tool: (typeof TOOLS)[PageToolName] = TOOLS[name]
+    const { page } = tool
     return {
       name,
-      title: def.title,
+      title: 'def' in tool ? tool.def.title : tool.page.title,
       description: page.description,
       inputSchema: z.toJSONSchema(page.inputSchema, { io: 'input' }) as Record<string, unknown>,
       outputSchema: z.toJSONSchema(page.outputSchema) as Record<string, unknown>,
@@ -152,20 +165,22 @@ export function dispatch<N extends PageToolName>(
   input: PageToolInput<N>,
   data: SweepData,
   user: UserContext,
-): ToolResult<PageToolOutput<N>>
+): N extends PageWriteName ? WriteResult<PageToolOutput<N>> : ToolResult<PageToolOutput<N>>
 export function dispatch<N extends ToolName>(
   name: N,
   input: ToolInput<N>,
   data: SweepData,
 ): ToolResult<ToolOutput<N>>
 export function dispatch(
-  name: ToolName,
+  name: keyof typeof TOOLS,
   input: unknown,
   data: SweepData,
   user?: UserContext,
 ): ToolResult<unknown> {
-  const tool: (typeof TOOLS)[ToolName] = TOOLS[name]
-  const schema = user && 'page' in tool ? tool.page.inputSchema : tool.def.inputSchema
+  const tool: (typeof TOOLS)[keyof typeof TOOLS] = TOOLS[name]
+  const schema =
+    user && 'page' in tool ? tool.page.inputSchema : 'def' in tool ? tool.def.inputSchema : null
+  if (!schema) return { error: `${name} needs the user context of a watchdog tab.` }
   const parsed = schema.safeParse(input)
   if (!parsed.success) return { error: `Invalid input for ${name}: ${parsed.error.message}` }
   return tool.run(parsed.data as never, data, user)
