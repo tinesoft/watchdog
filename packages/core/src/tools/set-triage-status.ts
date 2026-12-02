@@ -1,7 +1,8 @@
 import * as z from 'zod/v4'
-import { withTriage } from '../triage.ts'
+import { TRIAGE_STATUSES, withTriage } from '../triage.ts'
 import type { SweepData, WriteResult } from './data.ts'
-import { TRIAGE_LABEL, TRIAGE_STATUSES, type UserContext } from './user.ts'
+import { threatFinder } from './threats.ts'
+import { TRIAGE_LABEL, type UserContext } from './user.ts'
 
 const statusInput = z.enum([...TRIAGE_STATUSES, 'clear'])
 
@@ -34,16 +35,15 @@ export const setTriageStatusTool = {
 export function setTriageStatus(
   { ids, status }: z.infer<typeof setTriageStatusInput>,
   data: SweepData,
-  user?: UserContext,
+  user: UserContext,
 ): WriteResult<z.infer<typeof setTriageStatusOutput>> {
-  if (!user) return { error: 'set_triage_status needs the user context of a watchdog tab.' }
-  const byId = new Map(data.threats.map(t => [t.id.toUpperCase(), t.id]))
-  const unknown = ids.filter(id => !byId.has(id.trim().toUpperCase()))
+  const find = threatFinder(data.threats)
+  const unknown = ids.filter(id => !find(id))
   if (unknown.length)
     return {
       error: `watchdog's feed doesn't list ${unknown.map(id => id.trim()).join(', ')}. Nothing was changed; use search_threats to find the ids.`,
     }
-  const found = [...new Set(ids.map(id => byId.get(id.trim().toUpperCase())!))]
+  const found = [...new Set(ids.map(id => find(id)!.id))]
   const to = status === 'clear' ? null : status
   const changed = found.filter(id => (user.triage[id] ?? null) !== to).length
   const what = found.length === 1 ? found[0]! : `${found.length} Threats`

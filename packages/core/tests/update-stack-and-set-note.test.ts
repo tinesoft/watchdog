@@ -56,7 +56,7 @@ describe('update_stack', () => {
     expect(r.structured).toEqual({ stack: ['xz', 'next', 'runc'], added: ['runc'], removed: [] })
     expect(r.next.stack).toEqual(['xz', 'next', 'runc'])
     expect(r.next.triage).toEqual(before.triage)
-    expect(r.change).toBe('added runc to your Stack')
+    expect(r.change).toBe('updated your Stack: added runc')
     expect(r.text).toBe('Added runc. Your Stack: xz, next, runc.')
     expect(mine(r.next, 'CVE-2024-21626')).toBe(true)
     expect(before.stack).toEqual(['xz', 'next'])
@@ -67,7 +67,7 @@ describe('update_stack, more', () => {
   it('removes a term, so its Threats are no longer Mine', () => {
     const r = written(dispatch('update_stack', { remove: ['next'] }, sweep, user()))
     expect(r.structured).toEqual({ stack: ['xz'], added: [], removed: ['next'] })
-    expect(r.change).toBe('removed next from your Stack')
+    expect(r.change).toBe('updated your Stack: removed next')
     expect(mine(r.next, 'CVE-2025-29927')).toBe(false)
   })
 
@@ -80,7 +80,7 @@ describe('update_stack, more', () => {
       added: ['runc', 'openssh'],
       removed: ['xz'],
     })
-    expect(r.change).toBe('added runc, openssh to your Stack and removed xz')
+    expect(r.change).toBe('updated your Stack: added runc, openssh; removed xz')
     expect(r.text).toBe('Added runc, openssh. Removed xz. Your Stack: next, runc, openssh.')
   })
 

@@ -34,9 +34,8 @@ const list = (ts: readonly string[]) => ts.join(', ')
 export function updateStack(
   { add, remove }: z.infer<typeof updateStackInput>,
   _data: SweepData,
-  user?: UserContext,
+  user: UserContext,
 ): WriteResult<z.infer<typeof updateStackOutput>> {
-  if (!user) return { error: 'update_stack needs the user context of a watchdog tab.' }
   const adds = normalizeStack(add)
   const removes = normalizeStack(remove)
   if (!adds.length && !removes.length) return { error: 'Give at least one term to add or remove.' }
@@ -46,22 +45,15 @@ export function updateStack(
   const added = adds.filter(t => !user.stack.includes(t))
   const removed = removes.filter(t => user.stack.includes(t))
   const now = `Your Stack: ${stack.length ? list(stack) : '(empty)'}.`
-  if (!added.length && !removed.length)
-    return { structured: { stack, added, removed }, text: `Nothing changed. ${now}` }
-  const change =
-    added.length && removed.length
-      ? `added ${list(added)} to your Stack and removed ${list(removed)}`
-      : added.length
-        ? `added ${list(added)} to your Stack`
-        : `removed ${list(removed)} from your Stack`
-  const done = [
-    added.length ? `Added ${list(added)}.` : '',
-    removed.length ? `Removed ${list(removed)}.` : '',
+  const did = [
+    added.length ? `added ${list(added)}` : '',
+    removed.length ? `removed ${list(removed)}` : '',
   ].filter(Boolean)
+  if (!did.length) return { structured: { stack, added, removed }, text: `Nothing changed. ${now}` }
   return {
     structured: { stack, added, removed },
-    text: `${done.join(' ')} ${now}`,
-    change,
+    text: `${did.map(d => `${d[0]!.toUpperCase()}${d.slice(1)}.`).join(' ')} ${now}`,
+    change: `updated your Stack: ${did.join('; ')}`,
     next: { ...user, stack },
   }
 }

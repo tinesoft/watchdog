@@ -226,7 +226,7 @@ test("an agent's Stack change makes a Threat Mine at once, and Undo restores the
   expect(r).toEqual({ stack: ['xz', 'runc'], added: ['runc'], removed: [] })
 
   const toast = page.locator('#wd-toast')
-  await expect(toast).toContainText('Agent added runc to your Stack')
+  await expect(toast).toContainText('Agent updated your Stack: added runc')
   await page.getByRole('button', { name: /^My stack, 2/ }).click()
   await expect(row(page, 'CVE-2024-21626')).toBeVisible()
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('watchdog:v1')!).stack)

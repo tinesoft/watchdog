@@ -15,7 +15,8 @@ import {
   toCompact,
   pageCompactThreatSchema,
 } from './threats.ts'
-import { lensOf, stackOverride, TRIAGE_STATUSES, type UserContext } from './user.ts'
+import { TRIAGE_STATUSES } from '../triage.ts'
+import { lensOf, stackOverride, type UserContext } from './user.ts'
 
 export const searchThreatsInput = z.object({
   query: z

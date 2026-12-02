@@ -1,6 +1,7 @@
 import * as z from 'zod/v4'
 import { withNote } from '../note.ts'
 import type { SweepData, WriteResult } from './data.ts'
+import { threatFinder } from './threats.ts'
 import type { UserContext } from './user.ts'
 
 export const setNoteInput = z.object({
@@ -31,11 +32,9 @@ export const setNoteTool = {
 export function setNote(
   { id, text }: z.infer<typeof setNoteInput>,
   data: SweepData,
-  user?: UserContext,
+  user: UserContext,
 ): WriteResult<z.infer<typeof setNoteOutput>> {
-  if (!user) return { error: 'set_note needs the user context of a watchdog tab.' }
-  const key = id.trim().toUpperCase()
-  const found = data.threats.find(t => t.id.toUpperCase() === key)?.id
+  const found = threatFinder(data.threats)(id)?.id
   if (!found)
     return {
       error: `watchdog's feed doesn't list ${id.trim()}. Nothing was changed; use search_threats to find the id.`,

@@ -1,6 +1,7 @@
 import * as z from 'zod/v4'
 import { inboxRule, type SeenState } from '../inbox.ts'
 import { isMine } from '../match.ts'
+import { TRIAGE_STATUSES } from '../triage.ts'
 import type { Threat, TriageStatus } from '../types.ts'
 
 /**
@@ -13,7 +14,6 @@ export interface UserContext extends SeenState {
   notes: Readonly<Record<string, string>>
 }
 
-export const TRIAGE_STATUSES = ['investigating', 'patched', 'not_affected', 'ignored'] as const
 export const triageStatusSchema = z.enum(TRIAGE_STATUSES)
 export const TRIAGE_LABEL: Record<TriageStatus, string> = {
   investigating: 'Investigating',
