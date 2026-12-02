@@ -1,6 +1,6 @@
 import {
+  inboxRule,
   isMine,
-  NO_PRODUCT,
   risk,
   type Category,
   type Dataset,
@@ -178,16 +178,12 @@ export interface Data {
 }
 
 export function rowsOf(threats: Threat[], p: Persisted): Row[] {
-  const seen = new Set(p.seen)
-  // Not migrated yet: count every seen Threat as seen Exploited, so none comes back by mistake.
-  const seenExploited = p.seenExploited ? new Set(p.seenExploited) : seen
+  const inInbox = inboxRule(p)
   return threats.map(t => {
     const status = p.triage[t.id] ?? ''
     const mine = isMine(t, p.stack)
-    const worthIt = t.exploited || mine || t.product !== NO_PRODUCT
     const hay = `${t.id} ${t.title} ${t.product}`.toLowerCase()
-    const unseen = !seen.has(t.id) || (t.exploited && !seenExploited.has(t.id))
-    return { ...t, mine, status, isNew: !status && unseen && worthIt, hay }
+    return { ...t, mine, status, isNew: inInbox(t, mine, !!status), hay }
   })
 }
 
