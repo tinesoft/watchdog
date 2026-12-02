@@ -56,6 +56,7 @@ import {
 
 const root = document.getElementById('app')!
 const toastEl = document.getElementById('wd-toast')!
+const undoEl = document.getElementById('wd-undo')!
 const base = import.meta.env.BASE_URL
 
 /** No saved state: the first Threats to arrive start the Inbox (see `firstSeen`). */
@@ -133,6 +134,7 @@ let listKey = ''
 /** Rebuilds the whole shell with innerHTML: hold no element reference across a render. */
 function render(): void {
   searchRender.cancel()
+  settleUndo()
   const key = [e.view, e.cat, e.exp, e.q].join('\0')
   const listChanged = key !== listKey
   if (listChanged) {
@@ -178,7 +180,10 @@ function render(): void {
   }
 }
 
-const persist = () => save(localStorage, p)
+const persist = () => {
+  settleUndo()
+  save(localStorage, p)
+}
 const commit = () => {
   persist()
   render()
@@ -191,24 +196,32 @@ function setLabels(labels: string[]): void {
 
 let toastTimer = 0
 let copiedTimer = 0
-/** Shows `msg`, replacing any toast on screen. With `undo`, it carries an Undo button and stays longer. */
-function toast(msg: string, undo?: () => void): void {
+/** Shows `msg` in the plain toast, replacing the plain one on screen. A pending Undo stays below it. */
+function toast(msg: string): void {
   toastEl.textContent = msg
-  if (undo) {
-    const btn = Object.assign(document.createElement('button'), {
-      type: 'button',
-      textContent: 'Undo',
-    })
-    btn.addEventListener('click', () => {
-      undo()
-      toast('Undone')
-    })
-    toastEl.append(btn)
-  }
-  toastEl.classList.toggle('act', !!undo)
   toastEl.classList.add('on')
   clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), undo ? 8000 : 2200)
+  toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), 2200)
+}
+
+/**
+ * The agent's last write, while it can still be undone: `after` is the `Persisted` it left. Persisted
+ * is replaced, never mutated, so once `p` is anything else, something else has changed it (the user,
+ * another tab, the Inbox settling) and the Undo goes: restoring `before` would roll that back too.
+ */
+let undo: { before: Persisted; after: Persisted } | null = null
+let undoTimer = 0
+
+function dropUndo(): void {
+  undo = null
+  clearTimeout(undoTimer)
+  undoEl.classList.remove('on')
+  undoEl.replaceChildren()
+}
+
+/** Runs wherever `p` may have changed (every save and render). */
+function settleUndo(): void {
+  if (undo && p !== undo.after) dropUndo()
 }
 
 async function copy(text: string, what = 'Copied'): Promise<void> {
@@ -260,17 +273,29 @@ function setTriage(status: TriageStatus): void {
 }
 
 /**
- * An agent changed the user's state through a Page tool. `Persisted` is replaced, never mutated, so
- * the one before is the Undo. A later write's toast replaces this one, and its Undo with it.
+ * An agent changed the user's state through a Page tool: save it, and offer an Undo for 8 seconds,
+ * or until anything else changes the state. A later write's toast replaces this one, and its Undo.
  */
 function agentWrite(next: UserContext, change: string): void {
   const before = p
   p = { ...p, stack: [...next.stack], triage: { ...next.triage }, notes: { ...next.notes } }
+  undo = { before, after: p }
   commit()
-  toast(`Agent ${change}`, () => {
-    p = before
-    commit()
+  const btn = Object.assign(document.createElement('button'), {
+    type: 'button',
+    textContent: 'Undo',
   })
+  btn.addEventListener('click', () => {
+    if (!undo) return
+    p = undo.before
+    dropUndo()
+    commit()
+    toast('Undone')
+  })
+  undoEl.replaceChildren(`Agent ${change}`, btn)
+  undoEl.classList.add('on')
+  clearTimeout(undoTimer)
+  undoTimer = window.setTimeout(dropUndo, 8000)
 }
 
 function importJson(): void {
