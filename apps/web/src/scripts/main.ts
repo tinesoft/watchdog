@@ -703,6 +703,29 @@ addEventListener('storage', ev => {
   render()
 })
 
+/** The Page tools' controller, once registered: aborting it unregisters them. */
+let pageTools: Promise<AbortController> | null = null
+
+/** Offers the Page tools to the browser's agent, once, when WebMCP is there and data is in memory. */
+function offerPageTools(): void {
+  if (pageTools || !('modelContext' in document) || !data.threats) return
+  pageTools = import('./page-tools').then(m =>
+    m.registerPageTools({
+      user: () => p,
+      data: () => ({
+        threats: data.threats?.items ?? [],
+        reports: data.reports?.items ?? [],
+        status: data.status,
+        collectedAt: data.threats?.collectedAt ?? null,
+        sample: data.threats?.sample ?? false,
+        stale: e.offline,
+        feedUrl: new URL(`${base}data/`, location.href).href,
+        now: new Date(),
+      }),
+    }),
+  )
+}
+
 async function fetchDataset<T>(name: string): Promise<Dataset<T> | null> {
   try {
     const res = await fetch(`${base}data/${name}.json`)
@@ -741,6 +764,8 @@ async function refresh(): Promise<void> {
   settleSeen()
   render()
   notifyNew()
+  // Cached or fresh, a dataset arrived: the tools can answer now.
+  if (threats) offerPageTools()
 }
 
 /** Once Threats are here: start the Inbox on a first visit, or migrate seen saved by an older version. */

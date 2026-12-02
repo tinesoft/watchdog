@@ -216,6 +216,12 @@ importers:
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
+      '@w3c/webmcp-polyfill':
+        specifier: ^0.2.1
+        version: 0.2.1
+      webmcp-types:
+        specifier: ^0.2.1
+        version: 0.2.1
 
   packages/core:
     dependencies:
@@ -2224,6 +2230,9 @@ packages:
 
   '@vscode/l10n@0.0.18':
     resolution: {integrity: sha512-KYSIHVmslkaCDyw013pphY+d7x1qV8IZupYfeIfzNA+nsaWHbn5uPuQRvdRFsa9zFzGeudPuoGoZ1Op4jrJXIQ==}
+
+  '@w3c/webmcp-polyfill@0.2.1':
+    resolution: {integrity: sha512-CDgJroPdTACNmMq5FJp9iMR775tsU2YT4EOI7pIOErpzONtFVdyhij8aKUWs5u89xhdBn0aQUPOTaNmP4aahog==}
 
   '@yarnpkg/lockfile@1.1.0':
     resolution: {integrity: sha512-GpSwvyXOcOOlV70vbnzjj4fW5xW/FdUF6nQEt1ENy7m4ZCczi1+/buVUPAqmGfqznsORNFzUMjctTIp8a9tuCQ==}
@@ -4292,6 +4301,9 @@ packages:
 
   wcwidth@1.0.1:
     resolution: {integrity: sha512-XHPEwS0q6TaxcvG85+8EYkbiCux2XtWG2mkc47Ng2A77BQu9+DqIOJldST4HgPkuea7dvKSj5VgX3P1d4rW8Tg==}
+
+  webmcp-types@0.2.1:
+    resolution: {integrity: sha512-KhOslVjfP4Oy8QvRPrsSppxiBTs3NyLU2qFPR/IWdwtsxol/o5eOj5TZQf+DXLwmz1bTQ7AliRBAVxZS0MrJWg==}
 
   when-exit@2.1.5:
     resolution: {integrity: sha512-VGkKJ564kzt6Ms1dbgPP/yuIoQCrsFAnRbptpC5wOEsDaNsbCB2bnfnaA8i/vRs5tjUSEOtIuvl9/MyVsvQZCg==}
@@ -6477,6 +6489,10 @@ snapshots:
 
   '@vscode/l10n@0.0.18': {}
 
+  '@w3c/webmcp-polyfill@0.2.1':
+    dependencies:
+      webmcp-types: 0.2.1
+
   '@yarnpkg/lockfile@1.1.0': {}
 
   '@zkochan/js-yaml@0.0.7':
@@ -8572,6 +8588,8 @@ snapshots:
   wcwidth@1.0.1:
     dependencies:
       defaults: 1.0.4
+
+  webmcp-types@0.2.1: {}
 
   when-exit@2.1.5: {}
 
