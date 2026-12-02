@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] Setting a Triage status in tab A updates the row in tab B without a reload
-- [ ] A later action in tab B keeps tab A's change instead of overwriting it
-- [ ] Malformed data written to the key by another tab is sanitised, not trusted
-- [ ] A Playwright spec with two pages in one browser context covers the above
+- [x] Setting a Triage status in tab A updates the row in tab B without a reload
+- [x] A later action in tab B keeps tab A's change instead of overwriting it
+- [x] Malformed data written to the key by another tab is sanitised, not trusted
+- [x] A Playwright spec with two pages in one browser context covers the above
