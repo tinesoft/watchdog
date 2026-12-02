@@ -1,3 +1,18 @@
+## 1.2.0 (2026-12-02)
+
+### 🚀 Features
+
+- **web:** sweep three times a day, in APAC, EMEA and Americas working hours ([8bd00e3](https://github.com/tinesoft/watchdog/commit/8bd00e3))
+- **web:** link to the MCP README from the sidebar foot ([e643019](https://github.com/tinesoft/watchdog/commit/e643019))
+
+### 🩹 Fixes
+
+- **web:** link the version to its web-vX.Y.Z release ([e9bac81](https://github.com/tinesoft/watchdog/commit/e9bac81))
+
+### ❤️ Thank You
+
+- Tine Kondo @tinesoft
+
 ## 1.1.0 (2026-12-01)
 
 ### 🚀 Features
