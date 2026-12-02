@@ -646,6 +646,9 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <button type="button" class="btn btn-g" style="min-height: 40px; font-size: 13px">Import JSON</button>
 <button type="button" class="btn" style="min-height: 40px; font-size: 13px; border: 1px solid var(--crit); color: var(--crit-t)">Reset everything</button>
 </div>
+<sc-if value="{{hasModelContext}}" hint-placeholder-val="{{ true }}">
+<span style="font-size: 12px; color: var(--dim)">This tab offers Page tools to your browser's AI agent: it can search Threats and update your Stack, Triage statuses and notes.</span>
+</sc-if>
 </div>
 </div>
 </sc-if>
@@ -934,6 +937,7 @@ class Component extends DCLogic {
       setTab_appearance: (st.setTab || 'appearance') === 'appearance',
       setTab_github: st.setTab === 'github',
       setTab_data: st.setTab === 'data',
+      hasModelContext: 'modelContext' in document,
       setTabs: [['appearance', 'Appearance'], ['github', 'GitHub issues'], ['data', 'Your data']].map(function (t, i, arr) {
         var cur = st.setTab || 'appearance';
         return { key: t[0], label: t[1], on: cur === t[0], cls: cur === t[0] ? 'tab-on' : '',
