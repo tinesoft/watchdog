@@ -14,7 +14,8 @@ import type { Threat } from '../types.ts'
 import { READ_ONLY } from './common.ts'
 import type { SweepData, ToolResult } from './data.ts'
 import { type Envelope, envelope, envelopeShape, text } from './envelope.ts'
-import { compactThreatSchema, toCompact } from './threats.ts'
+import { compactThreatSchema, pageCompactThreatSchema, toCompact } from './threats.ts'
+import { type Lens, lensOf, type UserContext } from './user.ts'
 
 export const MAX_FINDINGS = 100
 
@@ -79,6 +80,33 @@ export const scanOutput = z.object({
   truncated: z.boolean().describe(`More than ${MAX_FINDINGS} findings: these are the top ones`),
 })
 
+/** The page's Scan: files the agent passes, each with its name. No paths, no OSV.dev (ADR 0001). */
+export const pageScanInput = z.object({
+  contents: z
+    .array(
+      z.object({
+        fileName: z
+          .string()
+          .min(1)
+          .describe(`Its name, to pick the parser: ${SCAN_FORMATS.join(', ')}`),
+        text: z.string().describe("The file's contents"),
+      }),
+    )
+    .min(1)
+    .max(50)
+    .describe('The dependency files to Scan, as the user gave them'),
+})
+
+export const pageScanOutput = scanOutput.omit({ osv: true, osvError: true }).extend({
+  findings: z
+    .array(
+      scanOutput.shape.findings.element.extend({
+        threats: z.array(pageCompactThreatSchema).describe('In Risk order'),
+      }),
+    )
+    .describe(scanOutput.shape.findings.description!),
+})
+
 export const scanTool = {
   name: 'scan_dependencies',
   title: 'Scan dependencies',
@@ -91,6 +119,8 @@ export const scanTool = {
 
 export type ScanInput = z.infer<typeof scanInput>
 export type ScanOutput = z.infer<typeof scanOutput>
+export type PageScanInput = z.infer<typeof pageScanInput>
+export type PageScanOutput = z.infer<typeof pageScanOutput>
 
 /** A dependency file that was read and parsed. */
 export interface ScannedFile {
@@ -150,6 +180,7 @@ export function scanResult(
   all: FileFinding[],
   osv: OsvFinding[] = [],
   osvError?: string,
+  lens?: Lens,
 ): { structured: ScanOutput; text: string } {
   const env: Envelope = envelope(data)
   const findings = all.slice(0, MAX_FINDINGS)
@@ -160,7 +191,7 @@ export function scanResult(
       findings: findings.map(f => ({
         dep: plainDep(f.dep),
         file: f.file,
-        threats: f.threats.map(t => toCompact(t, data.feedUrl)),
+        threats: f.threats.map(t => toCompact(t, data.feedUrl, lens?.stack, lens?.fields)),
         target: f.target,
         cmd: f.cmd,
       })),
@@ -173,8 +204,27 @@ export function scanResult(
   }
 }
 
+/** The page's Scan: the user's fields on every Threat, and no OSV.dev fields at all. */
+function pageScan(
+  args: PageScanInput,
+  data: SweepData,
+  user: UserContext,
+): ToolResult<PageScanOutput> {
+  const { read, skipped } = readContents(args.contents)
+  const all = matchFiles(read, data.threats)
+  const r = scanResult(data, read, skipped, all, [], undefined, lensOf(undefined, user))
+  // Parsing drops the OSV.dev fields, which the page's output doesn't have.
+  return { structured: pageScanOutput.parse(r.structured), text: r.text }
+}
+
 /** The Scan of files passed inline. Reads no paths and asks no OSV.dev: both are the caller's I/O. */
-export function scanDependencies(args: ScanInput, data: SweepData): ToolResult<ScanOutput> {
+export function scanDependencies(
+  args: ScanInput | PageScanInput,
+  data: SweepData,
+  user?: UserContext,
+): ToolResult<ScanOutput> | ToolResult<PageScanOutput> {
+  if (user) return pageScan(args as PageScanInput, data, user)
+  args = args as ScanInput
   const bad = scanArgsError(args)
   if (bad) return { error: bad }
   if (args.paths) return { error: 'This Scan reads no files: pass their `contents` instead.' }

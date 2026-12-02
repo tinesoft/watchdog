@@ -1,7 +1,8 @@
 import * as z from 'zod/v4'
 import type { SweepData, ToolResult } from './data.ts'
 import { getThreat, getThreatTool, pageGetThreatInput, pageGetThreatOutput } from './get-threat.ts'
-import { scanDependencies, scanTool } from './scan-dependencies.ts'
+import { getInbox, getInboxTool } from './get-inbox.ts'
+import { pageScanInput, pageScanOutput, scanDependencies, scanTool } from './scan-dependencies.ts'
 import {
   pageSearchThreatsInput,
   pageSearchThreatsOutput,
@@ -52,7 +53,18 @@ const TOOLS = {
       annotations: PAGE_READ,
     },
   },
-  scan_dependencies: { def: scanTool, run: scanDependencies },
+  scan_dependencies: {
+    def: scanTool,
+    run: scanDependencies,
+    page: {
+      inputSchema: pageScanInput,
+      outputSchema: pageScanOutput,
+      description:
+        "Scan dependency files the user gives you against watchdog's feed and get a fix plan: each vulnerable dependency, its Threats, the version to upgrade to, and the command. Pass each file's contents with its name. Nothing leaves the browser." +
+        USER_NOTE,
+      annotations: PAGE_READ,
+    },
+  },
   sweep_status: {
     def: sweepStatusTool,
     run: sweepStatus,
@@ -60,6 +72,16 @@ const TOOLS = {
       inputSchema: sweepStatusTool.inputSchema,
       outputSchema: sweepStatusTool.outputSchema,
       description: sweepStatusTool.description,
+      annotations: PAGE_READ,
+    },
+  },
+  get_inbox: {
+    def: getInboxTool,
+    run: getInbox,
+    page: {
+      inputSchema: getInboxTool.inputSchema,
+      outputSchema: getInboxTool.outputSchema,
+      description: getInboxTool.description + USER_NOTE,
       annotations: PAGE_READ,
     },
   },
@@ -79,7 +101,13 @@ export type ToolInput<N extends ToolName> = z.input<(typeof TOOLS)[N]['def']['in
 export type ToolOutput<N extends ToolName> = z.infer<(typeof TOOLS)[N]['def']['outputSchema']>
 
 /** The tools the watchdog tab offers through WebMCP, in the order it registers them. */
-export const PAGE_TOOL_NAMES = ['search_threats', 'get_threat', 'sweep_status'] as const
+export const PAGE_TOOL_NAMES = [
+  'search_threats',
+  'get_threat',
+  'sweep_status',
+  'get_inbox',
+  'scan_dependencies',
+] as const
 export type PageToolName = (typeof PAGE_TOOL_NAMES)[number]
 export type PageToolInput<N extends PageToolName> = z.input<
   (typeof TOOLS)[N]['page']['inputSchema']

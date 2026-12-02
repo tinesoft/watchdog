@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { matchDeps, parseDeps } from '../src/index.ts'
 import { seedReports, seedThreats } from '../src/testing/index.ts'
 import {
   dispatch,
@@ -132,6 +133,140 @@ describe("with the user's context", () => {
   })
 })
 
+type Inbox = ToolResult<PageToolOutput<'get_inbox'>>
+const inboxOf = (r: Inbox) => {
+  if ('error' in r) throw new Error(r.error)
+  return r.structured
+}
+
+describe('get_inbox', () => {
+  it('gives the Inbox in Risk order, untriaged only, by the same rule as the Inbox view', () => {
+    const fresh = user({ seen: [], seenExploited: [] })
+    const all = inboxOf(dispatch('get_inbox', { limit: 100 }, sweep(), fresh))
+    expect(all.total).toBe(11)
+    expect(all.threats.every(t => t.inInbox && t.status === null)).toBe(true)
+    expect(all.threats.map(t => t.id)).not.toContain('CVE-2024-3094')
+    expect(all.threats.map(t => t.id)).not.toContain('CVE-2021-44228')
+    // Exploited first, then Mine, then CVSS.
+    expect(all.threats.slice(0, 4).map(t => t.id)).toEqual([
+      'CVE-2024-4577',
+      'CVE-2023-4863',
+      'CVE-2023-44487',
+      'CVE-2025-29927',
+    ])
+  })
+
+  it('brings back a Threat that became Exploited after it was seen, and leaves seen ones out', () => {
+    expect(inboxOf(dispatch('get_inbox', {}, sweep(), user()))).toMatchObject({
+      total: 0,
+      threats: [],
+    })
+    const nowExploited = seedThreats.items.map(t =>
+      t.id === 'CVE-2024-28849' ? { ...t, exploited: true } : t,
+    )
+    const r = inboxOf(dispatch('get_inbox', {}, sweep({ threats: nowExploited }), user()))
+    expect(r.threats.map(t => t.id)).toEqual(['CVE-2024-28849'])
+  })
+
+  it('leaves out a triaged Threat even when it became Exploited after it was seen', () => {
+    // Seen before any was Exploited: every Exploited one comes back, except the triaged Log4Shell.
+    const r = inboxOf(dispatch('get_inbox', {}, sweep(), user({ seenExploited: [] })))
+    expect(r.threats.map(t => t.id)).toEqual(['CVE-2024-4577', 'CVE-2023-4863', 'CVE-2023-44487'])
+  })
+
+  it('pages like search_threats, with the freshness envelope', () => {
+    const fresh = user({ seen: [], seenExploited: [] })
+    const first = dispatch('get_inbox', { limit: 2 }, sweep({ stale: true }), fresh)
+    expect(first).toMatchObject({
+      structured: { total: 11, offset: 0, truncated: true, stale: true, collectedAt: COLLECTED_AT },
+    })
+    expect('text' in first && first.text).toContain('call again with offset=2')
+    const last = inboxOf(dispatch('get_inbox', { limit: 2, offset: 10 }, sweep(), fresh))
+    expect(last).toMatchObject({ offset: 10, truncated: false })
+    expect(last.threats).toHaveLength(1)
+  })
+
+  it('never marks anything seen', () => {
+    const u = user({ seen: [], seenExploited: [] })
+    const before = structuredClone(u)
+    dispatch('get_inbox', { limit: 100 }, sweep(), Object.freeze(u))
+    expect(u).toEqual(before)
+  })
+
+  it("needs the user's context", () => {
+    expect(dispatch('get_inbox', {}, sweep())).toMatchObject({
+      error: expect.stringContaining('Inbox'),
+    })
+  })
+})
+
+describe('scan_dependencies in the page', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  /** The Scan view's design example. */
+  const pkg = JSON.stringify({
+    dependencies: {
+      next: '14.1.0',
+      'follow-redirects': '1.15.5',
+      '@modelcontextprotocol/inspector': '0.13.0',
+      'left-pad': '1.3.0',
+    },
+  })
+  const reqs = 'left-pad==1.0.0\n'
+
+  it('finds the same Threats as the Scan view, with no network', () => {
+    const fetch = vi.fn(() => {
+      throw new Error('no network in a page Scan')
+    })
+    vi.stubGlobal('fetch', fetch)
+    const r = dispatch(
+      'scan_dependencies',
+      {
+        contents: [
+          { fileName: 'package.json', text: pkg },
+          { fileName: 'requirements.txt', text: reqs },
+          { fileName: 'notes.txt', text: 'hello' },
+        ],
+      },
+      sweep(),
+      user(),
+    )
+    if ('error' in r) throw new Error(r.error)
+    expect(fetch).not.toHaveBeenCalled()
+
+    const view = matchDeps(parseDeps(pkg, 'package.json'), seedThreats.items)
+    expect(view).toHaveLength(3)
+    const pairs = (xs: { dep: { name: string }; threats: { id: string }[] }[]) =>
+      xs.map(f => [f.dep.name, f.threats.map(t => t.id).sort()]).sort()
+    expect(pairs(r.structured.findings)).toEqual(pairs(view))
+    expect(r.structured.findings.find(f => f.dep.name === 'next')).toMatchObject({
+      file: 'package.json',
+      cmd: 'npm install next@14.2.25',
+      threats: [{ id: 'CVE-2025-29927', mine: true, status: null, inInbox: false }],
+    })
+    expect(r.structured.files).toEqual([
+      { path: 'package.json', format: 'package.json', deps: 4 },
+      { path: 'requirements.txt', format: 'requirements.txt', deps: 1 },
+    ])
+    expect(r.structured.unparsed).toEqual(['notes.txt'])
+    expect(r.structured).not.toHaveProperty('osv')
+  })
+
+  it('takes file contents with their names, never paths, and has no OSV.dev check', () => {
+    expect(
+      dispatch('scan_dependencies', { paths: ['package.json'] } as never, sweep(), user()),
+    ).toMatchObject({ error: expect.stringContaining('contents') })
+    expect(
+      dispatch('scan_dependencies', { contents: [{ text: pkg }] } as never, sweep(), user()),
+    ).toMatchObject({ error: expect.stringContaining('fileName') })
+    const defs = pageToolDefinitions()
+    const scan = defs.find(d => d.name === 'scan_dependencies')!
+    const props = (scan.inputSchema as { properties: Record<string, unknown> }).properties
+    expect(Object.keys(props)).toEqual(['contents'])
+    expect(JSON.stringify(scan.outputSchema)).not.toContain('osv')
+  })
+})
+
 describe('without a user context', () => {
   it('adds no user fields, and takes the stdio input, which has no status filter', () => {
     const r = dispatch('get_threat', { id: 'CVE-2024-3094' }, sweep())
@@ -144,10 +279,16 @@ describe('without a user context', () => {
 })
 
 describe('the Page tool definitions', () => {
-  it('offers the three read tools, as JSON Schema, marked read-only and untrusted', () => {
+  it('offers the read tools, as JSON Schema, marked read-only and untrusted', () => {
     const defs = pageToolDefinitions()
     expect(defs.map(d => d.name)).toEqual(PAGE_TOOL_NAMES)
-    expect(PAGE_TOOL_NAMES).toEqual(['search_threats', 'get_threat', 'sweep_status'])
+    expect(PAGE_TOOL_NAMES).toEqual([
+      'search_threats',
+      'get_threat',
+      'sweep_status',
+      'get_inbox',
+      'scan_dependencies',
+    ])
     for (const d of defs) {
       expect(d.annotations).toEqual({ readOnlyHint: true, untrustedContentHint: true })
       expect(d.inputSchema).toMatchObject({ type: 'object' })
