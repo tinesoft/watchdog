@@ -12,6 +12,6 @@ See the spec, "New tools".
 
 **Status:** ready-for-agent
 
-- [ ] Dispatcher tests: add, remove, add and remove in one call, normalisation and duplicates, removing a term that isn't there, note set and clear, unknown ID
-- [ ] E2E (polyfill): adding a term makes a matching Threat Mine in the UI, and Undo restores the previous Stack
-- [ ] Both tools carry no read-only hint
+- [x] Dispatcher tests: add, remove, add and remove in one call, normalisation and duplicates, removing a term that isn't there, note set and clear, unknown ID
+- [x] E2E (polyfill): adding a term makes a matching Threat Mine in the UI, and Undo restores the previous Stack
+- [x] Both tools carry no read-only hint
