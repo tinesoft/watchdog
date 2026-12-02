@@ -784,16 +784,20 @@ function offerPageTools(): void {
   )
 }
 
-async function fetchDataset<T>(name: string): Promise<Dataset<T> | null> {
+/** A dataset, or null when it could not be had; `offline` when it is missing or from the cache. */
+async function fetchDataset<T>(
+  name: string,
+): Promise<{ set: Dataset<T> | null; offline: boolean }> {
   try {
     const res = await fetch(`${base}data/${name}.json`)
-    // The service worker answers from its cache when the network is gone, and says so.
-    if (res.headers.get('x-wd-cache') === 'hit') e.offline = true
     if (!res.ok) throw new Error(String(res.status))
-    return (await res.json()) as Dataset<T>
+    // The service worker answers from its cache when the network is gone, and says so.
+    return {
+      set: (await res.json()) as Dataset<T>,
+      offline: res.headers.get('x-wd-cache') === 'hit',
+    }
   } catch {
-    e.offline = true
-    return null
+    return { set: null, offline: true }
   }
 }
 
@@ -809,11 +813,14 @@ async function fetchStatus(): Promise<SweepStatus | null> {
 
 let lastFetch = 0
 async function refresh(): Promise<void> {
-  e.offline = false
-  const [threats, reports] = await Promise.all([
+  const [fetched, fetchedReports] = await Promise.all([
     fetchDataset<Threat>('threats'),
     fetchDataset<FieldReport>('reports'),
   ])
+  // What is on screen stays stale until fresh data has actually arrived.
+  e.offline = fetched.offline || fetchedReports.offline
+  const threats = fetched.set
+  const reports = fetchedReports.set
   // Offline: keep what is already on screen rather than replacing it with nothing.
   data.threats = threats ?? data.threats ?? { sample: false, collectedAt: null, items: [] }
   data.reports = reports ?? data.reports ?? { sample: false, collectedAt: null, items: [] }
