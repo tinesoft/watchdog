@@ -102,6 +102,7 @@ function ctx(): Ctx {
     now: new Date(),
     theme: theme(),
     version: pkg.version,
+    webMcp: 'modelContext' in document,
   }
 }
 
