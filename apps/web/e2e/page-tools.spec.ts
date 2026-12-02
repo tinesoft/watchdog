@@ -47,7 +47,9 @@ test("an agent lists the read tools and sees the user's Triage status, note and 
   await withWebMcp(page)
   await page.goto('./')
   await expect(page.getByRole('button', { name: /^Inbox, 12/ })).toBeVisible()
-  await expect.poll(() => toolNames(page)).toEqual(['get_threat', 'search_threats', 'sweep_status'])
+  await expect
+    .poll(() => toolNames(page))
+    .toEqual(['get_inbox', 'get_threat', 'scan_dependencies', 'search_threats', 'sweep_status'])
 
   const patched = await call(page, 'search_threats', { status: 'patched' })
   expect(patched.threats).toEqual([
@@ -74,6 +76,46 @@ test("an agent lists the read tools and sees the user's Triage status, note and 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('watchdog:v1')!))
   expect(saved.seen).toEqual([])
   await expect(page.getByRole('button', { name: /^Inbox, 12/ })).toBeVisible()
+})
+
+test('an agent reads the Inbox the user sees, and reading it leaves the Inbox as it was', async ({
+  page,
+}) => {
+  await withWebMcp(page)
+  await page.goto('./')
+  await expect(page.getByRole('button', { name: /^Inbox, 12/ })).toBeVisible()
+  await expect.poll(() => toolNames(page)).toContain('get_inbox')
+
+  const inbox = await call(page, 'get_inbox', { limit: 5 })
+  expect(inbox).toMatchObject({ total: 12, offset: 0, truncated: true, stale: false })
+  expect(inbox.threats).toHaveLength(5)
+  expect(inbox.threats[0]).toMatchObject({ exploited: true, inInbox: true, status: null })
+
+  await expect(page.getByRole('button', { name: /^Inbox, 12/ })).toBeVisible()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('watchdog:v1')!))
+  expect(saved.seen).toEqual([])
+  expect((await call(page, 'get_inbox')).total).toBe(12)
+})
+
+test('an agent Scans a file the user pasted, without a network request', async ({ page }) => {
+  await withWebMcp(page)
+  await page.goto('./')
+  await expect.poll(() => toolNames(page)).toContain('scan_dependencies')
+
+  const requested: string[] = []
+  page.on('request', r => requested.push(r.url()))
+  const text = JSON.stringify({ dependencies: { next: '14.1.0', 'left-pad': '1.3.0' } })
+  const scan = await call(page, 'scan_dependencies', {
+    contents: [{ fileName: 'package.json', text }],
+  })
+  expect(scan.files).toEqual([{ path: 'package.json', format: 'package.json', deps: 2 }])
+  expect(scan.findings).toEqual([
+    expect.objectContaining({
+      dep: expect.objectContaining({ name: 'next' }),
+      cmd: 'npm install next@14.2.25',
+    }),
+  ])
+  expect(requested).toEqual([])
 })
 
 test('the tools register only once the data has loaded', async ({ page }) => {
