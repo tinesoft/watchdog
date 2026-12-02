@@ -447,7 +447,7 @@ test('without WebMCP, the WebMCP tab says it is Off and how to enable it', async
   // Nothing in the panel claims the tab offers Page tools while WebMCP is off.
   await expect(panel).not.toContainText('This tab has support')
   await expect(panel).toContainText(
-    "When experimental WebMCP is on in your browser, this tab offers Page tools to your browser's AI agent",
+    "When experimental WebMCP is on in your browser, this app offers Page tools to your browser's AI agent",
   )
   await expect(panel.getByRole('heading', { name: 'How to enable it?' })).toBeVisible()
   // The flags arrived in 146; the origin trials (149 and 150) are a separate thing.
