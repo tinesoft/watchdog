@@ -1,5 +1,6 @@
 export * from './types.ts'
 export * from './match.ts'
+export * from './inbox.ts'
 export * from './risk.ts'
 export * from './scan.ts'
 export * from './version.ts'

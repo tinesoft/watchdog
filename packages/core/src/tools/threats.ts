@@ -4,6 +4,7 @@ import { isMine } from '../match.ts'
 import { risk } from '../risk.ts'
 import type { FieldReport, Threat } from '../types.ts'
 import { threatUrl } from './site.ts'
+import { TRIAGE_LABEL, type UserFields, userFieldsShape } from './user.ts'
 
 const SEVERITIES = ['medium', 'high', 'critical'] as const
 const CATEGORIES = ['packages', 'languages', 'os', 'ai', 'tools', 'supply'] as const
@@ -70,10 +71,22 @@ export const fullThreatSchema = compactThreatSchema.extend({
     .describe('Field reports that name this Threat'),
 })
 
-export type CompactThreat = z.infer<typeof compactThreatSchema>
-export type FullThreat = z.infer<typeof fullThreatSchema>
+/** As Page tools give them: with the user's Triage status, note and Inbox membership. */
+export const pageCompactThreatSchema = compactThreatSchema.extend({
+  mine: z.boolean().describe("Matches the user's Stack, or `stack` when the call passes one"),
+  ...userFieldsShape,
+})
+export const pageFullThreatSchema = fullThreatSchema.extend(pageCompactThreatSchema.shape)
 
-export function toCompact(t: Threat, feedUrl: string, stack?: readonly string[]): CompactThreat {
+export type CompactThreat = z.infer<typeof compactThreatSchema> & Partial<UserFields>
+export type FullThreat = z.infer<typeof fullThreatSchema> & Partial<UserFields>
+
+export function toCompact(
+  t: Threat,
+  feedUrl: string,
+  stack?: readonly string[],
+  fields?: ((t: Threat) => UserFields) | null,
+): CompactThreat {
   return {
     id: t.id,
     title: t.title,
@@ -88,6 +101,7 @@ export function toCompact(t: Threat, feedUrl: string, stack?: readonly string[])
     fixed: t.fixed,
     url: threatUrl(feedUrl, t.id),
     discussions: t.discussions ?? [],
+    ...fields?.(t),
   }
 }
 
@@ -96,10 +110,11 @@ export function toFull(
   reports: FieldReport[],
   feedUrl: string,
   stack?: readonly string[],
+  fields?: ((t: Threat) => UserFields) | null,
 ): FullThreat {
   const id = t.id.toUpperCase()
   return {
-    ...toCompact(t, feedUrl, stack),
+    ...toCompact(t, feedUrl, stack, fields),
     summary: t.summary,
     affected: t.affected,
     kevAction: t.kevAction,
@@ -126,6 +141,8 @@ export function threatLine(t: CompactThreat): string {
     `${t.cvss.toFixed(1)} ${t.severity}`,
     ...(t.exploited ? ['Exploited'] : []),
     ...(t.mine ? ['Mine'] : []),
+    ...(t.status ? [TRIAGE_LABEL[t.status]] : []),
+    ...(t.inInbox ? ['In Inbox'] : []),
     t.eco ? `${t.eco} ${t.pkg}` : t.product,
     t.fixed ? `fixed ${t.fixed}` : 'no fix listed',
     ...(t.discussions[0] ? [`discussed on HN, top thread ${t.discussions[0].points} points`] : []),
