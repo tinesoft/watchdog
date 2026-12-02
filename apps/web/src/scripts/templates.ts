@@ -683,7 +683,7 @@ export function settings(c: Ctx): string {
     webmcp: () => {
       const on = c.webMcp
       const color = on ? 'var(--lime)' : 'var(--dim)'
-      return `<div style="display: flex; flex-direction: column; gap: 16px"><span style="font-size: 13px; line-height: 1.5; color: var(--muted)">When experimental <a href="https://developer.chrome.com/docs/ai/webmcp" target="_blank" rel="noopener" style="color: var(--lime); text-decoration: underline; text-underline-offset: 2px">WebMCP</a> is on in your browser, this tab offers Page tools to your browser's AI agent: it can search Threats and update your Stack, Triage statuses and notes.</span>
+      return `<div style="display: flex; flex-direction: column; gap: 16px"><span style="font-size: 13px; line-height: 1.5; color: var(--muted)">When experimental <a href="https://developer.chrome.com/docs/ai/webmcp" target="_blank" rel="noopener" style="color: var(--lime); text-decoration: underline; text-underline-offset: 2px">WebMCP</a> is on in your browser, this app offers Page tools to your browser's AI agent: it can search Threats and update your Stack, Triage statuses and notes.</span>
 <span class="mono" style="align-self: flex-start; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid ${color}; color: ${color}">${on ? '● On in this browser' : '○ Off in this browser'}</span>
 <div style="display: flex; flex-direction: column; gap: 10px"><h3 style="margin: 0; font-size: 14px; color: var(--text)">How to enable it?</h3>
 <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
