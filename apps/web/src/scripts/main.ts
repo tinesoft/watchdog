@@ -759,13 +759,14 @@ addEventListener('storage', ev => {
   render()
 })
 
-/** The Page tools' controller, once registered: aborting it unregisters them. */
-let pageTools: Promise<AbortController> | null = null
+/** The Page tools are registered once, for the life of the tab. */
+let pageToolsOffered = false
 
 /** Offers the Page tools to the browser's agent, once, when WebMCP is there and data is in memory. */
 function offerPageTools(): void {
-  if (pageTools || !('modelContext' in document) || !data.threats) return
-  pageTools = import('./page-tools').then(m =>
+  if (pageToolsOffered || !('modelContext' in document) || !data.threats) return
+  pageToolsOffered = true
+  void import('./page-tools').then(m =>
     m.registerPageTools({
       user: () => p,
       write: agentWrite,
