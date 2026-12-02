@@ -1,6 +1,6 @@
 /** The Threat detail card, shared by the Threat view and the Scan view's drill-in. */
-import type { Envelope } from '../envelope.ts'
-import type { FullThreat } from '../threats.ts'
+import type { Envelope } from '@watchdog-sec/core/tools'
+import type { FullThreat } from '@watchdog-sec/core/tools'
 import { banners, cmdBox, esc, link } from './ui.ts'
 
 export type ThreatResult = Envelope & { threat: FullThreat | null }

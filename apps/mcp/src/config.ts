@@ -1,7 +1,9 @@
+import { DEFAULT_FEED_URL } from '@watchdog-sec/core/tools'
 import pkg from '../package.json' with { type: 'json' }
 
+export { DEFAULT_FEED_URL }
+
 export const VERSION = pkg.version
-export const DEFAULT_FEED_URL = 'https://tinesoft.github.io/watchdog/data/'
 export const SITE_URL = 'https://tinesoft.github.io/watchdog/'
 /** Names the client and where it comes from, and nothing about the user, their machine or host. */
 export const USER_AGENT = `watchdog-mcp/${VERSION} (+https://github.com/tinesoft/watchdog)`
