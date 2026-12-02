@@ -110,6 +110,40 @@ Threat types come from keywords and CWE ids, and are a hint rather than a verdic
 
 ---
 
+## 🤖 Use watchdog from an agent
+
+An AI agent reaches watchdog in two ways. Both answer from the same Sweep data and say how fresh it is.
+
+|                | The MCP server, `@watchdog-sec/mcp`                                                         | Page tools, in the open watchdog tab                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Who calls it   | A coding agent: Claude Code, Cursor, VS Code and other MCP hosts                            | The AI agent built into your browser, in a tab where watchdog is open                                     |
+| What it sees   | The Sweep data only. It is stateless: pass a `stack` to mark the Threats that are Mine      | Your context too: Mine, the Inbox, Triage statuses and notes                                              |
+| What it can do | Read: look up and search Threats, Scan a repo's dependency files from disk, check the Sweep | Read the same, read your Inbox, and change your Stack, Triage statuses and notes, each with an Undo toast |
+| Use it when    | You work in a repo and want a fix plan for its dependencies                                 | You want an agent to triage with you, on the data you see                                                 |
+
+Set up the MCP server from [its README](apps/mcp/README.md#-installation).
+
+### Page tools
+
+A Page tool is an action the open tab offers to an AI agent in the same browser, through [WebMCP](https://webmachinelearning.github.io/webmcp/). The tab offers eight of them once its data has loaded, cached or fresh:
+
+| Page tool           | What it does                                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `search_threats`    | The feed, filtered and in Risk order, each Threat with your Triage status, note and whether it's in your Inbox |
+| `get_threat`        | One Threat, with the same context                                                                              |
+| `get_inbox`         | Your Inbox, in Risk order. Reading it marks nothing as seen: only you clear the Inbox                          |
+| `scan_dependencies` | A fix plan for dependency file contents the agent passes in. Nothing leaves the browser                        |
+| `sweep_status`      | When the last Sweep ran, when the next is due, and which Sources failed                                        |
+| `set_triage_status` | Sets or clears the Triage status of one or more Threats                                                        |
+| `update_stack`      | Adds terms to your Stack and removes others                                                                    |
+| `set_note`          | Writes or clears your note on one Threat                                                                       |
+
+Every change shows at once, in every open tab, with a toast naming the agent and an **Undo** button. An agent can't clear your Inbox, change settings, import or export your data, or open GitHub issues. Agents on other websites can't reach these tools. When the browser supports WebMCP, **Settings → Your data** says so.
+
+WebMCP is an origin trial in Chrome and Edge. To try Page tools locally, turn on `about:flags#enable-webmcp-testing` (`chrome://flags/#enable-webmcp-testing` in Chrome) and restart the browser.
+
+---
+
 ## ⚙️ Settings
 
 | Setting               | What it does                                                                                  |
@@ -171,6 +205,8 @@ pnpm install
 pnpm dev     # http://localhost:4321/watchdog/, on seed data
 pnpm check   # lint, typecheck, test, build
 ```
+
+The WebMCP origin-trial tokens come from the `PUBLIC_ORIGIN_TRIAL_TOKENS` repository variable, a comma-separated list the deploy workflow passes to the build. Each token becomes an origin-trial meta tag; a fork that leaves it unset gets none.
 
 The layout, the Sweep, the workflows and how releases work are in [`CONTRIBUTING.md`](CONTRIBUTING.md). The original plan is in [`docs/design/plan.md`](docs/design/plan.md).
 
