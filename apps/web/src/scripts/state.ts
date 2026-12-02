@@ -1,6 +1,7 @@
 import {
   inboxRule,
   isMine,
+  isTriageStatus,
   risk,
   type Category,
   type Dataset,
@@ -127,7 +128,6 @@ export function save(storage: Storage, p: Persisted): void {
   }
 }
 
-const STATUSES: readonly string[] = ['investigating', 'patched', 'not_affected', 'ignored']
 const isStrings = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every(x => typeof x === 'string')
 
@@ -147,7 +147,7 @@ export function sanitize(input: unknown): Persisted {
     theme: o.theme === 'dark' || o.theme === 'light' ? o.theme : null,
     sideCollapsed: o.sideCollapsed === true,
     stack: isStrings(o.stack) ? normalizeStack(o.stack) : [],
-    triage: record(o.triage, x => STATUSES.includes(x)),
+    triage: record(o.triage, isTriageStatus),
     notes: record(o.notes, () => true),
     seen: isStrings(o.seen) ? o.seen : [],
     seenExploited: isStrings(o.seenExploited) ? o.seenExploited : isStrings(o.seen) ? null : [],
