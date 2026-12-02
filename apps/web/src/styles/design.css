@@ -1571,6 +1571,11 @@ a:hover {
     align-self: flex-start;
     height: calc(100vh - 65px);
   }
+  /* Sticky makes the sidebar a stacking context: lift it over the main column (painted later) so its
+     tooltips can overhang it. The top bar's 30 stays above. */
+  .side {
+    z-index: 2;
+  }
   .side,
   .detail-pane {
     overflow-y: auto;
