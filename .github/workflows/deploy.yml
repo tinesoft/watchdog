@@ -51,7 +51,12 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: pnpm nx collect web
 
-      - run: pnpm nx build web --skip-nx-cache
+      - name: Build the site
+        env:
+          # Optional: WebMCP origin-trial tokens (Chrome, Edge), comma-separated, from the repository
+          # variable of the same name. Unset, the page carries no origin-trial meta tag.
+          PUBLIC_ORIGIN_TRIAL_TOKENS: ${{ vars.PUBLIC_ORIGIN_TRIAL_TOKENS }}
+        run: pnpm nx build web --skip-nx-cache
 
       - uses: actions/configure-pages@v5
 
