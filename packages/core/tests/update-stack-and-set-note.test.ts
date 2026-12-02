@@ -38,6 +38,13 @@ const ok = <R extends object>(r: R | { error: string }): R => {
   return r
 }
 
+/** A write's answer, which carries the next user context. */
+const written = <R extends object>(r: R | { error: string }): Extract<R, { next: unknown }> => {
+  const a = ok(r)
+  if (!('next' in a)) throw new Error('the call wrote nothing')
+  return a as Extract<R, { next: unknown }>
+}
+
 const mine = (u: UserContext, id: string) =>
   ok(dispatch('get_threat', { id }, sweep, u)).structured.threat?.mine
 
@@ -45,7 +52,7 @@ describe('update_stack', () => {
   it('adds a term, so its Threats become Mine, and returns the new Stack', () => {
     const before = user()
     expect(mine(before, 'CVE-2024-21626')).toBe(false)
-    const r = ok(dispatch('update_stack', { add: ['runc'] }, sweep, before))
+    const r = written(dispatch('update_stack', { add: ['runc'] }, sweep, before))
     expect(r.structured).toEqual({ stack: ['xz', 'next', 'runc'], added: ['runc'], removed: [] })
     expect(r.next.stack).toEqual(['xz', 'next', 'runc'])
     expect(r.next.triage).toEqual(before.triage)
@@ -58,14 +65,14 @@ describe('update_stack', () => {
 
 describe('update_stack, more', () => {
   it('removes a term, so its Threats are no longer Mine', () => {
-    const r = ok(dispatch('update_stack', { remove: ['next'] }, sweep, user()))
+    const r = written(dispatch('update_stack', { remove: ['next'] }, sweep, user()))
     expect(r.structured).toEqual({ stack: ['xz'], added: [], removed: ['next'] })
     expect(r.change).toBe('removed next from your Stack')
     expect(mine(r.next, 'CVE-2025-29927')).toBe(false)
   })
 
   it('adds and removes in one call', () => {
-    const r = ok(
+    const r = written(
       dispatch('update_stack', { add: ['runc', 'openssh'], remove: ['xz'] }, sweep, user()),
     )
     expect(r.structured).toEqual({
@@ -93,11 +100,18 @@ describe('update_stack, more', () => {
     })
   })
 
-  it("does nothing when removing a term that isn't there", () => {
-    const r = ok(dispatch('update_stack', { remove: ['redis'] }, sweep, user()))
-    expect(r.structured).toEqual({ stack: ['xz', 'next'], added: [], removed: [] })
-    expect(r.change).toBe('left your Stack as it was')
-    expect(r.text).toBe('Nothing changed. Your Stack: xz, next.')
+  it("succeeds without a write when nothing changes, as when removing a term that isn't there", () => {
+    for (const input of [
+      { remove: ['redis'] },
+      { add: ['XZ'] },
+      { add: ['next'], remove: ['nginx'] },
+    ]) {
+      const r = ok(dispatch('update_stack', input, sweep, user()))
+      expect(r.structured).toEqual({ stack: ['xz', 'next'], added: [], removed: [] })
+      expect(r).not.toHaveProperty('next')
+      expect(r).not.toHaveProperty('change')
+      expect(r.text).toBe('Nothing changed. Your Stack: xz, next.')
+    }
   })
 
   it('rejects a call with no terms, or a term both added and removed', () => {
@@ -123,7 +137,7 @@ const note = (u: UserContext, id: string) =>
 describe('set_note', () => {
   it("writes a note on a Threat, matched case-insensitively, and leaves the user's context alone", () => {
     const before = user()
-    const r = ok(
+    const r = written(
       dispatch('set_note', { id: 'cve-2021-44228', text: 'No log4j in prod' }, sweep, before),
     )
     expect(r.structured).toEqual({ id: 'CVE-2021-44228', note: 'No log4j in prod' })
@@ -138,13 +152,13 @@ describe('set_note', () => {
   })
 
   it('replaces a note, and empty text clears it', () => {
-    const r = ok(
+    const r = written(
       dispatch('set_note', { id: 'CVE-2024-3094', text: 'Back to 5.4.6' }, sweep, user()),
     )
     expect(r.next.notes).toEqual({ 'CVE-2024-3094': 'Back to 5.4.6' })
 
     for (const text of ['', '   ']) {
-      const c = ok(dispatch('set_note', { id: 'CVE-2024-3094', text }, sweep, user()))
+      const c = written(dispatch('set_note', { id: 'CVE-2024-3094', text }, sweep, user()))
       expect(c.structured).toEqual({ id: 'CVE-2024-3094', note: null })
       expect(c.next.notes).toEqual({})
       expect(c.change).toBe('cleared the note on CVE-2024-3094')

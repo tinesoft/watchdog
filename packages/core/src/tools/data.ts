@@ -23,7 +23,8 @@ export type ToolResult<S = Record<string, unknown>> =
 /**
  * A write's answer: besides the result, the user context it leads to (a new object: the one given
  * is left alone, so the caller's previous context is its Undo) and the change in a few words, to
- * follow "Agent" in the tab's toast ("marked 12 Threats patched").
+ * follow "Agent" in the tab's toast ("marked 12 Threats patched"). A call that changes nothing
+ * answers without `next`: there is nothing to save, show or undo.
  */
 export type WriteResult<S = Record<string, unknown>> =
-  { structured: S; text: string; next: UserContext; change: string } | { error: string }
+  ToolResult<S> | { structured: S; text: string; next: UserContext; change: string }

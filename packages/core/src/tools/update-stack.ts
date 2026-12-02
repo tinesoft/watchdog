@@ -23,7 +23,7 @@ export const updateStackOutput = z.object({
 export const updateStackTool = {
   title: 'Update Stack',
   description:
-    "Add terms to the user's Stack and remove others, in one call. A Threat is Mine when it matches the Stack. Terms are trimmed, lowercased and kept once; removing a term that isn't there does nothing. Returns the new Stack. The user confirms the change and can undo it.",
+    "Add terms to the user's Stack and remove others, in one call. A Threat is Mine when it matches the Stack. Terms are trimmed, lowercased and kept once; removing a term that isn't there does nothing. Returns the new Stack; a call that changes nothing succeeds and saves nothing. The user confirms the change and can undo it.",
   inputSchema: updateStackInput,
   outputSchema: updateStackOutput,
   annotations: {},
@@ -45,22 +45,22 @@ export function updateStack(
   const stack = withStack(user.stack, adds, removes)
   const added = adds.filter(t => !user.stack.includes(t))
   const removed = removes.filter(t => user.stack.includes(t))
+  const now = `Your Stack: ${stack.length ? list(stack) : '(empty)'}.`
+  if (!added.length && !removed.length)
+    return { structured: { stack, added, removed }, text: `Nothing changed. ${now}` }
   const change =
     added.length && removed.length
       ? `added ${list(added)} to your Stack and removed ${list(removed)}`
       : added.length
         ? `added ${list(added)} to your Stack`
-        : removed.length
-          ? `removed ${list(removed)} from your Stack`
-          : 'left your Stack as it was'
+        : `removed ${list(removed)} from your Stack`
   const done = [
     added.length ? `Added ${list(added)}.` : '',
     removed.length ? `Removed ${list(removed)}.` : '',
-    added.length || removed.length ? '' : 'Nothing changed.',
   ].filter(Boolean)
   return {
     structured: { stack, added, removed },
-    text: `${done.join(' ')} Your Stack: ${stack.length ? list(stack) : '(empty)'}.`,
+    text: `${done.join(' ')} ${now}`,
     change,
     next: { ...user, stack },
   }

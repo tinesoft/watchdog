@@ -36,6 +36,7 @@ function user(over: Partial<UserContext> = {}): UserContext {
 const set = (input: { ids: string[]; status: string }, u = user()) => {
   const r = dispatch('set_triage_status', input as never, sweep, u)
   if ('error' in r) throw new Error(r.error)
+  if (!('next' in r)) throw new Error('set_triage_status wrote nothing')
   return r
 }
 
