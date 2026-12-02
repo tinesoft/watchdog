@@ -11,7 +11,7 @@ Both carry read annotations. See the spec, "New tools" and "Page Scan input".
 
 **Status:** ready-for-agent
 
-- [ ] Dispatcher tests: `get_inbox` agrees with the web Inbox rule, including a Threat that became Exploited after it was seen, and excludes triaged and seen ones
-- [ ] Dispatcher tests: a page Scan of supported dependency files finds the same Threats as the Scan view, with no `fetch` available
-- [ ] Both tools are registered in the page; the e2e checks `get_inbox` matches the Inbox count shown in the UI and that the count is unchanged after the call
-- [ ] The stdio `scan_dependencies` behaves exactly as before
+- [x] Dispatcher tests: `get_inbox` agrees with the web Inbox rule, including a Threat that became Exploited after it was seen, and excludes triaged and seen ones
+- [x] Dispatcher tests: a page Scan of supported dependency files finds the same Threats as the Scan view, with no `fetch` available
+- [x] Both tools are registered in the page; the e2e checks `get_inbox` matches the Inbox count shown in the UI and that the count is unchanged after the call
+- [x] The stdio `scan_dependencies` behaves exactly as before
