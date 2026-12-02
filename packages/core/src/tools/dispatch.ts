@@ -9,8 +9,10 @@ import {
   searchThreats,
   searchThreatsTool,
 } from './search-threats.ts'
+import { setNote, setNoteTool } from './set-note.ts'
 import { setTriageStatus, setTriageStatusTool } from './set-triage-status.ts'
 import { sweepStatus, sweepStatusTool } from './sweep-status.ts'
+import { updateStack, updateStackTool } from './update-stack.ts'
 import type { UserContext } from './user.ts'
 
 export type { UserContext } from './user.ts'
@@ -89,6 +91,8 @@ const TOOLS = {
     },
   },
   set_triage_status: { run: setTriageStatus, page: setTriageStatusTool },
+  update_stack: { run: updateStack, page: updateStackTool },
+  set_note: { run: setNote, page: setNoteTool },
 } satisfies Record<
   string,
   {
@@ -117,10 +121,12 @@ export const PAGE_TOOL_NAMES = [
   'get_inbox',
   'scan_dependencies',
   'set_triage_status',
+  'update_stack',
+  'set_note',
 ] as const
 export type PageToolName = (typeof PAGE_TOOL_NAMES)[number]
 /** The Page tools that change the user's state: each answers with the next user context. */
-export type PageWriteName = Extract<PageToolName, 'set_triage_status'>
+export type PageWriteName = Extract<PageToolName, 'set_triage_status' | 'update_stack' | 'set_note'>
 export type PageToolInput<N extends PageToolName> = z.input<
   (typeof TOOLS)[N]['page']['inputSchema']
 >

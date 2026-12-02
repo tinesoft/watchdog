@@ -283,7 +283,7 @@ describe('the Page tool definitions', () => {
     const defs = pageToolDefinitions()
     expect(defs.map(d => d.name)).toEqual(PAGE_TOOL_NAMES)
     const reads = ['search_threats', 'get_threat', 'sweep_status', 'get_inbox', 'scan_dependencies']
-    expect(PAGE_TOOL_NAMES).toEqual([...reads, 'set_triage_status'])
+    expect(PAGE_TOOL_NAMES).toEqual([...reads, 'set_triage_status', 'update_stack', 'set_note'])
     for (const d of defs.filter(d => reads.includes(d.name))) {
       expect(d.annotations).toEqual({ readOnlyHint: true, untrustedContentHint: true })
       expect(d.inputSchema).toMatchObject({ type: 'object' })
