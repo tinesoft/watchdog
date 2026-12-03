@@ -391,11 +391,8 @@ async function readScanFile(file: File): Promise<void> {
   let held: number | null = null
   if (file.size > HOLD_SCAN_FILE) {
     try {
-      const { readContents } = await import('@watchdog-sec/core/tools')
-      held = readContents([{ fileName: file.name, text }]).read.reduce(
-        (n, f) => n + f.deps.length,
-        0,
-      )
+      const { componentCount, readContents } = await import('@watchdog-sec/core/tools')
+      held = componentCount(readContents([{ fileName: file.name, text }]).read)
     } catch (err) {
       console.warn('watchdog: could not load the Scan', err)
       toast('The Scan could not load. Reload the page and try again')
