@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The web Scan view renders from the shared Scan's structured result
-- [ ] Findings, fix commands, OSV.dev results and the "no dependencies found" and "OSV.dev could not be reached" notes are unchanged for every currently supported format
-- [ ] The existing Scan e2e tests pass without changing what they assert
-- [ ] No Scan parsing or matching logic is left in the web app
+- [x] The web Scan view renders from the shared Scan's structured result
+- [x] Findings, fix commands, OSV.dev results and the "no dependencies found" and "OSV.dev could not be reached" notes are unchanged for every currently supported format
+- [x] The existing Scan e2e tests pass without changing what they assert
+- [x] No Scan parsing or matching logic is left in the web app

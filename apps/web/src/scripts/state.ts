@@ -5,16 +5,14 @@ import {
   risk,
   type Category,
   type Dataset,
-  type Dep,
   type FieldReport,
-  type Finding,
-  type OsvHit,
   type Severity,
   type SweepStatus,
   type Threat,
   normalizeStack,
   type TriageStatus,
 } from '@watchdog-sec/core'
+import type { OsvFinding, ScanOutput } from '@watchdog-sec/core/tools'
 
 export type View =
   'inbox' | 'all' | 'stack-feed' | 'triage' | 'scan' | 'stack' | 'reports' | 'sources'
@@ -45,10 +43,12 @@ export interface Persisted {
   showDiscussions: boolean
 }
 
+/** The shared Scan's answer for the dropped or pasted file, then OSV.dev's when asked. */
 export interface ScanOutcome {
-  deps: Dep[]
-  findings: Finding[]
-  osv: OsvHit[] | null
+  /** How many dependencies the file held. */
+  deps: number
+  findings: ScanOutput['findings']
+  osv: OsvFinding[] | null
   note: string
 }
 
