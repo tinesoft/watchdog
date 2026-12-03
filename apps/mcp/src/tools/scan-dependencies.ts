@@ -2,12 +2,10 @@ import { readFile } from 'node:fs/promises'
 import { basename, isAbsolute, resolve } from 'node:path'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 import type { McpServer } from '@modelcontextprotocol/server'
-import { type Dep, queryOsv, readDeps, scanFormatOf } from '@watchdog-sec/core'
+import { readDeps, scanFormatOf } from '@watchdog-sec/core'
 import {
-  depKey,
+  askOsv,
   matchFiles,
-  type OsvFinding,
-  plainDep,
   readContents,
   scanArgsError,
   type ScanInput,
@@ -41,27 +39,9 @@ export function scanHandler(ctx: ToolContext) {
       : readContents(args.contents!)
     const all = matchFiles(read, data.threats)
 
-    let osv: OsvFinding[] = []
-    let osvError: string | undefined
-    if (args.checkOsv) {
-      const flagged = new Set(all.map(f => depKey(f.dep)))
-      // Each dependency once, with the first file that holds it.
-      const fileOf = new Map<string, { dep: Dep; file: string }>()
-      for (const f of read)
-        for (const d of f.deps)
-          if (!fileOf.has(depKey(d)))
-            fileOf.set(depKey(d), { dep: plainDep(d) as Dep, file: f.label })
-      const deps = [...fileOf.values()].map(x => x.dep)
-      try {
-        osv = (await queryOsv(deps, osvFetch(ctx)))
-          .filter(h => !flagged.has(depKey(h.dep)))
-          .map(h => ({ dep: h.dep, file: fileOf.get(depKey(h.dep))!.file, ids: h.ids }))
-      } catch (err) {
-        osvError = /^OSV answered \d+$/.test((err as Error).message)
-          ? (err as Error).message.replace('OSV', 'OSV.dev')
-          : 'OSV.dev could not be reached'
-      }
-    }
+    const { osv, osvError } = args.checkOsv
+      ? await askOsv(read, all, osvFetch(ctx))
+      : { osv: [], osvError: undefined }
 
     const r = scanResult(data, read, skipped, all, osv, osvError)
     return { content: [{ type: 'text' as const, text: r.text }], structuredContent: r.structured }
