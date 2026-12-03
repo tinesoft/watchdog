@@ -381,6 +381,14 @@ describe('scan_dependencies: SPDX SBOMs', () => {
       'c.spdx.json',
       'd.spdx.json',
     ])
-    for (const text of [tagValue, rdf]) expect(scan([{ text }]).structured.files).toEqual([])
+    for (const text of [tagValue, rdf, spdx3Version])
+      expect(scan([{ text }]).structured.files).toEqual([])
+  })
+
+  it('still sniffs an unnamed composer.lock by its packages', () => {
+    const r = scan([
+      { text: '{"packages":[{"name":"laravel/framework","version":"v10.1.0"}],"packages-dev":[]}' },
+    ])
+    expect(r.structured.files).toEqual([{ path: 'contents[0]', format: 'composer.lock', deps: 1 }])
   })
 })

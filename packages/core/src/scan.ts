@@ -101,8 +101,8 @@ export function detectFormat(text: string, fileName = ''): ScanFormat | null {
       if ('lockfileVersion' in j) return 'package-lock.json'
       if (isPipfileLock(j)) return 'Pipfile.lock'
       if (isNugetLock(j)) return 'packages.lock.json'
-      if ('content-hash' in j || (Array.isArray(j.packages) && !('lockfileVersion' in j)))
-        return 'composer.lock'
+      // Any other JSON with packages is no format the Scan reads, such as SPDX 3.0.
+      if ('content-hash' in j || 'packages' in j) return isComposerLock(j) ? 'composer.lock' : null
       return 'package.json'
     } catch {
       return null
@@ -249,6 +249,15 @@ function gemfileLock(text: string): Dep[] {
   for (const m of text.matchAll(/^ {4}([\w.-]+) \((\d[^)\s,]*)\)/gm))
     out.push({ name: m[1]!, version: m[2]!, eco: 'RubyGems' })
   return out
+}
+
+/** A composer.lock: its content hash, or packages that each have a name and a version. */
+function isComposerLock(j: Record<string, unknown>): boolean {
+  if ('content-hash' in j) return true
+  const named = (p: unknown) =>
+    typeof (p as { name?: unknown })?.name === 'string' &&
+    typeof (p as { version?: unknown })?.version === 'string'
+  return Array.isArray(j.packages) && j.packages.length > 0 && j.packages.every(named)
 }
 
 function composerLock(text: string): Dep[] {
