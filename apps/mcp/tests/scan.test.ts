@@ -271,3 +271,33 @@ describe('check_repo', () => {
     expect((osv.messages[0]!.content as { text: string }).text).toContain('`checkOsv: true`')
   })
 })
+
+describe('scan_dependencies on a Python repo', () => {
+  it('reads poetry.lock, uv.lock and Pipfile.lock by name', async () => {
+    const py = mkdtempSync(join(tmpdir(), 'watchdog-scan-py-'))
+    const pkg = (name: string, version: string) =>
+      `[[package]]\nname = "${name}"\nversion = "${version}"\n`
+    writeFileSync(
+      join(py, 'poetry.lock'),
+      `${pkg('django', '4.2.7')}\n[metadata]\nlock-version = "2.0"\n`,
+    )
+    writeFileSync(
+      join(py, 'uv.lock'),
+      `version = 1\nrequires-python = ">=3.11"\n\n${pkg('django', '4.2.7')}`,
+    )
+    writeFileSync(
+      join(py, 'Pipfile.lock'),
+      JSON.stringify({ _meta: {}, default: { django: { version: '==4.2.7' } }, develop: {} }),
+    )
+    const { client } = await connect({ cwd: py })
+    const s = dataOf<Scan>(
+      await scan(client, { paths: ['poetry.lock', 'uv.lock', 'Pipfile.lock'] }),
+    )
+    expect(s.files).toEqual([
+      { path: 'poetry.lock', format: 'poetry.lock', deps: 1 },
+      { path: 'uv.lock', format: 'uv.lock', deps: 1 },
+      { path: 'Pipfile.lock', format: 'Pipfile.lock', deps: 1 },
+    ])
+    expect(s.unparsed).toEqual([])
+  })
+})

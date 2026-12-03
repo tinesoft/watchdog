@@ -4,12 +4,12 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `poetry.lock` is recognised by name and content and parsed to PyPI Deps, names normalised as for `requirements.txt`
-- [ ] `uv.lock` is recognised by name and content and parsed to PyPI Deps; the project itself is not a dependency
-- [ ] `Pipfile.lock` is recognised by name and content, with both `default` and `develop` packages
-- [ ] Findings give `poetry add`, `uv add` or `pipenv install`, pinned to the target version
-- [ ] Hand-written parsers, no new runtime dependency in core, never throwing
-- [ ] MCP `paths` reads the three names; the web format hint lists them
-- [ ] Tested at the shared core Scan with inline contents
+- [x] `poetry.lock` is recognised by name and content and parsed to PyPI Deps, names normalised as for `requirements.txt`
+- [x] `uv.lock` is recognised by name and content and parsed to PyPI Deps; the project itself is not a dependency
+- [x] `Pipfile.lock` is recognised by name and content, with both `default` and `develop` packages
+- [x] Findings give `poetry add`, `uv add` or `pipenv install`, pinned to the target version
+- [x] Hand-written parsers, no new runtime dependency in core, never throwing
+- [x] MCP `paths` reads the three names; the web format hint lists them
+- [x] Tested at the shared core Scan with inline contents

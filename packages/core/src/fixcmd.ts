@@ -1,4 +1,5 @@
 import type { Threat } from './types.ts'
+import { pythonLockFixCommand } from './scan-python.ts'
 import { compareVersions } from './version.ts'
 
 const TOKEN = /v?(\d+(?:\.\d+)+(?:-[0-9A-Za-z.-]+)?)/
@@ -49,7 +50,7 @@ export function fixCommand(
     case 'npm':
       return `npm install ${name}@${version}`
     case 'PyPI':
-      return `pip install ${name}==${version}`
+      return pythonLockFixCommand(name, version, format) ?? `pip install ${name}==${version}`
     case 'Go':
       return name === 'stdlib'
         ? `go mod edit -toolchain=go${version}`

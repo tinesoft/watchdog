@@ -1,6 +1,13 @@
 import { fixCommand, fixTarget } from './fixcmd.ts'
 import { risk } from './risk.ts'
 import type { Threat } from './types.ts'
+import {
+  isPipfileLock,
+  PYTHON_LOCK_FORMATS,
+  pypiName,
+  pythonLockParsers,
+  sniffPythonToml,
+} from './scan-python.ts'
 import { isAffected } from './version.ts'
 
 export type Ecosystem =
@@ -25,6 +32,7 @@ export const SCAN_FORMATS = [
   'gradle.lockfile',
   'packages.lock.json',
   '*.csproj',
+  ...PYTHON_LOCK_FORMATS,
 ] as const
 export type ScanFormat = (typeof SCAN_FORMATS)[number]
 
@@ -55,6 +63,7 @@ export function detectFormat(text: string, fileName = ''): ScanFormat | null {
     try {
       const j = JSON.parse(t) as Record<string, unknown>
       if ('lockfileVersion' in j) return 'package-lock.json'
+      if (isPipfileLock(j)) return 'Pipfile.lock'
       if (isNugetLock(j)) return 'packages.lock.json'
       if ('content-hash' in j || (Array.isArray(j.packages) && !('lockfileVersion' in j)))
         return 'composer.lock'
@@ -66,6 +75,8 @@ export function detectFormat(text: string, fileName = ''): ScanFormat | null {
   if (/<Project[\s>]/.test(t) && t.includes('<PackageReference')) return '*.csproj'
   if (/^\s*<project[\s>]/m.test(t) || t.includes('<dependencies>')) return 'pom.xml'
   if (/^module\s+\S+/m.test(t) || /^require\s/m.test(t)) return 'go.mod'
+  const py = sniffPythonToml(t)
+  if (py) return py
   if (/^\[\[package\]\]/m.test(t)) return 'Cargo.lock'
   if (/dependency locking/.test(t) || /^[\w.-]+:[\w.-]+:[^=\s:]+=/m.test(t))
     return 'gradle.lockfile'
@@ -106,6 +117,7 @@ const parsers: Record<ScanFormat, (text: string) => Dep[]> = {
   'gradle.lockfile': gradleLock,
   'packages.lock.json': nugetLock,
   '*.csproj': csproj,
+  ...pythonLockParsers,
 }
 
 function packageJson(text: string): Dep[] {
@@ -149,7 +161,7 @@ function requirements(text: string): Dep[] {
   const out: Dep[] = []
   for (const line of text.split('\n')) {
     const m = /^\s*([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?\s*===?\s*([^\s;#]+)/.exec(line)
-    if (m) out.push({ name: m[1]!.toLowerCase().replace(/_/g, '-'), version: m[2]!, eco: 'PyPI' })
+    if (m) out.push({ name: pypiName(m[1]!), version: m[2]!, eco: 'PyPI' })
   }
   return out
 }
