@@ -335,7 +335,9 @@ async function runScan(): Promise<void> {
   const contents = [{ ...(e.scanFile ? { fileName: e.scanFile } : {}), text: e.scanText }]
   const r = core.dispatch('scan_dependencies', { contents }, sweepData())
   const deps = 'error' in r ? 0 : r.structured.files.reduce((n, f) => n + f.deps, 0)
-  if ('error' in r || !deps) {
+  const notChecked =
+    'error' in r ? '' : core.notCheckedLine(r.structured.notChecked.map(f => f.reasons))
+  if ('error' in r || (!deps && !notChecked)) {
     e.scan = {
       deps: 0,
       findings: [],
@@ -343,6 +345,7 @@ async function runScan(): Promise<void> {
       unconfirmedTotal: 0,
       osv: null,
       note: 'No dependencies found. Is this one of the supported files?',
+      notChecked: '',
     }
     render()
     return
@@ -355,6 +358,7 @@ async function runScan(): Promise<void> {
     unconfirmedTotal: r.structured.unconfirmedTotal,
     osv: null,
     note: `Checked against ${threats.length} threats in today’s feed.`,
+    notChecked,
   }
   if (e.scanOsv) {
     e.scanBusy = true

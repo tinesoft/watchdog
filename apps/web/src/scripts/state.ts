@@ -54,6 +54,8 @@ export interface ScanOutcome {
   unconfirmedTotal: number
   osv: OsvFinding[] | null
   note: string
+  /** The line on the SBOM components the Scan could not check, or '' when there are none. */
+  notChecked: string
 }
 
 export interface Ephemeral {

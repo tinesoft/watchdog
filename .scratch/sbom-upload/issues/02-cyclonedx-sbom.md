@@ -4,15 +4,15 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Recognised by content (`bomFormat: "CycloneDX"`) and by the names `bom.json`, `sbom.json`, `*.cdx.json`, `*.spdx.json`, `*.sbom.json`
-- [ ] MCP `paths` reads files with those names; a file with an SBOM name whose content is not a supported SBOM is skipped as not parseable
-- [ ] Package URLs map to all eight ecosystems: scoped npm as `@scope/name`, PyPI names normalised, Maven `namespace:name`, Go and Packagist `namespace/name`, with percent-encoding decoded; the version falls back to the component's version field
-- [ ] Nested components are scanned; `metadata.component` is not a dependency
-- [ ] Findings from an SBOM give the ecosystem's default fix command
-- [ ] The shared Scan's result carries `notChecked` per file, keyed by reason: unsupported package-URL type (by type, such as `deb`), `no version`, `no package URL`; empty for lockfiles and manifests
-- [ ] The text summary gives one not-checked line with its breakdown, after findings; the web Scan view shows the same line
-- [ ] With "Check with OSV.dev", not-checked components are never sent
-- [ ] Tested at the shared core Scan with inline contents, plus one MCP `paths` test for the file names and the skipped fake SBOM
-- [ ] The web format hint lists CycloneDX
+- [x] Recognised by content (`bomFormat: "CycloneDX"`) and by the names `bom.json`, `sbom.json`, `*.cdx.json`, `*.spdx.json`, `*.sbom.json`
+- [x] MCP `paths` reads files with those names; a file with an SBOM name whose content is not a supported SBOM is skipped as not parseable
+- [x] Package URLs map to all eight ecosystems: scoped npm as `@scope/name`, PyPI names normalised, Maven `namespace:name`, Go and Packagist `namespace/name`, with percent-encoding decoded; the version falls back to the component's version field
+- [x] Nested components are scanned; `metadata.component` is not a dependency
+- [x] Findings from an SBOM give the ecosystem's default fix command
+- [x] The shared Scan's result carries `notChecked` per file, keyed by reason: unsupported package-URL type (by type, such as `deb`), `no version`, `no package URL`; empty for lockfiles and manifests
+- [x] The text summary gives one not-checked line with its breakdown, after findings; the web Scan view shows the same line
+- [x] With "Check with OSV.dev", not-checked components are never sent
+- [x] Tested at the shared core Scan with inline contents, plus one MCP `paths` test for the file names and the skipped fake SBOM
+- [x] The web format hint lists CycloneDX
