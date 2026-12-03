@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { basename, isAbsolute, resolve } from 'node:path'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 import type { McpServer } from '@modelcontextprotocol/server'
-import { readDeps, scanFormatOf } from '@watchdog-sec/core'
+import { isScanName, readScan } from '@watchdog-sec/core'
 import {
   askOsv,
   matchFiles,
@@ -63,8 +63,7 @@ async function readPaths(ctx: ToolContext, paths: string[]) {
   const read: ScannedFile[] = []
   const skipped: SkippedFile[] = []
   for (const p of paths) {
-    const format = scanFormatOf(basename(p))
-    if (!format) {
+    if (!isScanName(basename(p))) {
       skipped.push({ label: p, why: 'not a Scan format' })
       continue
     }
@@ -76,8 +75,8 @@ async function readPaths(ctx: ToolContext, paths: string[]) {
       skipped.push({ label: p, why: 'not found' })
       continue
     }
-    const deps = readDeps(body, basename(p))
-    if (deps) read.push({ label: p, format, deps })
+    const r = readScan(body, basename(p))
+    if (r) read.push({ label: p, ...r })
     else skipped.push({ label: p, why: 'not parseable' })
   }
   return { read, skipped }

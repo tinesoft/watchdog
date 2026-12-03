@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server'
-import { SCAN_FORMATS } from '@watchdog-sec/core'
+import { SCAN_NAMES } from '@watchdog-sec/core'
 import * as z from 'zod/v4'
 
 export function registerCheckRepo(server: McpServer): void {
@@ -28,7 +28,7 @@ export function registerCheckRepo(server: McpServer): void {
             text: [
               `Check the dependencies under \`${path}\` against watchdog's Threat feed.`,
               '',
-              `1. Find the dependency files under \`${path}\` whose name is one of ${SCAN_FORMATS.map(f => `\`${f}\``).join(', ')}. Skip \`node_modules\`, \`vendor\` and \`.git\`.`,
+              `1. Find the dependency files under \`${path}\` whose name is one of ${SCAN_NAMES.map(f => `\`${f}\``).join(', ')}. Skip \`node_modules\`, \`vendor\` and \`.git\`.`,
               `2. Call \`scan_dependencies\` once, with all their paths in \`paths\`${checkOsv === 'true' ? ' and `checkOsv: true`' : ''}.`,
               '3. Report the findings in Risk order, as the tool returns them: the Exploited ones first, each with its `cmd` (or "no fixed version known").',
               '4. Call `get_threat` only for the Exploited findings, to give their KEV required action (`kevAction`).',

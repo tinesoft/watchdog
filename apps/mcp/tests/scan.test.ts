@@ -301,3 +301,34 @@ describe('scan_dependencies on a Python repo', () => {
     expect(s.unparsed).toEqual([])
   })
 })
+
+describe('scan_dependencies on a repo with SBOMs', () => {
+  it('reads files with SBOM names, and skips one that is not an SBOM', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'watchdog-scan-sbom-'))
+    const bom = (purl: string) =>
+      JSON.stringify({ bomFormat: 'CycloneDX', specVersion: '1.5', components: [{ purl }] })
+    writeFileSync(join(dir, 'bom.json'), bom('pkg:npm/next@14.1.0'))
+    writeFileSync(join(dir, 'app.cdx.json'), bom('pkg:deb/debian/libc6@2.36'))
+    writeFileSync(join(dir, 'image.sbom.json'), bom('pkg:cargo/tokio@1.37.0'))
+    mkdirSync(join(dir, 'fake'))
+    writeFileSync(join(dir, 'fake', 'bom.json'), `{ "dependencies": { "x": "${SECRET}" } }`)
+    const { client } = await connect({ cwd: dir })
+    const s = dataOf<Scan & { notChecked: unknown[] }>(
+      await scan(client, {
+        paths: ['bom.json', 'app.cdx.json', 'image.sbom.json', 'fake/bom.json'],
+      }),
+    )
+    expect(s.files).toEqual([
+      { path: 'bom.json', format: 'CycloneDX', deps: 1 },
+      { path: 'app.cdx.json', format: 'CycloneDX', deps: 0 },
+      { path: 'image.sbom.json', format: 'CycloneDX', deps: 1 },
+    ])
+    expect(s.findings.map(f => [f.dep.name, f.file, f.cmd])).toContainEqual([
+      'next',
+      'bom.json',
+      expect.stringContaining('npm install next@'),
+    ])
+    expect(s.notChecked).toEqual([{ file: 'app.cdx.json', count: 1, reasons: { deb: 1 } }])
+    expect(s.unparsed).toEqual(['fake/bom.json'])
+  })
+})
