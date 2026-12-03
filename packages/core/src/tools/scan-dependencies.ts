@@ -1,5 +1,6 @@
 import * as z from 'zod/v4'
 import { fixNote } from '../fixcmd.ts'
+import { queryOsv } from '../osv.ts'
 import { risk } from '../risk.ts'
 import {
   type Dep,
@@ -171,6 +172,51 @@ export function matchFiles(read: ScannedFile[], threats: Threat[]): FileFinding[
 
 export const depKey = (d: Dep) => `${d.eco}:${d.name}@${d.version}`
 export const plainDep = (d: Dep) => ({ name: d.name, version: d.version, eco: d.eco })
+
+/**
+ * OSV.dev's answer for the files' dependencies, less those the feed already flagged: each
+ * dependency asked once, with the first file that holds it. The caller's own request (ADR 0001),
+ * made only when the user asks; a failed one gives `osvError` and the Scan still stands.
+ */
+export async function askOsv(
+  read: ScannedFile[],
+  all: FileFinding[],
+  fetchFn: typeof fetch = fetch,
+): Promise<{ osv: OsvFinding[]; osvError?: string }> {
+  const flagged = new Set(all.map(f => depKey(f.dep)))
+  const fileOf = new Map<string, { dep: Dep; file: string }>()
+  for (const f of read)
+    for (const d of f.deps)
+      if (!fileOf.has(depKey(d))) fileOf.set(depKey(d), { dep: plainDep(d) as Dep, file: f.label })
+  try {
+    const hits = await queryOsv(
+      [...fileOf.values()].map(x => x.dep),
+      fetchFn,
+    )
+    return {
+      osv: hits
+        .filter(h => !flagged.has(depKey(h.dep)))
+        .map(h => ({ dep: h.dep, file: fileOf.get(depKey(h.dep))!.file, ids: h.ids })),
+    }
+  } catch (err) {
+    return {
+      osv: [],
+      osvError: /^OSV answered \d+$/.test((err as Error).message)
+        ? (err as Error).message.replace('OSV', 'OSV.dev')
+        : 'OSV.dev could not be reached',
+    }
+  }
+}
+
+/** The OSV.dev step for files passed inline, after their Scan: see `askOsv`. */
+export function askOsvAbout(
+  contents: NonNullable<ScanInput['contents']>,
+  threats: Threat[],
+  fetchFn: typeof fetch = fetch,
+): Promise<{ osv: OsvFinding[]; osvError?: string }> {
+  const { read } = readContents(contents)
+  return askOsv(read, matchFiles(read, threats), fetchFn)
+}
 
 /** The Scan's result from the files read, their findings and, when asked, OSV.dev's answer. */
 export function scanResult(
