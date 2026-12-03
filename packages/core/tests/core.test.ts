@@ -75,6 +75,66 @@ describe('versions', () => {
     expect(isAffected('1.0.0', 'Cloud service')).toBe(false)
     expect(isAffected('1.0.0', null)).toBe(false)
   })
+  it('orders PEP 440 post-releases after their release', () => {
+    expect(compareVersions('2.31.0.post1', '2.31.0')).toBe(1)
+    expect(compareVersions('1.0.post1', '1.0.0')).toBe(1)
+    expect(compareVersions('1.0.post1', '1.0.1')).toBe(-1)
+    expect(isAffected('2.31.0.post1', '<= 2.31.0')).toBe(false)
+  })
+  it('orders PEP 440 dev releases before the alpha, and spellings alike', () => {
+    expect(compareVersions('2.0.0.dev1', '2.0.0a1')).toBe(-1)
+    expect(compareVersions('2.0.0a1.dev2', '2.0.0a1')).toBe(-1)
+    expect(compareVersions('1.0.post1.dev1', '1.0.post1')).toBe(-1)
+    expect(compareVersions('2.0.0rc1', '2.0.0-rc1')).toBe(0)
+    expect(compareVersions('2.0.0rc2', '2.0.0b3')).toBe(1)
+    expect(isAffected('2.0.0.dev1', '>= 2.0.0a1')).toBe(false)
+  })
+  it('orders Maven qualifiers as Maven does', () => {
+    expect(compareVersions('5.4.24.Final', '5.4.24')).toBe(0)
+    expect(compareVersions('5.3.0.RELEASE', '5.3.0')).toBe(0)
+    expect(compareVersions('1.2.3.GA', '1.2.3')).toBe(0)
+    expect(compareVersions('6.0.0.RC1', '6.0.0.Final')).toBe(-1)
+    expect(compareVersions('5.3.0.M2', '5.3.0.RC1')).toBe(-1)
+    expect(compareVersions('5.3.0-SNAPSHOT', '5.3.0.RC1')).toBe(1)
+    expect(compareVersions('5.3.0-SNAPSHOT', '5.3.0')).toBe(-1)
+    expect(compareVersions('3.2.1-SP1', '3.2.1')).toBe(1)
+    expect(compareVersions('3.2.1-SP1', '3.2.2')).toBe(-1)
+    expect(compareVersions('32.0.0-jre', '32.0.0-android')).toBe(1)
+    expect(isAffected('5.4.24.Final', '< 5.4.24')).toBe(false)
+    expect(isAffected('3.2.1-SP1', '<= 3.2.1')).toBe(false)
+    expect(isAffected('6.0.0.Final', '< 6.0.0.RC2')).toBe(false)
+    expect(isAffected('31.1-jre', '< 32.0.0-android')).toBe(true)
+  })
+  it('orders Go pseudo-versions before the release they lead to', () => {
+    expect(
+      compareVersions('v0.0.0-20200622213623-75b288015ac9', 'v0.0.0-20201216223049-8b5274cf687f'),
+    ).toBe(-1)
+    expect(compareVersions('v0.0.0-20200622213623-75b288015ac9', 'v0.1.0')).toBe(-1)
+    expect(compareVersions('v1.8.1-0.20230203172020-98cc991a3e6e', 'v1.8.1')).toBe(-1)
+    expect(compareVersions('v1.8.1-0.20230203172020-98cc991a3e6e', 'v1.8.0')).toBe(1)
+    expect(compareVersions('v1.8.1-0.20230203172020-98cc991a3e6e', 'v1.8.1-rc.1')).toBe(-1)
+    expect(compareVersions('v1.8.1-rc.1.0.20230203172020-98cc991a3e6e', 'v1.8.1-rc.1')).toBe(1)
+    expect(compareVersions('v1.8.1-rc.1.0.20230203172020-98cc991a3e6e', 'v1.8.1-rc.2')).toBe(-1)
+    expect(isAffected('v1.8.1-0.20230203172020-98cc991a3e6e', '>= 1.8.1')).toBe(false)
+    expect(
+      isAffected('v0.0.0-20200622213623-75b288015ac9', '< 0.0.0-20201216223049-8b5274cf687f'),
+    ).toBe(true)
+  })
+  it('ignores Go build metadata such as +incompatible', () => {
+    expect(compareVersions('v20.10.0+incompatible', 'v20.10.0')).toBe(0)
+    expect(isAffected('v20.10.0+incompatible', '< 20.10.0')).toBe(false)
+  })
+  it('orders Ruby .pre and .rc releases as RubyGems does', () => {
+    expect(compareVersions('7.1.0.rc1', '7.1.0')).toBe(-1)
+    expect(compareVersions('7.1.0.rc1', '7.1.0.beta1')).toBe(1)
+    expect(compareVersions('2.4.0.pre.1', '2.4.0.rc.1')).toBe(-1)
+    expect(compareVersions('2.4.0.pre.2', '2.4.0.pre.1')).toBe(1)
+    expect(compareVersions('2.4.0.pre', '2.3.9')).toBe(1)
+    expect(compareVersions('4.0.0.beta10', '4.0.0.beta9')).toBe(1)
+    expect(compareVersions('1.11.0.rc10', '1.11.0.rc9')).toBe(1)
+    expect(isAffected('7.1.0.rc1', '>= 7.1.0')).toBe(false)
+    expect(isAffected('4.0.0.beta10', '< 4.0.0.beta9')).toBe(false)
+  })
 })
 
 describe('dependency files', () => {
