@@ -1,4 +1,5 @@
 import type { Threat } from './types.ts'
+import { JS_ADD } from './scan-js.ts'
 import { pythonLockFixCommand } from './scan-python.ts'
 import { compareVersions } from './version.ts'
 
@@ -48,7 +49,7 @@ export function fixCommand(
   const name = t.pkg
   switch (t.eco) {
     case 'npm':
-      return `npm install ${name}@${version}`
+      return `${(format && JS_ADD[format as keyof typeof JS_ADD]) || 'npm install'} ${name}@${version}`
     case 'PyPI':
       return pythonLockFixCommand(name, version, format) ?? `pip install ${name}==${version}`
     case 'Go':
