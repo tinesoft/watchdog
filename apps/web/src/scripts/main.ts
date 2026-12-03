@@ -76,6 +76,7 @@ const e: Ephemeral = {
   offline: false,
   scanText: '',
   scanFile: '',
+  scanHeld: null,
   scanOsv: false,
   scanBusy: false,
   scan: null,
@@ -376,13 +377,42 @@ async function runScan(): Promise<void> {
   render()
 }
 
+/** The largest file the Scan view reads. */
+const MAX_SCAN_FILE = 50_000_000
+/** A dropped file over this is kept out of the paste box, which would freeze the tab drawing it. */
+const HOLD_SCAN_FILE = 200_000
+
 async function readScanFile(file: File): Promise<void> {
-  if (file.size > 5_000_000) {
+  if (file.size > MAX_SCAN_FILE) {
     toast('That file is too large to scan')
     return
   }
-  e.scanText = await file.text()
+  const text = await file.text()
+  let held: number | null = null
+  if (file.size > HOLD_SCAN_FILE) {
+    try {
+      const { readContents } = await import('@watchdog-sec/core/tools')
+      held = readContents([{ fileName: file.name, text }]).read.reduce(
+        (n, f) => n + f.deps.length,
+        0,
+      )
+    } catch (err) {
+      console.warn('watchdog: could not load the Scan', err)
+      toast('The Scan could not load. Reload the page and try again')
+      return
+    }
+  }
+  e.scanText = text
   e.scanFile = file.name
+  e.scanHeld = held
+  e.scan = null
+  render()
+}
+
+function clearScanFile(): void {
+  e.scanText = ''
+  e.scanFile = ''
+  e.scanHeld = null
   e.scan = null
   render()
 }
@@ -585,6 +615,7 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
   },
   'alerts-on': () => void toggleAlertsOn(),
   'scan-run': () => void runScan(),
+  'scan-clear': clearScanFile,
   'alert-level': a => {
     p = { ...p, alertLevel: a as AlertLevel }
     commit()

@@ -4,10 +4,10 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Files up to 50 MB are accepted; a larger one gets the existing "too large" toast
-- [ ] A dropped file over the threshold shows its name and component count, not its text
-- [ ] Clearing it empties the Scan and shows the paste box again
-- [ ] Small dropped files and pasting behave as before
-- [ ] One Playwright test drops a generated large lockfile and sees the name and count, then a finding after Scanning
+- [x] Files up to 50 MB are accepted; a larger one gets the existing "too large" toast
+- [x] A dropped file over the threshold shows its name and component count, not its text
+- [x] Clearing it empties the Scan and shows the paste box again
+- [x] Small dropped files and pasting behave as before
+- [x] One Playwright test drops a generated large lockfile and sees the name and count, then a finding after Scanning
