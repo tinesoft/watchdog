@@ -1,3 +1,38 @@
+## 1.3.0 (2026-12-03)
+
+### 🚀 Features
+
+- **core:** scan SPDX 2.x JSON SBOMs like CycloneDX ones ([003f9e7](https://github.com/tinesoft/watchdog/commit/003f9e7))
+- **web:** hold a large dropped file out of the Scan paste box ([3a37bb9](https://github.com/tinesoft/watchdog/commit/3a37bb9))
+- **web:** show a CycloneDX SBOM's not-checked line in the Scan view ([555752a](https://github.com/tinesoft/watchdog/commit/555752a))
+- **web:** show Unconfirmed Threats in the Scan view after the findings ([6a8431e](https://github.com/tinesoft/watchdog/commit/6a8431e))
+- **web:** list the Yarn, pnpm and Bun lockfiles in the Scan format hint ([8d544f9](https://github.com/tinesoft/watchdog/commit/8d544f9))
+- **core:** scan poetry.lock, uv.lock and Pipfile.lock with each tool's fix command ([d6809bc](https://github.com/tinesoft/watchdog/commit/d6809bc))
+- **web:** show WebMCP support in a 🧪 button and a Settings tab, from the design ([c53d06f](https://github.com/tinesoft/watchdog/commit/c53d06f))
+- **core:** say in each Page tool that a failure comes back as { error } ([be640ca](https://github.com/tinesoft/watchdog/commit/be640ca))
+- **web:** emit one origin-trial meta tag per WebMCP token ([6577e97](https://github.com/tinesoft/watchdog/commit/6577e97))
+- **web:** say in Settings → Your data that the tab offers Page tools ([3347351](https://github.com/tinesoft/watchdog/commit/3347351))
+- **web:** let an agent update the Stack and notes, with an Undo toast ([2489cc2](https://github.com/tinesoft/watchdog/commit/2489cc2))
+- **web:** let an agent set Triage status, with an Undo toast ([0340de0](https://github.com/tinesoft/watchdog/commit/0340de0))
+- **web:** offer search, read and Sweep status as Page tools ([48fba78](https://github.com/tinesoft/watchdog/commit/48fba78))
+- **core:** add the shared tool contract behind one dispatcher ([c265fce](https://github.com/tinesoft/watchdog/commit/c265fce))
+
+### 🩹 Fixes
+
+- **web:** count a held SBOM's not-checked components too ([376e011](https://github.com/tinesoft/watchdog/commit/376e011))
+- **core:** order PEP 440, Maven, Go and Ruby versions as their ecosystems do ([79423e0](https://github.com/tinesoft/watchdog/commit/79423e0))
+- **web:** say the app, not the tab, offers Page tools, from the design ([c4ead82](https://github.com/tinesoft/watchdog/commit/c4ead82))
+- **web:** word the WebMCP tab so it holds when WebMCP is off, from the design ([ab3acaf](https://github.com/tinesoft/watchdog/commit/ab3acaf))
+- **web:** keep Page tools offered when one registration or the module load fails ([821e555](https://github.com/tinesoft/watchdog/commit/821e555))
+- **web:** show the collapsed sidebar's tooltips above the main column ([448710b](https://github.com/tinesoft/watchdog/commit/448710b))
+- **web:** keep cached data stale until a refresh brings fresh data ([d10671e](https://github.com/tinesoft/watchdog/commit/d10671e))
+- **web:** undo only the agent's write, in its own toast ([8a34438](https://github.com/tinesoft/watchdog/commit/8a34438))
+- **web:** keep open tabs in sync through storage events ([fab683b](https://github.com/tinesoft/watchdog/commit/fab683b))
+
+### ❤️ Thank You
+
+- Tine Kondo @tinesoft
+
 ## 1.2.0 (2026-12-02)
 
 ### 🚀 Features

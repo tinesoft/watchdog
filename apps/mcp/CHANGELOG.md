@@ -1,3 +1,31 @@
+## 1.0.2 (2026-12-03)
+
+### 🚀 Features
+
+- **core:** scan SPDX 2.x JSON SBOMs like CycloneDX ones ([003f9e7](https://github.com/tinesoft/watchdog/commit/003f9e7))
+- **web:** hold a large dropped file out of the Scan paste box ([3a37bb9](https://github.com/tinesoft/watchdog/commit/3a37bb9))
+- **web:** show a CycloneDX SBOM's not-checked line in the Scan view ([555752a](https://github.com/tinesoft/watchdog/commit/555752a))
+- **core:** scan CycloneDX SBOMs and say which components were not checked ([1965a28](https://github.com/tinesoft/watchdog/commit/1965a28))
+- **web:** show Unconfirmed Threats in the Scan view after the findings ([6a8431e](https://github.com/tinesoft/watchdog/commit/6a8431e))
+- **web:** list the Yarn, pnpm and Bun lockfiles in the Scan format hint ([8d544f9](https://github.com/tinesoft/watchdog/commit/8d544f9))
+- **core:** read yarn.lock, pnpm-lock.yaml and bun.lock in a Scan ([e3dec91](https://github.com/tinesoft/watchdog/commit/e3dec91))
+- **core:** scan poetry.lock, uv.lock and Pipfile.lock with each tool's fix command ([d6809bc](https://github.com/tinesoft/watchdog/commit/d6809bc))
+- **web:** show WebMCP support in a 🧪 button and a Settings tab, from the design ([c53d06f](https://github.com/tinesoft/watchdog/commit/c53d06f))
+- **core:** say in each Page tool that a failure comes back as { error } ([be640ca](https://github.com/tinesoft/watchdog/commit/be640ca))
+- **web:** offer search, read and Sweep status as Page tools ([48fba78](https://github.com/tinesoft/watchdog/commit/48fba78))
+- **core:** add the shared tool contract behind one dispatcher ([c265fce](https://github.com/tinesoft/watchdog/commit/c265fce))
+
+### 🩹 Fixes
+
+- **core:** order PEP 440, Maven, Go and Ruby versions as their ecosystems do ([79423e0](https://github.com/tinesoft/watchdog/commit/79423e0))
+- **web:** say the app, not the tab, offers Page tools, from the design ([c4ead82](https://github.com/tinesoft/watchdog/commit/c4ead82))
+- **web:** word the WebMCP tab so it holds when WebMCP is off, from the design ([ab3acaf](https://github.com/tinesoft/watchdog/commit/ab3acaf))
+- **core:** write nothing when a triage or note call changes nothing; get_inbox is Page-only ([bf1bf59](https://github.com/tinesoft/watchdog/commit/bf1bf59))
+
+### ❤️ Thank You
+
+- Tine Kondo @tinesoft
+
 ## 1.0.1 (2026-12-02)
 
 ### 🚀 Features
