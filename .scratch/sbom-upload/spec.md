@@ -1,6 +1,6 @@
 # Spec: SBOMs and more lockfiles as Scan inputs
 
-Status: ready-for-agent
+Status: resolved
 
 A Scan already matches dependency files against the collected Threats by ecosystem, package and version. This spec widens what a Scan can read (CycloneDX and SPDX SBOMs, and six more lockfiles), and makes the result honest about what it could not check: dependencies whose Threats have unknown affected versions (**Unconfirmed**), and SBOM components no ecosystem covers (**not checked**). It moves the web Scan view onto the shared Scan in core, so the web app, the Page tool and the MCP server give the same answer.
 
