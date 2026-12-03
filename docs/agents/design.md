@@ -23,7 +23,7 @@ Grep the local copy when it is current. When the design changed in the artifact,
 
 ## Changing the design first
 
-A UI change the design doesn't show yet goes into the artifact before the code.
+A UI change the design doesn't show yet goes into the artifact before the code. When a spec splits into tickets, that change gets its own design ticket, and it blocks the UI tickets that build it: parallel implementers can't each publish to the one artifact.
 
 1. Artifact `read` with only the `url`: a publish is refused until the entry page has been read. Its header names the same artifact as `https://claude.ai/artifact/CzGEKvMkouA1B3s8uoC4q8`; publish to that link.
 2. Artifact `read` with `paths: ["project/Main.dc.html"]` and `out_dir: <root>`, a scratchpad folder. The copy lands at `<root>/project/Main.dc.html`; edit it there.
@@ -34,7 +34,7 @@ A UI change the design doesn't show yet goes into the artifact before the code.
 
 Screenshot the changed state at the target viewport (390px for mobile) and look at it before reporting done. `e2e/mobile.spec.ts` guards sideways overflow only.
 
-Run the browser tests with `pnpm nx e2e web`; set `E2E_PORT=4322` when a dev server holds 4321.
+Run the browser tests with `pnpm nx e2e web`; the preview server takes a free port unless `E2E_PORT` pins one.
 
 From `apps/web`, `node scripts/shot.ts --width 390 --click "All threats" out.png` builds, serves, shoots and stops the server; its header lists the options (`--wheel`, `--wait`, `--no-build`, ...). Write shots to the scratchpad.
 

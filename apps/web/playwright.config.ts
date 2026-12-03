@@ -1,7 +1,17 @@
+import { execFileSync } from 'node:child_process'
 import { defineConfig } from '@playwright/test'
 
-/** E2E_PORT moves the preview server off 4321 when an `astro dev` already holds that port. */
-const port = Number(process.env.E2E_PORT ?? 4321)
+// A free port by default, so a dev server or another run never holds it. Workers inherit
+// E2E_PORT from the runner, so they read the same port it picked. Set E2E_PORT to pin one.
+process.env.E2E_PORT ??= execFileSync(
+  process.execPath,
+  [
+    '-e',
+    "const s=require('net').createServer().listen(0,()=>{process.stdout.write(String(s.address().port));s.close()})",
+  ],
+  { encoding: 'utf8' },
+)
+const port = Number(process.env.E2E_PORT)
 const base = `http://localhost:${port}/watchdog/`
 
 export default defineConfig({
