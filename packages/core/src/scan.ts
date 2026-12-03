@@ -14,6 +14,7 @@ import {
   type NotChecked,
   SBOM_NAMES,
   type SbomFormat,
+  type SbomRead,
   sbomParsers,
   sniffSbom,
 } from './scan-sbom.ts'
@@ -144,34 +145,37 @@ export function readScan(text: string, fileName = ''): ScanRead | null {
   const format = detectFormat(text, fileName)
   if (!format) return null
   try {
-    const { deps, notChecked } =
-      format in sbomParsers
-        ? sbomParsers[format as SbomFormat](text)
-        : { deps: parsers[format as LockFormat](text), notChecked: {} }
+    const { deps, notChecked } = parsers[format](text)
     return { format, deps: unique(deps).map(d => ({ ...d, format })), notChecked }
   } catch {
     return null
   }
 }
 
-type LockFormat = (typeof SCAN_FORMATS)[number]
+/** A lockfile or manifest parser: these hold only packages the Scan supports. */
+const lock =
+  (parse: (text: string) => Dep[]) =>
+  (text: string): SbomRead => ({ deps: parse(text), notChecked: {} })
 
-const parsers: Record<LockFormat, (text: string) => Dep[]> = {
-  'package.json': packageJson,
-  'package-lock.json': packageLock,
-  'requirements.txt': requirements,
-  'go.mod': goMod,
-  'Cargo.lock': cargoLock,
-  'Gemfile.lock': gemfileLock,
-  'composer.lock': composerLock,
-  'pom.xml': pomXml,
-  'gradle.lockfile': gradleLock,
-  'packages.lock.json': nugetLock,
-  '*.csproj': csproj,
-  'yarn.lock': yarnLock,
-  'pnpm-lock.yaml': pnpmLock,
-  'bun.lock': bunLock,
-  ...pythonLockParsers,
+const parsers: Record<ScanFormat, (text: string) => SbomRead> = {
+  'package.json': lock(packageJson),
+  'package-lock.json': lock(packageLock),
+  'requirements.txt': lock(requirements),
+  'go.mod': lock(goMod),
+  'Cargo.lock': lock(cargoLock),
+  'Gemfile.lock': lock(gemfileLock),
+  'composer.lock': lock(composerLock),
+  'pom.xml': lock(pomXml),
+  'gradle.lockfile': lock(gradleLock),
+  'packages.lock.json': lock(nugetLock),
+  '*.csproj': lock(csproj),
+  'yarn.lock': lock(yarnLock),
+  'pnpm-lock.yaml': lock(pnpmLock),
+  'bun.lock': lock(bunLock),
+  'poetry.lock': lock(pythonLockParsers['poetry.lock']),
+  'uv.lock': lock(pythonLockParsers['uv.lock']),
+  'Pipfile.lock': lock(pythonLockParsers['Pipfile.lock']),
+  ...sbomParsers,
 }
 
 function packageJson(text: string): Dep[] {
@@ -343,6 +347,9 @@ export interface Finding {
 }
 
 const byRisk = (a: Threat, b: Threat) => risk(b, false) - risk(a, false)
+/** Risk order for matches, each with its Threats in Risk order: by its top Threat. */
+export const byTopRisk = (a: { threats: Threat[] }, b: { threats: Threat[] }) =>
+  byRisk(a.threats[0]!, b.threats[0]!)
 
 /** Findings in Risk order: Exploited first, then CVSS, each with its Threats in Risk order. */
 export function matchDeps(deps: Dep[], threats: Threat[]): Finding[] {
@@ -365,7 +372,7 @@ export function matchDeps(deps: Dep[], threats: Threat[]): Finding[] {
       cmd: target ? fixCommand({ eco: dep.eco, pkg: dep.name }, target, dep.format) : '',
     })
   }
-  return out.sort((a, b) => byRisk(a.threats[0]!, b.threats[0]!))
+  return out.sort(byTopRisk)
 }
 
 /** A dependency whose package some Threats name, but whose version they cannot be checked against. */
@@ -392,7 +399,7 @@ export function unconfirmedDeps(deps: Dep[], threats: Threat[]): UnconfirmedMatc
       .sort(byRisk)
     if (hits.length) out.push({ dep, threats: hits })
   }
-  return out.sort((a, b) => byRisk(a.threats[0]!, b.threats[0]!))
+  return out.sort(byTopRisk)
 }
 
 // ---- alerts ---------------------------------------------------------------

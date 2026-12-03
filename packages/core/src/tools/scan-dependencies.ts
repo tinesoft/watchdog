@@ -1,8 +1,8 @@
 import * as z from 'zod/v4'
 import { fixNote } from '../fixcmd.ts'
 import { queryOsv } from '../osv.ts'
-import { risk } from '../risk.ts'
 import {
+  byTopRisk,
   type Dep,
   type Finding,
   matchDeps,
@@ -212,14 +212,14 @@ export function readContents(contents: NonNullable<ScanInput['contents']>) {
 export function matchFiles(read: ScannedFile[], threats: Threat[]): FileFinding[] {
   return read
     .flatMap(f => matchDeps(f.deps, threats).map(x => ({ ...x, file: f.label })))
-    .sort((a, b) => risk(b.threats[0]!, false) - risk(a.threats[0]!, false))
+    .sort(byTopRisk)
 }
 
 /** Every dependency with Unconfirmed Threats in the files, in Risk order. */
 export function unconfirmedFiles(read: ScannedFile[], threats: Threat[]): FileUnconfirmed[] {
   return read
     .flatMap(f => unconfirmedDeps(f.deps, threats).map(x => ({ ...x, file: f.label })))
-    .sort((a, b) => risk(b.threats[0]!, false) - risk(a.threats[0]!, false))
+    .sort(byTopRisk)
 }
 
 export const depKey = (d: Dep) => `${d.eco}:${d.name}@${d.version}`
@@ -314,7 +314,15 @@ export function scanResult(
     text: text(
       env,
       data.now,
-      scanText(read, findings, all.length, allUnconfirmed.length, osv, osvError, skipped),
+      scanText({
+        read,
+        findings,
+        total: all.length,
+        unconfirmed: allUnconfirmed.length,
+        osv,
+        osvError,
+        skipped,
+      }),
     ),
   }
 }
@@ -349,15 +357,24 @@ export function scanDependencies(
   return scanResult(data, read, skipped, matchFiles(read, data.threats))
 }
 
-function scanText(
-  read: ScannedFile[],
-  findings: FileFinding[],
-  total: number,
-  unconfirmed: number,
-  osv: OsvFinding[],
-  osvError: string | undefined,
-  skipped: SkippedFile[],
-): string[] {
+function scanText({
+  read,
+  findings,
+  total,
+  unconfirmed,
+  osv,
+  osvError,
+  skipped,
+}: {
+  read: ScannedFile[]
+  findings: FileFinding[]
+  /** Every finding, including those left out of `findings`. */
+  total: number
+  unconfirmed: number
+  osv: OsvFinding[]
+  osvError: string | undefined
+  skipped: SkippedFile[]
+}): string[] {
   const deps = read.reduce((n, f) => n + f.deps.length, 0)
   const lines: string[] = []
   if (osvError)
