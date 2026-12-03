@@ -48,6 +48,10 @@ export interface ScanOutcome {
   /** How many dependencies the file held. */
   deps: number
   findings: ScanOutput['findings']
+  /** Dependencies whose Threats' affected versions are unknown, after the findings. */
+  unconfirmed: ScanOutput['unconfirmed']
+  /** How many dependencies have Unconfirmed Threats, including any left out of `unconfirmed`. */
+  unconfirmedTotal: number
   osv: OsvFinding[] | null
   note: string
 }

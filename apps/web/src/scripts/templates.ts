@@ -22,6 +22,7 @@ import {
   type Ephemeral,
   type Persisted,
   type Row,
+  type ScanOutcome,
   type SettingsTab,
   type View,
 } from './state'
@@ -603,6 +604,21 @@ ${r.cves.length ? `<div style="display: flex; flex-wrap: wrap; gap: 6px; align-i
 const SAMPLE_SCAN =
   '{\n  "dependencies": {\n    "next": "14.1.0",\n    "follow-redirects": "1.15.5",\n    "@modelcontextprotocol/inspector": "0.13.0"\n  }\n}'
 
+/** Threats whose package matches but whose affected versions are unknown: their fixed text, no command. */
+function unconfirmedSection(s: ScanOutcome): string {
+  if (!s.unconfirmed.length) return ''
+  const more = s.unconfirmedTotal - s.unconfirmed.length
+  return `<section aria-labelledby="wd-scan-unconfirmed" style="display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line)"><h2 id="wd-scan-unconfirmed" class="mono" style="margin: 0; font-size: 14px">${s.unconfirmedTotal} Unconfirmed</h2><span style="font-size: 13px; color: var(--muted)">These packages have Threats whose affected versions are unknown. Check your version against the fixed text.</span>
+${s.unconfirmed
+  .map(
+    u => `<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line)"><span class="mono" style="font-weight: 600; font-size: 14px">${esc(u.dep.name)} <span style="color: var(--dim)">${esc(u.dep.version)}</span></span>
+${u.threats.map(t => `<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><button type="button" class="sev sev-${t.severity}" data-act="open-cve" data-arg="${esc(t.id)}" style="all: unset; cursor: pointer; box-sizing: border-box" title="${esc(t.title)}"><span class="sev sev-${t.severity}">${esc(t.id)}</span></button><span style="font-size: 13px; color: var(--muted)">${t.fixed ? `Fixed: ${esc(t.fixed)}` : 'No fix listed'}</span></div>`).join('')}</div>`,
+  )
+  .join(
+    '',
+  )}${more > 0 ? `<span style="font-size: 13px; color: var(--muted)">${more} more not shown.</span>` : ''}</section>`
+}
+
 export function scanView(c: Ctx): string {
   const s = c.e.scan
   const critical = s
@@ -634,7 +650,8 @@ ${osvOnly
         .join('')}</div></div>`,
   )
   .join('')}
-${vulnerable === 0 ? `<div style="border: 1px dashed var(--line2); border-radius: 12px; padding: 20px; text-align: center; color: var(--muted)"><b style="color: var(--text)">Clean.</b> Nothing known in these ${s.deps} dependencies.</div>` : ''}`
+${unconfirmedSection(s)}
+${vulnerable === 0 ? `<div style="border: 1px dashed var(--line2); border-radius: 12px; padding: 20px; text-align: center; color: var(--muted)">${s.unconfirmedTotal ? `<b style="color: var(--text)">No confirmed findings</b> in these ${s.deps} dependencies, but some are Unconfirmed.` : `<b style="color: var(--text)">Clean.</b> Nothing known in these ${s.deps} dependencies.`}</div>` : ''}`
   return `<div><h1 style="margin: 0; font-size: 30px; letter-spacing: -0.03em">Scan dependencies</h1><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">Drop a manifest or lockfile. watchdog checks every dependency against today’s feed, then tells you what to upgrade.</p></div>
 ${paneScroll(c)}<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; align-items: start">
 <div style="border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 18px; display: flex; flex-direction: column; gap: 14px">
