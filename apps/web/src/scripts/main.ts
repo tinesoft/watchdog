@@ -335,10 +335,7 @@ async function runScan(): Promise<void> {
   }
   const contents = [{ ...(e.scanFile ? { fileName: e.scanFile } : {}), text: e.scanText }]
   const r = core.dispatch('scan_dependencies', { contents }, sweepData())
-  const deps = 'error' in r ? 0 : r.structured.files.reduce((n, f) => n + f.deps, 0)
-  const notChecked =
-    'error' in r ? '' : core.notCheckedLine(r.structured.notChecked.map(f => f.reasons))
-  if ('error' in r || (!deps && !notChecked)) {
+  const none = () => {
     e.scan = {
       deps: 0,
       findings: [],
@@ -349,14 +346,18 @@ async function runScan(): Promise<void> {
       notChecked: '',
     }
     render()
-    return
   }
+  if ('error' in r) return none()
+  const s = r.structured
+  const deps = s.files.reduce((n, f) => n + f.deps, 0)
+  const notChecked = core.notCheckedLine(s.notChecked.map(f => f.reasons))
+  if (!deps && !notChecked) return none()
   const threats = data.threats?.items ?? []
   e.scan = {
     deps,
-    findings: r.structured.findings,
-    unconfirmed: r.structured.unconfirmed,
-    unconfirmedTotal: r.structured.unconfirmedTotal,
+    findings: s.findings,
+    unconfirmed: s.unconfirmed,
+    unconfirmedTotal: s.unconfirmedTotal,
     osv: null,
     note: `Checked against ${threats.length} threats in today’s feed.`,
     notChecked,

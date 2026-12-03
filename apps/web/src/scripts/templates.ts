@@ -619,6 +619,11 @@ ${u.threats.map(t => `<div style="display: flex; flex-wrap: wrap; gap: 8px; alig
   )}${more > 0 ? `<span style="font-size: 13px; color: var(--muted)">${more} more not shown.</span>` : ''}</section>`
 }
 
+/** The Scan view's drop area: a dashed box with the upload icon, as a `div` or the file input's `label`. */
+function dropZone(tag: 'div' | 'label', attrs: string, body: string): string {
+  return `<${tag}${attrs} data-drop style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 26px 16px; border: 1.5px dashed var(--line2); border-radius: 12px; color: var(--muted)${tag === 'label' ? '; cursor: pointer' : ''}"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg>${body}</${tag}>`
+}
+
 /**
  * The Scan view's drop area and paste box. A dropped file too large to draw (`scanHeld`) shows only
  * its name and component count, with a way back to pasting.
@@ -626,8 +631,12 @@ ${u.threats.map(t => `<div style="display: flex; flex-wrap: wrap; gap: 8px; alig
 function scanIntake(c: Ctx): string {
   const held = c.e.scanHeld
   if (held !== null)
-    return `<div data-drop style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 26px 16px; border: 1.5px dashed var(--line2); border-radius: 12px; color: var(--muted)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg><b style="color: var(--text)">${esc(c.e.scanFile)}</b><span class="mono" style="font-size: 12px">${held ? `${held.toLocaleString('en-US')} ${held === 1 ? 'component' : 'components'}` : 'No components found'}</span><button type="button" class="btn" data-act="scan-clear">Clear file</button></div>`
-  return `<label for="wd-scan-file" data-drop style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 26px 16px; border: 1.5px dashed var(--line2); border-radius: 12px; color: var(--muted); cursor: pointer"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg><b style="color: var(--text)">${c.e.scanFile ? esc(c.e.scanFile) : 'package.json'}</b><span class="mono" style="font-size: 11px; line-height: 1.6">package-lock.json · yarn.lock · pnpm-lock.yaml · bun.lock · requirements.txt · go.mod · Cargo.lock · Gemfile.lock · composer.lock · pom.xml · gradle.lockfile · packages.lock.json · *.csproj · poetry.lock · uv.lock · Pipfile.lock · CycloneDX or SPDX JSON SBOM (bom.json, *.cdx.json, *.spdx.json)</span></label>
+    return dropZone(
+      'div',
+      '',
+      `<b style="color: var(--text)">${esc(c.e.scanFile)}</b><span class="mono" style="font-size: 12px">${held ? `${held.toLocaleString('en-US')} ${held === 1 ? 'component' : 'components'}` : 'No components found'}</span><button type="button" class="btn" data-act="scan-clear">Clear file</button>`,
+    )
+  return `${dropZone('label', ' for="wd-scan-file"', `<b style="color: var(--text)">${c.e.scanFile ? esc(c.e.scanFile) : 'package.json'}</b><span class="mono" style="font-size: 11px; line-height: 1.6">package-lock.json · yarn.lock · pnpm-lock.yaml · bun.lock · requirements.txt · go.mod · Cargo.lock · Gemfile.lock · composer.lock · pom.xml · gradle.lockfile · packages.lock.json · *.csproj · poetry.lock · uv.lock · Pipfile.lock · CycloneDX or SPDX JSON SBOM (bom.json, *.cdx.json, *.spdx.json)</span>`)}
 <input id="wd-scan-file" data-in="scan-file" type="file" style="position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none">
 <label for="wd-scan-text" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Dependency file contents</label>
 <textarea id="wd-scan-text" data-in="scan-text" rows="8" spellcheck="false" placeholder="${esc(SAMPLE_SCAN)}" style="width: 100%; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text2); padding: 12px; font: 400 13px 'JetBrains Mono', monospace; resize: vertical">${esc(c.e.scanText)}</textarea>`
