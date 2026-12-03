@@ -36,6 +36,34 @@ test('scan reads a dropped or chosen file by name', async ({ page }) => {
   await expect(page.getByText('Clean.')).toBeVisible()
 })
 
+test('text no Scan format understands says no dependencies were found', async ({ page }) => {
+  await page.locator('#wd-scan-text').fill('just some notes, not a lockfile')
+  await page.getByRole('button', { name: 'Sniff it' }).click()
+  await expect(
+    page.getByText('No dependencies found. Is this one of the supported files?'),
+  ).toBeVisible()
+  await expect(page.getByText('0 deps scanned')).toBeVisible()
+})
+
+test('OSV.dev results leave out what the feed already flagged', async ({ page }) => {
+  let body = ''
+  await page.route('https://api.osv.dev/**', route => {
+    body = route.request().postData() ?? ''
+    const n = (JSON.parse(body) as { queries: unknown[] }).queries.length
+    return route.fulfill({
+      json: {
+        results: Array.from({ length: n }, (_, i) => ({ vulns: [{ id: `GHSA-osv-${i}` }] })),
+      },
+    })
+  })
+  await page.locator('#wd-scan-text').fill(SAMPLE)
+  await page.getByLabel('Check with OSV.dev').check()
+  await page.getByRole('button', { name: 'Sniff it' }).click()
+  await expect(page.getByText('via OSV.dev')).toHaveCount(1)
+  await expect(page.getByText('4 vulnerable')).toBeVisible()
+  await expect(page.getByText('Checked against')).toContainText('and OSV.dev')
+})
+
 test('OSV is off by default and sends only package data when ticked', async ({ page }) => {
   let body = ''
   let calls = 0
