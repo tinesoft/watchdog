@@ -53,8 +53,20 @@ The Threats with no Triage status that are new since the user last cleared it, o
 _Avoid_: Queue, unread
 
 **Scan**:
-Checking a project's dependency files against the collected Threats, whether the user pastes or drops them in, or an agent has them read from disk.
+Checking dependency files against the collected Threats, package by package and version by version, whether the user pastes or drops them in, or an agent has them read from disk. Unlike Mine, it never looks at the Stack.
 _Avoid_: Audit, check
+
+**Dependency file**:
+A file that lists the packages some software uses, with their versions: a lockfile, a manifest or an SBOM.
+_Avoid_: Manifest (when meaning any of them), deps file
+
+**SBOM**:
+A dependency file, in CycloneDX or SPDX form, that lists every component of a piece of software, such as a container image or a release, not just one project's packages.
+_Avoid_: Bill of materials, software inventory
+
+**Unconfirmed**:
+A Threat whose package matches a dependency in a Scan, but whose affected versions are unknown, so the dependency's version cannot be checked against it.
+_Avoid_: Possible match, unchecked match, maybe
 
 **Risk**:
 The order Threats are ranked in: Exploited first, then Mine, then CVSS score.
