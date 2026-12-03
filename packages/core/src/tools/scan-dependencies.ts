@@ -4,15 +4,15 @@ import { queryOsv } from '../osv.ts'
 import { risk } from '../risk.ts'
 import {
   type Dep,
-  detectFormat,
   type Finding,
   matchDeps,
-  readDeps,
-  SCAN_FORMATS,
+  readScan,
+  SCAN_NAMES,
   type ScanFormat,
   type UnconfirmedMatch,
   unconfirmedDeps,
 } from '../scan.ts'
+import type { NotChecked } from '../scan-sbom.ts'
 import type { Threat } from '../types.ts'
 import { READ_ONLY } from './common.ts'
 import type { SweepData, ToolResult } from './data.ts'
@@ -29,7 +29,7 @@ export const scanInput = z.object({
     .max(500)
     .optional()
     .describe(
-      `Dependency files to read, relative to the server's working directory or absolute. Only these names are read: ${SCAN_FORMATS.join(', ')}. Anything else is skipped unread.`,
+      `Dependency files to read, relative to the server's working directory or absolute. Only these names are read: ${SCAN_NAMES.join(', ')}. Anything else is skipped unread.`,
     ),
   contents: z
     .array(
@@ -90,6 +90,21 @@ export const scanOutput = z.object({
     .describe(
       'How many dependencies have Unconfirmed Threats, including any left out of `unconfirmed`',
     ),
+  notChecked: z
+    .array(
+      z.object({
+        file: z.string(),
+        count: z.number().describe('How many components the Scan could not check'),
+        reasons: z
+          .record(z.string(), z.number())
+          .describe(
+            "How many for each reason: a package-URL type the Scan doesn't support (such as deb or rpm), 'no version' or 'no package URL'",
+          ),
+      }),
+    )
+    .describe(
+      'SBOM components the Scan could not check, per file. Empty for lockfiles and manifests.',
+    ),
   osv: z
     .array(z.object({ dep: depSchema, file: z.string(), ids: z.array(z.string()) }))
     .describe("Dependencies OSV.dev knows about that watchdog's feed didn't flag"),
@@ -110,7 +125,7 @@ export const pageScanInput = z.object({
         fileName: z
           .string()
           .min(1)
-          .describe(`Its name, to pick the parser: ${SCAN_FORMATS.join(', ')}`),
+          .describe(`Its name, to pick the parser: ${SCAN_NAMES.join(', ')}`),
         text: z.string().describe("The file's contents"),
       }),
     )
@@ -156,6 +171,8 @@ export interface ScannedFile {
   label: string
   format: ScanFormat
   deps: Dep[]
+  /** Components the Scan could not check, by reason: empty for lockfiles and manifests. */
+  notChecked: NotChecked
 }
 /** A file left out of the Scan, and why. */
 export interface SkippedFile {
@@ -184,9 +201,8 @@ export function readContents(contents: NonNullable<ScanInput['contents']>) {
   const skipped: SkippedFile[] = []
   contents.forEach((c, i) => {
     const label = c.fileName ?? `contents[${i}]`
-    const deps = readDeps(c.text, c.fileName)
-    const format = detectFormat(c.text, c.fileName)
-    if (deps && format) read.push({ label, format, deps })
+    const r = readScan(c.text, c.fileName)
+    if (r) read.push({ label, ...r })
     else skipped.push({ label, why: 'not parseable' })
   })
   return { read, skipped }
@@ -286,6 +302,10 @@ export function scanResult(
         threats: u.threats.map(compact),
       })),
       unconfirmedTotal: allUnconfirmed.length,
+      notChecked: read.flatMap(f => {
+        const count = Object.values(f.notChecked).reduce((n, x) => n + x, 0)
+        return count ? [{ file: f.label, count, reasons: f.notChecked }] : []
+      }),
       osv: osv.map(h => ({ ...h, dep: plainDep(h.dep) })),
       ...(osvError ? { osvError } : {}),
       unparsed: skipped.map(s => s.label),
@@ -370,6 +390,8 @@ function scanText(
       )
   }
   if (unconfirmed) lines.push(`${unconfirmed} Unconfirmed: affected versions unknown.`)
+  const notChecked = notCheckedLine(read.map(f => f.notChecked))
+  if (notChecked) lines.push(notChecked)
   if (osv.length) {
     lines.push("Also known to OSV.dev, not in watchdog's feed:")
     for (const h of osv)
@@ -380,4 +402,21 @@ function scanText(
   if (skipped.length)
     lines.push(`Skipped: ${skipped.map(s => `${s.label} (${s.why})`).join(', ')}.`)
   return lines
+}
+
+/**
+ * One line for the components the Scan could not check, with its breakdown, most first: "450
+ * components not checked: 412 deb · 30 rpm · 8 no version." '' when there are none.
+ */
+export function notCheckedLine(perFile: NotChecked[]): string {
+  const all = new Map<string, number>()
+  for (const f of perFile)
+    for (const [why, n] of Object.entries(f)) all.set(why, (all.get(why) ?? 0) + n)
+  const total = [...all.values()].reduce((n, x) => n + x, 0)
+  if (!total) return ''
+  const breakdown = [...all]
+    .sort((a, b) => b[1] - a[1])
+    .map(([why, n]) => `${n} ${why}`)
+    .join(' · ')
+  return `${total} component${total === 1 ? '' : 's'} not checked: ${breakdown}.`
 }

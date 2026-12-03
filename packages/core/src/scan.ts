@@ -10,6 +10,13 @@ import {
   sniffPythonToml,
 } from './scan-python.ts'
 import { affectedVerdict, isAffected } from './version.ts'
+import {
+  type NotChecked,
+  SBOM_NAMES,
+  type SbomFormat,
+  sbomParsers,
+  sniffSbom,
+} from './scan-sbom.ts'
 
 export type Ecosystem =
   'npm' | 'PyPI' | 'Maven' | 'Go' | 'crates.io' | 'RubyGems' | 'Packagist' | 'NuGet'
@@ -36,15 +43,36 @@ export const SCAN_FORMATS = [
   ...JS_LOCKFILES,
   ...PYTHON_LOCK_FORMATS,
 ] as const
-export type ScanFormat = (typeof SCAN_FORMATS)[number]
+/** A lockfile or manifest format, named by its file name, or an SBOM format. */
+export type ScanFormat = (typeof SCAN_FORMATS)[number] | SbomFormat
+
+/** Every file name the Scan reads: lockfiles and manifests, then SBOMs. */
+export const SCAN_NAMES = [...SCAN_FORMATS, ...SBOM_NAMES] as const
+
+const baseName = (fileName: string) => fileName.toLowerCase().split(/[\\/]/).pop() ?? ''
+/** Whether a base name fits a pattern: an exact name, or `*.` and an ending. */
+const fits = (f: string, pattern: string) =>
+  pattern.startsWith('*.') ? f.endsWith(pattern.slice(1)) : pattern.toLowerCase() === f
 
 /** The format a file name stands for: its base name, or for `*.csproj` its extension. */
 export function scanFormatOf(fileName: string): ScanFormat | null {
-  const f = fileName.toLowerCase().split(/[\\/]/).pop() ?? ''
-  return (
-    SCAN_FORMATS.find(x => (x.startsWith('*.') ? f.endsWith(x.slice(1)) : x.toLowerCase() === f)) ??
-    null
-  )
+  const f = baseName(fileName)
+  return SCAN_FORMATS.find(x => fits(f, x)) ?? null
+}
+
+/** Whether the Scan reads a file by this name: a lockfile, a manifest or an SBOM name. */
+export function isScanName(fileName: string): boolean {
+  const f = baseName(fileName)
+  return SCAN_NAMES.some(x => fits(f, x))
+}
+
+const isSbomName = (fileName: string) => SBOM_NAMES.some(x => fits(baseName(fileName), x))
+const parseJson = (t: string): unknown => {
+  try {
+    return JSON.parse(t)
+  } catch {
+    return null
+  }
 }
 
 const clean = (v: string) =>
@@ -60,12 +88,16 @@ const unique = (deps: Dep[]) => [
 export function detectFormat(text: string, fileName = ''): ScanFormat | null {
   const hit = scanFormatOf(fileName)
   if (hit) return hit
+  // An SBOM name is confirmed by the content: anything else under it is not parseable.
+  if (isSbomName(fileName)) return sniffSbom(parseJson(text))
   const t = text.trimStart()
   const js = sniffJsLockfile(t)
   if (js) return js
   if (t.startsWith('{')) {
     try {
       const j = JSON.parse(t) as Record<string, unknown>
+      const sbom = sniffSbom(j)
+      if (sbom) return sbom
       if ('lockfileVersion' in j) return 'package-lock.json'
       if (isPipfileLock(j)) return 'Pipfile.lock'
       if (isNugetLock(j)) return 'packages.lock.json'
@@ -96,20 +128,35 @@ export function parseDeps(text: string, fileName = ''): Dep[] {
 
 /** The dependencies in a file, or null when its format is unknown or it cannot be parsed. */
 export function readDeps(text: string, fileName = ''): Dep[] | null {
-  const fmt = detectFormat(text, fileName)
-  if (!fmt) return null
+  return readScan(text, fileName)?.deps ?? null
+}
+
+/** A file the Scan read: its format, its dependencies and the components it could not check. */
+export interface ScanRead {
+  format: ScanFormat
+  deps: Dep[]
+  /** Empty for lockfiles and manifests, which only hold packages the Scan supports. */
+  notChecked: NotChecked
+}
+
+/** What a file holds, or null when its format is unknown or it cannot be parsed. Never throws. */
+export function readScan(text: string, fileName = ''): ScanRead | null {
+  const format = detectFormat(text, fileName)
+  if (!format) return null
   try {
-    return parseFormat(text, fmt)
+    const { deps, notChecked } =
+      format in sbomParsers
+        ? sbomParsers[format as SbomFormat](text)
+        : { deps: parsers[format as LockFormat](text), notChecked: {} }
+    return { format, deps: unique(deps).map(d => ({ ...d, format })), notChecked }
   } catch {
     return null
   }
 }
 
-function parseFormat(text: string, fmt: ScanFormat): Dep[] {
-  return unique(parsers[fmt](text)).map(d => ({ ...d, format: fmt }))
-}
+type LockFormat = (typeof SCAN_FORMATS)[number]
 
-const parsers: Record<ScanFormat, (text: string) => Dep[]> = {
+const parsers: Record<LockFormat, (text: string) => Dep[]> = {
   'package.json': packageJson,
   'package-lock.json': packageLock,
   'requirements.txt': requirements,
