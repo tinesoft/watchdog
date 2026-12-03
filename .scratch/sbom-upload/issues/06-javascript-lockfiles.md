@@ -4,12 +4,12 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `yarn.lock` classic (v1) and Berry are recognised by name and content and parsed to npm Deps, scoped packages included
-- [ ] `pnpm-lock.yaml` v6 to v9 is recognised by name and content and parsed to npm Deps
-- [ ] `bun.lock` (text) is recognised by name and content and parsed to npm Deps; `bun.lockb` is not read
-- [ ] Findings give `yarn add`, `pnpm add` or `bun add`, pinned to the target version
-- [ ] Hand-written parsers, no new runtime dependency in core, never throwing
-- [ ] MCP `paths` reads the three names; the web format hint lists them
-- [ ] Tested at the shared core Scan with inline contents
+- [x] `yarn.lock` classic (v1) and Berry are recognised by name and content and parsed to npm Deps, scoped packages included
+- [x] `pnpm-lock.yaml` v6 to v9 is recognised by name and content and parsed to npm Deps
+- [x] `bun.lock` (text) is recognised by name and content and parsed to npm Deps; `bun.lockb` is not read
+- [x] Findings give `yarn add`, `pnpm add` or `bun add`, pinned to the target version
+- [x] Hand-written parsers, no new runtime dependency in core, never throwing
+- [x] MCP `paths` reads the three names; the web format hint lists them
+- [x] Tested at the shared core Scan with inline contents
