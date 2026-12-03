@@ -225,3 +225,162 @@ describe('scan_dependencies: CycloneDX SBOMs', () => {
     expect(r.structured.unparsed).toEqual(['bom.json', 'app.cdx.json'])
   })
 })
+
+const spdxPkg = (id: string, name: string, purl?: string, versionInfo?: string) => ({
+  SPDXID: `SPDXRef-Package-${id}`,
+  name,
+  ...(versionInfo ? { versionInfo } : {}),
+  downloadLocation: 'NOASSERTION',
+  externalRefs: [
+    {
+      referenceCategory: 'SECURITY',
+      referenceType: 'cpe23Type',
+      referenceLocator: `cpe:2.3:a:${name}:${name}:*:*:*:*:*:*:*:*`,
+    },
+    ...(purl
+      ? [{ referenceCategory: 'PACKAGE-MANAGER', referenceType: 'purl', referenceLocator: purl }]
+      : []),
+  ],
+})
+
+const spdx = (packages: unknown[], extra: Record<string, unknown> = {}) =>
+  JSON.stringify({
+    spdxVersion: 'SPDX-2.3',
+    dataLicense: 'CC0-1.0',
+    SPDXID: 'SPDXRef-DOCUMENT',
+    name: 'my-image',
+    documentNamespace: 'https://example.com/my-image',
+    creationInfo: { created: '2026-11-26T07:05:00Z', creators: ['Tool: syft'] },
+    documentDescribes: ['SPDXRef-Package-image'],
+    packages: [spdxPkg('image', 'my-image', 'pkg:npm/my-image@1.0.0'), ...packages],
+    relationships: [
+      {
+        spdxElementId: 'SPDXRef-DOCUMENT',
+        relationshipType: 'DESCRIBES',
+        relatedSpdxElement: 'SPDXRef-Package-image',
+      },
+    ],
+    ...extra,
+  })
+
+describe('scan_dependencies: SPDX SBOMs', () => {
+  const ANGULAR = spdx([spdxPkg('angular', '@angular/core', 'pkg:npm/%40angular/core@17.0.0')])
+
+  it('reads an SPDX 2.x JSON SBOM by its names and by its content, with the default fix command', () => {
+    for (const fileName of [
+      'bom.json',
+      'sbom.json',
+      'app.cdx.json',
+      'dist/app.spdx.json',
+      'image.sbom.json',
+      'whatever.json',
+      undefined,
+    ]) {
+      const r = scan([{ fileName, text: ANGULAR }])
+      expect(r.structured.files).toEqual([
+        { path: fileName ?? 'contents[0]', format: 'SPDX', deps: 1 },
+      ])
+      expect(found(r)).toEqual([
+        ['npm', '@angular/core', '17.0.0', 'npm install @angular/core@17.3.1'],
+      ])
+    }
+    const v22 = scan([{ text: ANGULAR.replace('SPDX-2.3', 'SPDX-2.2') }])
+    expect(v22.structured.files).toEqual([{ path: 'contents[0]', format: 'SPDX', deps: 1 }])
+  })
+
+  it('maps purl external references to all eight ecosystems, like CycloneDX', () => {
+    const r = scan([
+      {
+        fileName: 'app.spdx.json',
+        text: spdx([
+          spdxPkg('py', 'typing_extensions', 'pkg:pypi/Typing_Extensions@4.8.0'),
+          spdxPkg(
+            'log4j',
+            'log4j-core',
+            'pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1?type=jar',
+          ),
+          spdxPkg('net', 'net', 'pkg:golang/golang.org/x/net@v0.17.0'),
+          spdxPkg('tokio', 'tokio', 'pkg:cargo/tokio@1.37.0'),
+          // No version in the package URL: the package's versionInfo stands.
+          spdxPkg('rack', 'rack', 'pkg:gem/rack', '3.0.8'),
+          spdxPkg('guzzle', 'guzzle', 'pkg:composer/guzzlehttp/guzzle@7.8.1'),
+          spdxPkg('nj', 'Newtonsoft.Json', 'pkg:nuget/Newtonsoft.Json@12.0.3'),
+        ]),
+      },
+    ])
+    expect(new Set(found(r).map(([eco, name, version]) => `${eco} ${name} ${version}`))).toEqual(
+      new Set([
+        'PyPI typing-extensions 4.8.0',
+        'Maven org.apache.logging.log4j:log4j-core 2.14.1',
+        'Go golang.org/x/net 0.17.0',
+        'crates.io tokio 1.37.0',
+        'RubyGems rack 3.0.8',
+        'Packagist guzzlehttp/guzzle 7.8.1',
+        'NuGet Newtonsoft.Json 12.0.3',
+      ]),
+    )
+  })
+
+  it('counts the packages it could not check, by reason, and not the document subject', () => {
+    const r = scan([
+      {
+        fileName: 'image.spdx.json',
+        text: spdx([
+          spdxPkg('tokio', 'tokio', 'pkg:cargo/tokio@1.37.0'),
+          spdxPkg('libc6', 'libc6', 'pkg:deb/debian/libc6@2.36-9?arch=amd64'),
+          spdxPkg('zlib', 'zlib', 'pkg:rpm/redhat/zlib@1.2.11'),
+          spdxPkg('left-pad', 'left-pad', 'pkg:npm/left-pad'),
+          spdxPkg('mystery', 'mystery.so', undefined, '1.0'),
+          { SPDXID: 'SPDXRef-bare', name: 'bare' },
+        ]),
+      },
+    ])
+    expect(found(r)).toEqual([
+      ['crates.io', 'tokio', '1.37.0', 'cargo update -p tokio --precise 1.38.0'],
+    ])
+    expect(r.structured.files).toEqual([{ path: 'image.spdx.json', format: 'SPDX', deps: 1 }])
+    expect(r.structured.notChecked).toEqual([
+      {
+        file: 'image.spdx.json',
+        count: 5,
+        reasons: { deb: 1, rpm: 1, 'no version': 1, 'no package URL': 2 },
+      },
+    ])
+    expect(r.text).toContain(
+      '5 components not checked: 2 no package URL · 1 deb · 1 rpm · 1 no version.',
+    )
+  })
+
+  it('does not recognise SPDX 3.0, tag-value or RDF as an SBOM', () => {
+    const spdx3 = JSON.stringify({
+      '@context': 'https://spdx.org/rdf/3.0.1/spdx-context.jsonld',
+      '@graph': [
+        {
+          type: 'software_Package',
+          name: 'left-pad',
+          externalIdentifier: [
+            { externalIdentifierType: 'packageUrl', identifier: 'pkg:npm/left-pad@1.3.0' },
+          ],
+        },
+      ],
+    })
+    const spdx3Version = ANGULAR.replace('SPDX-2.3', 'SPDX-3.0')
+    const tagValue =
+      'SPDXVersion: SPDX-2.3\nDataLicense: CC0-1.0\nPackageName: left-pad\nExternalRef: PACKAGE-MANAGER purl pkg:npm/left-pad@1.3.0\n'
+    const rdf = '<rdf:RDF xmlns:spdx="http://spdx.org/rdf/terms#"><spdx:SpdxDocument/></rdf:RDF>'
+    const r = scan([
+      { fileName: 'a.spdx.json', text: spdx3 },
+      { fileName: 'b.spdx.json', text: spdx3Version },
+      { fileName: 'c.spdx.json', text: tagValue },
+      { fileName: 'd.spdx.json', text: rdf },
+    ])
+    expect(r.structured.files).toEqual([])
+    expect(r.structured.unparsed).toEqual([
+      'a.spdx.json',
+      'b.spdx.json',
+      'c.spdx.json',
+      'd.spdx.json',
+    ])
+    for (const text of [tagValue, rdf]) expect(scan([{ text }]).structured.files).toEqual([])
+  })
+})

@@ -1,9 +1,9 @@
-// SBOMs: CycloneDX JSON. Components become Deps through their package URL; the rest are counted
+// SBOMs: CycloneDX JSON and SPDX 2.x JSON. Components become Deps through their package URL; the rest are counted
 // as not checked, by reason. Hand-written, like the other parsers.
 import type { Dep, Ecosystem } from './scan.ts'
 import { pypiName } from './scan-python.ts'
 
-export const SBOM_FORMATS = ['CycloneDX'] as const
+export const SBOM_FORMATS = ['CycloneDX', 'SPDX'] as const
 export type SbomFormat = (typeof SBOM_FORMATS)[number]
 
 /** File names an SBOM goes by. The content still decides whether it is one. */
@@ -36,7 +36,9 @@ export interface SbomComponent {
 /** The SBOM format a parsed JSON document is, or null. */
 export function sniffSbom(j: unknown): SbomFormat | null {
   if (typeof j !== 'object' || j === null) return null
-  if ((j as Record<string, unknown>).bomFormat === 'CycloneDX') return 'CycloneDX'
+  const o = j as Record<string, unknown>
+  if (o.bomFormat === 'CycloneDX') return 'CycloneDX'
+  if (typeof o.spdxVersion === 'string' && o.spdxVersion.startsWith('SPDX-2')) return 'SPDX'
   return null
 }
 
@@ -111,6 +113,45 @@ function cycloneDx(text: string): SbomRead {
   return sbomDeps(all)
 }
 
+interface SpdxPackage {
+  SPDXID?: string
+  versionInfo?: string
+  externalRefs?: { referenceType?: string; referenceLocator?: string }[]
+}
+
+/**
+ * Every package, its package URL taken from its `purl` external reference. The packages the
+ * document describes are its own subject, not dependencies.
+ */
+function spdx(text: string): SbomRead {
+  const j = JSON.parse(text) as {
+    SPDXID?: string
+    documentDescribes?: string[]
+    packages?: SpdxPackage[]
+    relationships?: {
+      spdxElementId?: string
+      relationshipType?: string
+      relatedSpdxElement?: string
+    }[]
+  }
+  const doc = j.SPDXID ?? 'SPDXRef-DOCUMENT'
+  const subjects = new Set(Array.isArray(j.documentDescribes) ? j.documentDescribes : [])
+  for (const r of Array.isArray(j.relationships) ? j.relationships : []) {
+    if (r?.spdxElementId === doc && r.relationshipType === 'DESCRIBES' && r.relatedSpdxElement)
+      subjects.add(r.relatedSpdxElement)
+  }
+  const all: SbomComponent[] = []
+  for (const p of Array.isArray(j.packages) ? j.packages : []) {
+    if (typeof p !== 'object' || p === null) continue
+    if (p.SPDXID && subjects.has(p.SPDXID)) continue
+    const refs = Array.isArray(p.externalRefs) ? p.externalRefs : []
+    const purl = refs.find(r => r?.referenceType?.toLowerCase() === 'purl')?.referenceLocator
+    all.push({ purl, version: p.versionInfo })
+  }
+  return sbomDeps(all)
+}
+
 export const sbomParsers: Record<SbomFormat, (text: string) => SbomRead> = {
   CycloneDX: cycloneDx,
+  SPDX: spdx,
 }

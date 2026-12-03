@@ -4,11 +4,11 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Recognised by content (`spdxVersion` starting `SPDX-2`) and by the SBOM file names
-- [ ] Each package's package URL comes from its external references of type `purl`; a package without one counts as `no package URL`
-- [ ] Packages map to Deps and not-checked reasons the same way as for CycloneDX
-- [ ] SPDX 3.0, tag-value and RDF are not recognised as SBOMs
-- [ ] Tested at the shared core Scan with inline contents
-- [ ] The web format hint lists SPDX
+- [x] Recognised by content (`spdxVersion` starting `SPDX-2`) and by the SBOM file names
+- [x] Each package's package URL comes from its external references of type `purl`; a package without one counts as `no package URL`
+- [x] Packages map to Deps and not-checked reasons the same way as for CycloneDX
+- [x] SPDX 3.0, tag-value and RDF are not recognised as SBOMs
+- [x] Tested at the shared core Scan with inline contents
+- [x] The web format hint lists SPDX
