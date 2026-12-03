@@ -3,10 +3,7 @@ import { issueUrl, toCsv, toMarkdown } from '../lib/export'
 import { debounce } from '../lib/debounce'
 import { ALARM_COLOR, faviconDataUri } from '../lib/favicon'
 import {
-  matchDeps,
-  parseDeps,
   pendingAlerts,
-  queryOsv,
   type Dataset,
   type FieldReport,
   type SweepStatus,
@@ -17,7 +14,7 @@ import {
   withStack,
   withTriage,
 } from '@watchdog-sec/core'
-import type { UserContext } from '@watchdog-sec/core/tools'
+import type { SweepData, UserContext } from '@watchdog-sec/core/tools'
 import { registerServiceWorker } from './pwa'
 import {
   acMatches,
@@ -318,15 +315,29 @@ function importJson(): void {
   input.click()
 }
 
+/**
+ * Scans the dropped or pasted file with the shared Scan, then, when ticked, asks OSV.dev: the page's
+ * own request (ADR 0001). The Scan is loaded on first use, so other visitors never download it.
+ */
 async function runScan(): Promise<void> {
   if (!e.scanText.trim()) {
     toast('Drop a file or paste its contents first')
     return
   }
-  const deps = parseDeps(e.scanText, e.scanFile)
-  if (!deps.length) {
+  let core: typeof import('@watchdog-sec/core/tools')
+  try {
+    core = await import('@watchdog-sec/core/tools')
+  } catch (err) {
+    console.warn('watchdog: could not load the Scan', err)
+    toast('The Scan could not load. Reload the page and try again')
+    return
+  }
+  const contents = [{ ...(e.scanFile ? { fileName: e.scanFile } : {}), text: e.scanText }]
+  const r = core.dispatch('scan_dependencies', { contents }, sweepData())
+  const deps = 'error' in r ? 0 : r.structured.files.reduce((n, f) => n + f.deps, 0)
+  if ('error' in r || !deps) {
     e.scan = {
-      deps: [],
+      deps: 0,
       findings: [],
       osv: null,
       note: 'No dependencies found. Is this one of the supported files?',
@@ -334,27 +345,24 @@ async function runScan(): Promise<void> {
     render()
     return
   }
-  const local = matchDeps(deps, data.threats?.items ?? [])
+  const threats = data.threats?.items ?? []
   e.scan = {
     deps,
-    findings: local,
+    findings: r.structured.findings,
     osv: null,
-    note: `Checked against ${data.threats?.items.length ?? 0} threats in today’s feed.`,
+    note: `Checked against ${threats.length} threats in today’s feed.`,
   }
   if (e.scanOsv) {
     e.scanBusy = true
     render()
-    try {
-      const covered = new Set(local.map(f => `${f.dep.eco}:${f.dep.name}@${f.dep.version}`))
-      const hits = await queryOsv(deps)
-      e.scan = {
-        ...e.scan,
-        osv: hits.filter(h => !covered.has(`${h.dep.eco}:${h.dep.name}@${h.dep.version}`)),
-        note: `Checked against ${data.threats?.items.length ?? 0} threats in today’s feed and OSV.dev.`,
-      }
-    } catch {
-      e.scan = { ...e.scan, note: 'OSV.dev could not be reached, so this is today’s feed only.' }
-    }
+    const { osv, osvError } = await core.askOsvAbout(contents, threats)
+    e.scan = osvError
+      ? { ...e.scan, note: 'OSV.dev could not be reached, so this is today’s feed only.' }
+      : {
+          ...e.scan,
+          osv,
+          note: `Checked against ${threats.length} threats in today’s feed and OSV.dev.`,
+        }
     e.scanBusy = false
   }
   render()
@@ -767,6 +775,20 @@ addEventListener('storage', ev => {
   render()
 })
 
+/** The Sweep data in memory, as the shared tools answer from it. */
+function sweepData(): SweepData {
+  return {
+    threats: data.threats?.items ?? [],
+    reports: data.reports?.items ?? [],
+    status: data.status,
+    collectedAt: data.threats?.collectedAt ?? null,
+    sample: data.threats?.sample ?? false,
+    stale: e.offline,
+    feedUrl: new URL(`${base}data/`, location.href).href,
+    now: new Date(),
+  }
+}
+
 /** The Page tools are registered once, for the life of the tab, once their module has loaded. */
 let pageToolsOffered = false
 
@@ -779,16 +801,7 @@ function offerPageTools(): void {
       m.registerPageTools({
         user: () => p,
         write: agentWrite,
-        data: () => ({
-          threats: data.threats?.items ?? [],
-          reports: data.reports?.items ?? [],
-          status: data.status,
-          collectedAt: data.threats?.collectedAt ?? null,
-          sample: data.threats?.sample ?? false,
-          stale: e.offline,
-          feedUrl: new URL(`${base}data/`, location.href).href,
-          now: new Date(),
-        }),
+        data: sweepData,
       }),
     )
     .catch((err: unknown) => {
