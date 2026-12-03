@@ -303,7 +303,7 @@ export function scanResult(
       })),
       unconfirmedTotal: allUnconfirmed.length,
       notChecked: read.flatMap(f => {
-        const count = Object.values(f.notChecked).reduce((n, x) => n + x, 0)
+        const count = notCheckedCount(f.notChecked)
         return count ? [{ file: f.label, count, reasons: f.notChecked }] : []
       }),
       osv: osv.map(h => ({ ...h, dep: plainDep(h.dep) })),
@@ -408,6 +408,13 @@ function scanText(
  * One line for the components the Scan could not check, with its breakdown, most first: "450
  * components not checked: 412 deb · 30 rpm · 8 no version." '' when there are none.
  */
+const notCheckedCount = (nc: NotChecked) => Object.values(nc).reduce((n, x) => n + x, 0)
+
+/** Every component in the files: the dependencies the Scan checks and those it could not. */
+export function componentCount(read: ScannedFile[]): number {
+  return read.reduce((n, f) => n + f.deps.length + notCheckedCount(f.notChecked), 0)
+}
+
 export function notCheckedLine(perFile: NotChecked[]): string {
   const all = new Map<string, number>()
   for (const f of perFile)
