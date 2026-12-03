@@ -85,25 +85,43 @@ const cmp = (x: number | string, y: number | string) => (x < y ? -1 : x > y ? 1 
  * "A < B" (from A up to, excluding, B), ">= X", "> X", or an exact version "X".
  */
 export function isAffected(version: string, affected: string | null): boolean {
-  if (!affected) return false
-  const clauses = affected
+  return affectedVerdict(version, affected) === 'affected'
+}
+
+/**
+ * What an `affected` string says about `version`: 'affected' when a clause of the grammar (see
+ * `isAffected`) covers it, even if other clauses are unreadable; 'unknown' when the string is
+ * missing or a clause is outside the grammar and none covers it; 'not affected' otherwise.
+ */
+export function affectedVerdict(
+  version: string,
+  affected: string | null,
+): 'affected' | 'not affected' | 'unknown' {
+  const clauses = (affected ?? '')
     .split(/\s*[,·]\s*/)
     .map(c => c.trim())
     .filter(Boolean)
-  return clauses.some(c => {
-    let m = /^(?:<=|≤)\s*(\S+)$/.exec(c)
-    if (m) return compareVersions(version, m[1]!) <= 0
-    m = /^(?:>=|≥)\s*(\S+)$/.exec(c)
-    if (m) return compareVersions(version, m[1]!) >= 0
-    m = /^>\s*(\S+)$/.exec(c)
-    if (m) return compareVersions(version, m[1]!) > 0
-    m = /^<\s*(\S+)$/.exec(c)
-    if (m) return compareVersions(version, m[1]!) < 0
-    m = /^(\S+)\s*[–-]\s*(\S+)$/.exec(c)
-    if (m && /^\d/.test(m[1]!))
-      return compareVersions(version, m[1]!) >= 0 && compareVersions(version, m[2]!) <= 0
-    m = /^(\S+)\s*<\s*(\S+)$/.exec(c)
-    if (m) return compareVersions(version, m[1]!) >= 0 && compareVersions(version, m[2]!) < 0
-    return /^\d/.test(c) && compareVersions(version, c) === 0
-  })
+  if (!clauses.length) return 'unknown'
+  const read = clauses.map(c => clauseCovers(version, c))
+  if (read.includes(true)) return 'affected'
+  return read.includes(null) ? 'unknown' : 'not affected'
+}
+
+/** Whether one clause covers `version`, or null when the clause is outside the grammar. */
+function clauseCovers(version: string, c: string): boolean | null {
+  let m = /^(?:<=|≤)\s*(\S+)$/.exec(c)
+  if (m) return compareVersions(version, m[1]!) <= 0
+  m = /^(?:>=|≥)\s*(\S+)$/.exec(c)
+  if (m) return compareVersions(version, m[1]!) >= 0
+  m = /^>\s*(\S+)$/.exec(c)
+  if (m) return compareVersions(version, m[1]!) > 0
+  m = /^<\s*(\S+)$/.exec(c)
+  if (m) return compareVersions(version, m[1]!) < 0
+  m = /^(\S+)\s*[–-]\s*(\S+)$/.exec(c)
+  if (m && /^\d/.test(m[1]!))
+    return compareVersions(version, m[1]!) >= 0 && compareVersions(version, m[2]!) <= 0
+  m = /^(\S+)\s*<\s*(\S+)$/.exec(c)
+  if (m) return compareVersions(version, m[1]!) >= 0 && compareVersions(version, m[2]!) < 0
+  if (/^\d\S*$/.test(c)) return compareVersions(version, c) === 0
+  return null
 }

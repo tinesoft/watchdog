@@ -323,3 +323,105 @@ source = { registry = "https://pypi.org/simple" }
     expect(s.unparsed).toEqual(['Pipfile.lock'])
   })
 })
+
+describe('scan_dependencies: Unconfirmed', () => {
+  const npmThreat = (id: string, pkg: string, affected: string | null, cvss = 7.5): Threat => ({
+    id,
+    title: `${pkg} flaw`,
+    summary: '',
+    cvss,
+    severity: 'high',
+    published: '2026-11-01',
+    product: pkg,
+    exploited: false,
+    category: 'packages',
+    threat: 'bug',
+    eco: 'npm',
+    pkg,
+    affected,
+    fixed: `${id} fixed text`,
+    kevAction: null,
+  })
+  const lockOf = (deps: Record<string, string>) =>
+    JSON.stringify({
+      lockfileVersion: 3,
+      packages: {
+        '': {},
+        ...Object.fromEntries(
+          Object.entries(deps).map(([n, v]) => [`node_modules/${n}`, { version: v }]),
+        ),
+      },
+    })
+  const scan = (threats: Threat[], deps: Record<string, string>) => {
+    const r = dispatch(
+      'scan_dependencies',
+      { contents: [{ fileName: 'package-lock.json', text: lockOf(deps) }] },
+      sweep({ threats }),
+    )
+    if ('error' in r) throw new Error(r.error)
+    return r
+  }
+
+  it('confirms a finding when a recognised clause covers the version, even next to unreadable text', () => {
+    const r = scan([npmThreat('CVE-2026-1001', 'acme', '< 2.0.0, Cloud service')], {
+      acme: '1.0.0',
+    })
+    expect(r.structured.findings.map(f => [f.dep.name, f.threats.map(t => t.id)])).toEqual([
+      ['acme', ['CVE-2026-1001']],
+    ])
+    expect(r.structured.unconfirmed).toEqual([])
+  })
+
+  it('makes a Threat Unconfirmed when its affected text is missing or partly unreadable and nothing readable covers the version', () => {
+    const r = scan(
+      [
+        npmThreat('CVE-2026-1002', 'acme', null, 5.0),
+        npmThreat('CVE-2026-1003', 'acme', '>= 3.0.0, Most HTTP/2 implementations', 9.0),
+        npmThreat('CVE-2026-1004', 'other', 'Cloud service'),
+      ],
+      { acme: '1.0.0', other: '2.0.0' },
+    )
+    expect(r.structured.findings).toEqual([])
+    expect(
+      r.structured.unconfirmed.map(u => [u.dep.name, u.file, u.threats.map(t => [t.id, t.fixed])]),
+    ).toEqual([
+      [
+        'acme',
+        'package-lock.json',
+        [
+          ['CVE-2026-1003', 'CVE-2026-1003 fixed text'],
+          ['CVE-2026-1002', 'CVE-2026-1002 fixed text'],
+        ],
+      ],
+      ['other', 'package-lock.json', [['CVE-2026-1004', 'CVE-2026-1004 fixed text']]],
+    ])
+    expect(r.structured.unconfirmedTotal).toBe(2)
+    expect(r.text).toContain('2 Unconfirmed: affected versions unknown')
+    expect(r.text.indexOf('Clean')).toBeLessThan(r.text.indexOf('2 Unconfirmed'))
+  })
+
+  it('leaves a Threat out when every clause is readable and none covers the version', () => {
+    const r = scan([npmThreat('CVE-2026-1005', 'acme', '< 0.5.0, 3.0.0 – 3.1.0, 4.0.0')], {
+      acme: '1.0.0',
+    })
+    expect(r.structured.findings).toEqual([])
+    expect(r.structured.unconfirmed).toEqual([])
+    expect(r.text).not.toContain('Unconfirmed')
+  })
+
+  it('caps Unconfirmed at 50 dependencies, apart from findings, and gives the total', () => {
+    const names = Array.from({ length: 60 }, (_, i) => `pkg-${i}`)
+    const r = scan(
+      [
+        npmThreat('CVE-2026-2000', 'acme', '< 2.0.0'),
+        ...names.map((n, i) => npmThreat(`CVE-2026-3${String(i).padStart(3, '0')}`, n, null)),
+      ],
+      { acme: '1.0.0', ...Object.fromEntries(names.map(n => [n, '1.0.0'])) },
+    )
+    expect(r.structured.findings).toHaveLength(1)
+    expect(r.structured.truncated).toBe(false)
+    expect(r.structured.unconfirmed).toHaveLength(50)
+    expect(r.structured.unconfirmedTotal).toBe(60)
+    expect(r.text).toContain('60 Unconfirmed: affected versions unknown')
+  })
+})
