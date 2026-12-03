@@ -428,21 +428,31 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 </sc-if>
 
 <sc-if value="{{isScan}}" hint-placeholder-val="{{ false }}">
-<div><h1 style="margin: 0; font-size: 30px; letter-spacing: -0.03em">Scan dependencies</h1><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">Drop a manifest or lockfile. watchdog checks every dependency against OSV and today’s feed, then tells you what to upgrade.</p></div>
+<div><h1 style="margin: 0; font-size: 30px; letter-spacing: -0.03em">Scan dependencies</h1><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">Drop a manifest, lockfile or SBOM. watchdog checks every dependency against today’s feed, then tells you what to upgrade.</p></div>
 <div class="pane-scroll">
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; align-items: start">
 <div style="border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{scanPaste}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 26px 16px; border: 1.5px dashed var(--line2); border-radius: 12px; color: var(--muted)">
 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"></path><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg>
 <b style="color: var(--text)">package.json</b>
-<span class="mono" style="font-size: 11px; line-height: 1.6">package-lock.json · requirements.txt · go.mod · Cargo.lock · Gemfile.lock · composer.lock · pom.xml</span>
+<span class="mono" style="font-size: 11px; line-height: 1.6">package-lock.json · yarn.lock · pnpm-lock.yaml · bun.lock · requirements.txt · go.mod · Cargo.lock · Gemfile.lock · composer.lock · pom.xml · gradle.lockfile · packages.lock.json · *.csproj · poetry.lock · uv.lock · Pipfile.lock · CycloneDX or SPDX JSON SBOM (bom.json, *.cdx.json, *.spdx.json)</span>
 </div>
 <pre class="mono" style="margin: 0; background: var(--bg); border: 1px solid var(--line2); border-radius: 10px; padding: 12px; font-size: 13px; color: var(--text2); white-space: pre-wrap">{{scanInput}}</pre>
+</sc-if>
+<sc-if value="{{scanHeld}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 26px 16px; border: 1.5px dashed var(--line2); border-radius: 12px; color: var(--muted)">
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"></path><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg>
+<b style="color: var(--text)">{{scanHeldName}}</b>
+<span class="mono" style="font-size: 12px">{{scanHeldCount}}</span>
+<button type="button" class="btn">Clear file</button>
+</div>
+</sc-if>
 <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><span style="font-size: 14px; color: var(--text2)">☑ Check with OSV.dev</span><button type="button" class="btn btn-p" style="margin-left: auto">Sniff it</button></div>
 <span style="font-size: 12px; color: var(--dim)">Files are read in your browser. Only package names and versions go to api.osv.dev.</span>
 </div>
 <div style="border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 18px; display: flex; flex-direction: column; gap: 12px">
-<div class="mono" style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; font-weight: 600"><span>3 deps scanned</span><span class="ic-high">3 vulnerable</span><span class="ic-critical">2 critical</span></div>
+<div class="mono" style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; font-weight: 600"><span>{{scanCounts.deps}} deps scanned</span><span class="{{scanCounts.vulnCls}}">{{scanCounts.vulnerable}} vulnerable</span><span class="{{scanCounts.critCls}}">{{scanCounts.critical}} critical</span></div>
 <sc-for list="{{scanResults}}" as="s" hint-placeholder-count="3">
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line)">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center"><span class="mono" style="font-weight: 600; font-size: 14px">{{s.name}} <span style="color: var(--dim)">{{s.version}}</span></span><span class="mono" style="font-size: 12px">npm → <span style="color: var(--lime)">{{s.target}}</span></span></div>
@@ -450,6 +460,27 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <div class="cmd"><code>{{s.cmd}}</code><span>Copy</span></div>
 </div>
 </sc-for>
+<sc-if value="{{scanUnconfirmedOn}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="wd-scan-unconfirmed" style="display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line)">
+<h2 id="wd-scan-unconfirmed" class="mono" style="margin: 0; font-size: 14px">{{scanUnconfirmedTotal}} Unconfirmed</h2>
+<span style="font-size: 13px; color: var(--muted)">These packages have Threats whose affected versions are unknown. Check your version against the fixed text.</span>
+<sc-for list="{{scanUnconfirmed}}" as="u" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line)">
+<span class="mono" style="font-weight: 600; font-size: 14px">{{u.name}} <span style="color: var(--dim)">{{u.version}}</span></span>
+<sc-for list="{{u.threats}}" as="t" hint-placeholder-count="1">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><span class="sev sev-{{t.severity}}">{{t.id}}</span><span style="font-size: 13px; color: var(--muted)">{{t.fixedText}}</span></div>
+</sc-for>
+</div>
+</sc-for>
+<span style="font-size: 13px; color: var(--muted)">{{scanMore}}</span>
+</section>
+</sc-if>
+<sc-if value="{{scanNotCheckedOn}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 13px; color: var(--muted); padding: 12px 0; border-top: 1px solid var(--line)">{{scanNotChecked}}</span>
+</sc-if>
+<sc-if value="{{scanNoneConfirmed}}" hint-placeholder-val="{{ false }}">
+<div style="border: 1px dashed var(--line2); border-radius: 12px; padding: 20px; text-align: center; color: var(--muted)"><b style="color: var(--text)">No confirmed findings</b> in these {{scanCounts.deps}} dependencies, but some are Unconfirmed.</div>
+</sc-if>
 </div>
 </div>
 </div>
@@ -701,7 +732,7 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;},&quot;toasts&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;plain&quot;,&quot;undo&quot;,&quot;both&quot;],&quot;default&quot;:&quot;none&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;},&quot;toasts&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;plain&quot;,&quot;undo&quot;,&quot;both&quot;],&quot;default&quot;:&quot;none&quot;},&quot;scan&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;paste&quot;,&quot;sbom&quot;,&quot;sbom-unconfirmed&quot;],&quot;default&quot;:&quot;paste&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960}}">
 var WD_SOURCES = [{"name": "Governments / CERTs", "desc": "Official agencies and national CERTs. Exploitation status, national advisories and regulatory notices.", "count": 6, "items": [{"name": "CISA Known Exploited Vulnerabilities", "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", "host": "cisa.gov"}, {"name": "CERT-EU security advisories", "url": "https://cert.europa.eu/publications/security-advisories/", "host": "cert.europa.eu"}, {"name": "CSSF ICT communiqués (Luxembourg)", "url": "https://www.cssf.lu/en/", "host": "cssf.lu"}, {"name": "CIRCL vulnerability lookup (Luxembourg)", "url": "https://vulnerability.circl.lu/", "host": "vulnerability.circl.lu"}, {"name": "NIST National Vulnerability Database", "url": "https://nvd.nist.gov/", "host": "nvd.nist.gov"}, {"name": "CERT-FR (ANSSI) avis", "url": "https://www.cert.ssi.gouv.fr/", "host": "cert.ssi.gouv.fr"}], "is_gov": true, "is_vendor": false, "is_db": false, "is_secvendor": false, "is_news": false, "color": "var(--blue)"}, {"name": "Vendors", "desc": "Security bulletins published by the makers of the software.", "count": 9, "items": [{"name": "Oracle Critical Patch Updates", "url": "https://www.oracle.com/security-alerts/", "host": "oracle.com"}, {"name": "OpenJDK vulnerability advisories", "url": "https://openjdk.org/groups/vulnerability/advisories/", "host": "openjdk.org"}, {"name": "Jenkins security advisories", "url": "https://www.jenkins.io/security/advisories/", "host": "jenkins.io"}, {"name": "Node.js security releases", "url": "https://nodejs.org/en/blog/vulnerability", "host": "nodejs.org"}, {"name": "Sonar community security advisories", "url": "https://community.sonarsource.com/", "host": "community.sonarsource.com"}, {"name": "Microsoft Security Response Center", "url": "https://msrc.microsoft.com/update-guide", "host": "msrc.microsoft.com"}, {"name": "Spring security advisories", "url": "https://spring.io/security", "host": "spring.io"}, {"name": "NGINX security advisories", "url": "https://nginx.org/en/security_advisories.html", "host": "nginx.org"}, {"name": "Palo Alto Networks advisories", "url": "https://security.paloaltonetworks.com/", "host": "security.paloaltonetworks.com"}], "is_gov": false, "is_vendor": true, "is_db": false, "is_secvendor": false, "is_news": false, "color": "var(--high)"}, {"name": "Advisory databases", "desc": "Package-level databases with affected and fixed versions.", "count": 5, "items": [{"name": "GitHub Advisory Database", "url": "https://github.com/advisories", "host": "github.com"}, {"name": "OSV.dev", "url": "https://osv.dev/", "host": "osv.dev"}, {"name": "Snyk Vulnerability DB", "url": "https://security.snyk.io/", "host": "security.snyk.io"}, {"name": "Docker Scout", "url": "https://scout.docker.com/", "host": "scout.docker.com"}, {"name": "GitLab Advisory Database", "url": "https://advisories.gitlab.com/", "host": "advisories.gitlab.com"}], "is_gov": false, "is_vendor": false, "is_db": true, "is_secvendor": false, "is_news": false, "color": "var(--lime)"}, {"name": "Security vendors", "desc": "Threat research from antivirus and security labs, shown as field reports.", "count": 4, "items": [{"name": "Sophos threat research", "url": "https://www.sophos.com/en-us/news/category/threat-research", "host": "sophos.com"}, {"name": "Kaspersky Securelist", "url": "https://securelist.com/", "host": "securelist.com"}, {"name": "ESET WeLiveSecurity", "url": "https://www.welivesecurity.com/", "host": "welivesecurity.com"}, {"name": "Sonatype research", "url": "https://www.sonatype.com/blog", "host": "sonatype.com"}], "is_gov": false, "is_vendor": false, "is_db": false, "is_secvendor": true, "is_news": false, "color": "var(--crit)"}, {"name": "Security news", "desc": "News coverage of new campaigns and disclosures.", "count": 3, "items": [{"name": "BleepingComputer", "url": "https://www.bleepingcomputer.com/", "host": "bleepingcomputer.com"}, {"name": "The Hacker News", "url": "https://thehackernews.com/", "host": "thehackernews.com"}, {"name": "SecurityWeek", "url": "https://www.securityweek.com/", "host": "securityweek.com"}], "is_gov": false, "is_vendor": false, "is_db": false, "is_secvendor": false, "is_news": true, "color": "var(--med)"}];
 var WD_REPORTS = [{"lab": "Kaspersky Securelist", "key": "kaspersky", "date": "2024-04", "title": "The xz backdoor story", "summary": "Analysis of the liblzma backdoor: how the malicious build step was hidden and how it hooked into sshd.", "cves": ["CVE-2024-3094"], "url": "https://securelist.com/"}, {"lab": "Google Project Zero", "key": "pz", "date": "2024-11", "title": "From Naptime to Big Sleep", "summary": "An AI agent found a previously unknown memory-safety bug in SQLite before it reached a release.", "cves": [], "url": "https://googleprojectzero.blogspot.com/"}, {"lab": "Sophos", "key": "sophos", "date": "2024-10", "title": "Pacific Rim", "summary": "A years-long investigation into state-backed groups targeting perimeter firewalls, Sophos devices included.", "cves": ["CVE-2020-12271", "CVE-2022-1040"], "url": "https://www.sophos.com/en-us/news/category/threat-research"}, {"lab": "ESET WeLiveSecurity", "key": "eset", "date": "2024-05", "title": "Ebury is alive but unseen", "summary": "The Linux SSH botnet has compromised hundreds of thousands of servers and moved into financial theft.", "cves": [], "url": "https://www.welivesecurity.com/"}, {"lab": "Microsoft Security Blog", "key": "microsoft", "date": "2024-01", "title": "Midnight Blizzard: guidance for responders", "summary": "How a nation-state actor used password spraying and OAuth apps against Microsoft, with detection advice.", "cves": [], "url": "https://www.microsoft.com/en-us/security/blog/"}, {"lab": "Kaspersky Securelist", "key": "kaspersky", "date": "2023-12", "title": "Operation Triangulation: the last (hardware) mystery", "summary": "The iOS zero-click chain behind Triangulation, including an undocumented hardware feature used to bypass memory protection.", "cves": ["CVE-2023-32434", "CVE-2023-38606", "CVE-2023-41990"], "url": "https://securelist.com/"}];
 var WD_LABS = [["all", "All labs"], ["kaspersky", "Kaspersky"], ["eset", "ESET"], ["sophos", "Sophos"], ["microsoft", "Microsoft"], ["pz", "Project Zero"]];
@@ -721,6 +752,10 @@ class Component extends DCLogic {
   renderVals() {
     var self = this, st = this.state;
     var toasts = this.props.toasts || 'none';
+    var scanMode = this.props.scan || 'paste';
+    var scanSbom = scanMode !== 'paste';
+    var scanFound = scanMode === 'paste' ? 3 : scanMode === 'sbom' ? 1 : 0;
+    var scanCrit = scanMode === 'paste' ? 2 : scanFound;
     var toastMsg = st.toastMsg || (toasts === 'plain' || toasts === 'both' ? 'Link copied' : null);
     var flash = function (msg) {
       self.setState({ toastMsg: msg });
@@ -1047,11 +1082,28 @@ class Component extends DCLogic {
         return { label: p[1], cls: on ? 'pick-on' : '', set: function () { var tr = Object.assign({}, st.triage); if (on) delete tr[sel.id]; else tr[sel.id] = p[0]; self.setState({ triage: tr }); } };
       }),
       scanInput: '{\n  "dependencies": {\n    "next": "14.1.0",\n    "follow-redirects": "1.15.5",\n    "@modelcontextprotocol/inspector": "0.13.0"\n  }\n}',
+      scanPaste: !scanSbom,
+      scanHeld: scanSbom,
+      scanHeldName: 'bom.cdx.json',
+      scanHeldCount: '4,812 components',
+      scanCounts: { deps: scanSbom ? 4362 : 3, vulnerable: scanFound, vulnCls: scanFound ? 'ic-high' : '', critical: scanCrit, critCls: scanCrit ? 'ic-critical' : '' },
       scanResults: [
         { name: '@modelcontextprotocol/inspector', version: '0.13.0', target: '0.14.1', id: 'CVE-2025-49596', severity: 'critical', cmd: 'npm install @modelcontextprotocol/inspector@0.14.1' },
         { name: 'next', version: '14.1.0', target: '14.2.25', id: 'CVE-2025-29927', severity: 'critical', cmd: 'npm install next@14.2.25' },
         { name: 'follow-redirects', version: '1.15.5', target: '1.15.6', id: 'CVE-2024-28849', severity: 'medium', cmd: 'npm install follow-redirects@1.15.6' }
+      ].filter(function (r) { return scanMode === 'paste' || (scanMode === 'sbom' && r.name === 'next'); }),
+      scanUnconfirmedOn: scanSbom,
+      scanUnconfirmedTotal: 6,
+      scanUnconfirmed: [
+        { name: 'xz-utils', version: '5.6.1', threats: [{ id: 'CVE-2024-3094', severity: 'critical', fixedText: 'Fixed: Revert to 5.4.6, or 5.6.2+' }] },
+        { name: 'openssh', version: '9.2p1', threats: [{ id: 'CVE-2024-6387', severity: 'high', fixedText: 'Fixed: 9.8p1' }] },
+        { name: 'runc', version: '1.1.7', threats: [{ id: 'CVE-2024-21626', severity: 'high', fixedText: 'Fixed: 1.1.12' }] },
+        { name: 'libwebp', version: '1.2.4', threats: [{ id: 'CVE-2023-4863', severity: 'high', fixedText: 'Fixed: 1.3.2' }] }
       ],
+      scanMore: '2 more not shown.',
+      scanNotCheckedOn: scanSbom,
+      scanNotChecked: '450 components not checked: 412 deb · 30 rpm · 8 no version.',
+      scanNoneConfirmed: scanMode === 'sbom-unconfirmed',
       presets: presetsList.map(function (p) {
         var on = st.stack.indexOf(p[1]) !== -1;
         return { label: p[0], mark: on ? '✓' : '+', cls: on ? 'preset-on' : '', toggle: function () { var s = st.stack.slice(); if (on) s.splice(s.indexOf(p[1]), 1); else s.push(p[1]); self.setState({ stack: s }); } };
