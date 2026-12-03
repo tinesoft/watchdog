@@ -1,5 +1,6 @@
 import { fixCommand, fixTarget } from './fixcmd.ts'
 import { risk } from './risk.ts'
+import { bunLock, JS_LOCKFILES, pnpmLock, sniffJsLockfile, yarnLock } from './scan-js.ts'
 import type { Threat } from './types.ts'
 import {
   isPipfileLock,
@@ -32,6 +33,7 @@ export const SCAN_FORMATS = [
   'gradle.lockfile',
   'packages.lock.json',
   '*.csproj',
+  ...JS_LOCKFILES,
   ...PYTHON_LOCK_FORMATS,
 ] as const
 export type ScanFormat = (typeof SCAN_FORMATS)[number]
@@ -59,6 +61,8 @@ export function detectFormat(text: string, fileName = ''): ScanFormat | null {
   const hit = scanFormatOf(fileName)
   if (hit) return hit
   const t = text.trimStart()
+  const js = sniffJsLockfile(t)
+  if (js) return js
   if (t.startsWith('{')) {
     try {
       const j = JSON.parse(t) as Record<string, unknown>
@@ -117,6 +121,9 @@ const parsers: Record<ScanFormat, (text: string) => Dep[]> = {
   'gradle.lockfile': gradleLock,
   'packages.lock.json': nugetLock,
   '*.csproj': csproj,
+  'yarn.lock': yarnLock,
+  'pnpm-lock.yaml': pnpmLock,
+  'bun.lock': bunLock,
   ...pythonLockParsers,
 }
 
