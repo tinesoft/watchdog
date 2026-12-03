@@ -259,6 +259,31 @@ describe('scan_dependencies in the page', () => {
     expect(r.structured).not.toHaveProperty('osv')
   })
 
+  it("gives Unconfirmed Threats the user's context too", () => {
+    const leftPad = {
+      ...seedThreats.items.find(t => t.eco === 'npm')!,
+      id: 'CVE-2026-9001',
+      pkg: 'left-pad',
+      affected: 'Cloud service',
+      fixed: 'see vendor advisory',
+    }
+    const r = dispatch(
+      'scan_dependencies',
+      { contents: [{ fileName: 'package.json', text: pkg }] },
+      sweep({ threats: [...seedThreats.items, leftPad] }),
+      user({ triage: { 'CVE-2026-9001': 'investigating' } }),
+    )
+    if ('error' in r) throw new Error(r.error)
+    expect(r.structured.unconfirmed).toMatchObject([
+      {
+        dep: { name: 'left-pad', version: '1.3.0' },
+        file: 'package.json',
+        threats: [{ id: 'CVE-2026-9001', fixed: 'see vendor advisory', status: 'investigating' }],
+      },
+    ])
+    expect(r.structured.unconfirmedTotal).toBe(1)
+  })
+
   it('takes file contents with their names, never paths, and has no OSV.dev check', () => {
     expect(
       dispatch('scan_dependencies', { paths: ['package.json'] } as never, sweep(), user()),

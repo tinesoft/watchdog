@@ -10,6 +10,8 @@ import {
   readDeps,
   SCAN_FORMATS,
   type ScanFormat,
+  type UnconfirmedMatch,
+  unconfirmedDeps,
 } from '../scan.ts'
 import type { Threat } from '../types.ts'
 import { READ_ONLY } from './common.ts'
@@ -19,6 +21,7 @@ import { compactThreatSchema, pageCompactThreatSchema, toCompact } from './threa
 import { type Lens, lensOf, type UserContext } from './user.ts'
 
 export const MAX_FINDINGS = 100
+export const MAX_UNCONFIRMED = 50
 
 export const scanInput = z.object({
   paths: z
@@ -69,6 +72,24 @@ export const scanOutput = z.object({
     .describe(
       'Vulnerable dependencies in Risk order: Exploited, then CVSS. Do the first one first.',
     ),
+  unconfirmed: z
+    .array(
+      z.object({
+        dep: depSchema,
+        file: z.string(),
+        threats: z
+          .array(compactThreatSchema)
+          .describe('In Risk order. Check `fixed` against the version by hand'),
+      }),
+    )
+    .describe(
+      `Dependencies whose package a Threat names, but whose affected versions are unknown, so the version could not be checked: Unconfirmed, not findings, and with no command. In Risk order, at most ${MAX_UNCONFIRMED}.`,
+    ),
+  unconfirmedTotal: z
+    .number()
+    .describe(
+      'How many dependencies have Unconfirmed Threats, including any left out of `unconfirmed`',
+    ),
   osv: z
     .array(z.object({ dep: depSchema, file: z.string(), ids: z.array(z.string()) }))
     .describe("Dependencies OSV.dev knows about that watchdog's feed didn't flag"),
@@ -106,6 +127,13 @@ export const pageScanOutput = scanOutput.omit({ osv: true, osvError: true }).ext
       }),
     )
     .describe(scanOutput.shape.findings.description!),
+  unconfirmed: z
+    .array(
+      scanOutput.shape.unconfirmed.element.extend({
+        threats: z.array(pageCompactThreatSchema).describe('In Risk order'),
+      }),
+    )
+    .describe(scanOutput.shape.unconfirmed.description!),
 })
 
 export const scanTool = {
@@ -141,6 +169,7 @@ export interface OsvFinding {
   ids: string[]
 }
 type FileFinding = Finding & { file: string }
+type FileUnconfirmed = UnconfirmedMatch & { file: string }
 
 /** The call's arguments are a valid combination, or how to fix them. */
 export function scanArgsError(args: ScanInput): string | null {
@@ -167,6 +196,13 @@ export function readContents(contents: NonNullable<ScanInput['contents']>) {
 export function matchFiles(read: ScannedFile[], threats: Threat[]): FileFinding[] {
   return read
     .flatMap(f => matchDeps(f.deps, threats).map(x => ({ ...x, file: f.label })))
+    .sort((a, b) => risk(b.threats[0]!, false) - risk(a.threats[0]!, false))
+}
+
+/** Every dependency with Unconfirmed Threats in the files, in Risk order. */
+export function unconfirmedFiles(read: ScannedFile[], threats: Threat[]): FileUnconfirmed[] {
+  return read
+    .flatMap(f => unconfirmedDeps(f.deps, threats).map(x => ({ ...x, file: f.label })))
     .sort((a, b) => risk(b.threats[0]!, false) - risk(a.threats[0]!, false))
 }
 
@@ -230,6 +266,9 @@ export function scanResult(
 ): { structured: ScanOutput; text: string } {
   const env: Envelope = envelope(data)
   const findings = all.slice(0, MAX_FINDINGS)
+  const allUnconfirmed = unconfirmedFiles(read, data.threats)
+  const unconfirmed = allUnconfirmed.slice(0, MAX_UNCONFIRMED)
+  const compact = (t: Threat) => toCompact(t, data.feedUrl, lens?.stack, lens?.fields)
   return {
     structured: {
       ...env,
@@ -237,16 +276,26 @@ export function scanResult(
       findings: findings.map(f => ({
         dep: plainDep(f.dep),
         file: f.file,
-        threats: f.threats.map(t => toCompact(t, data.feedUrl, lens?.stack, lens?.fields)),
+        threats: f.threats.map(compact),
         target: f.target,
         cmd: f.cmd,
       })),
+      unconfirmed: unconfirmed.map(u => ({
+        dep: plainDep(u.dep),
+        file: u.file,
+        threats: u.threats.map(compact),
+      })),
+      unconfirmedTotal: allUnconfirmed.length,
       osv: osv.map(h => ({ ...h, dep: plainDep(h.dep) })),
       ...(osvError ? { osvError } : {}),
       unparsed: skipped.map(s => s.label),
       truncated: all.length > findings.length,
     },
-    text: text(env, data.now, scanText(read, findings, all.length, osv, osvError, skipped)),
+    text: text(
+      env,
+      data.now,
+      scanText(read, findings, all.length, allUnconfirmed.length, osv, osvError, skipped),
+    ),
   }
 }
 
@@ -284,6 +333,7 @@ function scanText(
   read: ScannedFile[],
   findings: FileFinding[],
   total: number,
+  unconfirmed: number,
   osv: OsvFinding[],
   osvError: string | undefined,
   skipped: SkippedFile[],
@@ -319,6 +369,7 @@ function scanText(
         `${total - findings.length} more findings left out: these are the top ${findings.length}.`,
       )
   }
+  if (unconfirmed) lines.push(`${unconfirmed} Unconfirmed: affected versions unknown.`)
   if (osv.length) {
     lines.push("Also known to OSV.dev, not in watchdog's feed:")
     for (const h of osv)

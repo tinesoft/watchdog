@@ -9,7 +9,7 @@ import {
   pythonLockParsers,
   sniffPythonToml,
 } from './scan-python.ts'
-import { isAffected } from './version.ts'
+import { affectedVerdict, isAffected } from './version.ts'
 
 export type Ecosystem =
   'npm' | 'PyPI' | 'Maven' | 'Go' | 'crates.io' | 'RubyGems' | 'Packagist' | 'NuGet'
@@ -308,6 +308,33 @@ export function matchDeps(deps: Dep[], threats: Threat[]): Finding[] {
       target,
       cmd: target ? fixCommand({ eco: dep.eco, pkg: dep.name }, target, dep.format) : '',
     })
+  }
+  return out.sort((a, b) => byRisk(a.threats[0]!, b.threats[0]!))
+}
+
+/** A dependency whose package some Threats name, but whose version they cannot be checked against. */
+export interface UnconfirmedMatch {
+  dep: Dep
+  /** Its Unconfirmed Threats, in Risk order. */
+  threats: Threat[]
+}
+
+/**
+ * Dependencies with Unconfirmed Threats, in Risk order: the Threat's package matches, but its
+ * affected versions are missing or unreadable, and no readable part covers the version.
+ */
+export function unconfirmedDeps(deps: Dep[], threats: Threat[]): UnconfirmedMatch[] {
+  const out: UnconfirmedMatch[] = []
+  for (const dep of deps) {
+    const hits = threats
+      .filter(
+        t =>
+          t.eco === dep.eco &&
+          t.pkg.toLowerCase() === dep.name.toLowerCase() &&
+          affectedVerdict(dep.version, t.affected) === 'unknown',
+      )
+      .sort(byRisk)
+    if (hits.length) out.push({ dep, threats: hits })
   }
   return out.sort((a, b) => byRisk(a.threats[0]!, b.threats[0]!))
 }
