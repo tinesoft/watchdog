@@ -77,6 +77,11 @@ export interface Ephemeral {
   offline: boolean
   scanText: string
   scanFile: string
+  /**
+   * The component count of a dropped file too large for the paste box: its text stays in
+   * `scanText` but is never drawn. Null when the paste box shows the text.
+   */
+  scanHeld: number | null
   scanOsv: boolean
   scanBusy: boolean
   scan: ScanOutcome | null
