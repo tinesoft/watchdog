@@ -4,13 +4,13 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Finding when any recognised clause of the affected text covers the version, even if other clauses are unreadable
-- [ ] Unconfirmed when the affected text is missing, or some clause is unreadable and no recognised clause covers the version
-- [ ] Not affected when every clause is recognised and none covers the version
-- [ ] The shared Scan's result carries `unconfirmed`: each dependency, its file and its Unconfirmed Threats in Risk order; capped at 50 separately from findings, with the total count
-- [ ] The text summary gives one line, "N Unconfirmed: affected versions unknown", after findings
-- [ ] The web Scan view shows an Unconfirmed section after the findings, each Threat with its fixed text and no command
-- [ ] The Page tool returns `unconfirmed` with the user's context on each Threat (one parity case)
-- [ ] Tested at the shared core Scan; the web e2e Scan test checks the Unconfirmed section
+- [x] Finding when any recognised clause of the affected text covers the version, even if other clauses are unreadable
+- [x] Unconfirmed when the affected text is missing, or some clause is unreadable and no recognised clause covers the version
+- [x] Not affected when every clause is recognised and none covers the version
+- [x] The shared Scan's result carries `unconfirmed`: each dependency, its file and its Unconfirmed Threats in Risk order; capped at 50 separately from findings, with the total count
+- [x] The text summary gives one line, "N Unconfirmed: affected versions unknown", after findings
+- [x] The web Scan view shows an Unconfirmed section after the findings, each Threat with its fixed text and no command
+- [x] The Page tool returns `unconfirmed` with the user's context on each Threat (one parity case)
+- [x] Tested at the shared core Scan; the web e2e Scan test checks the Unconfirmed section

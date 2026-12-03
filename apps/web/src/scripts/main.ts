@@ -339,6 +339,8 @@ async function runScan(): Promise<void> {
     e.scan = {
       deps: 0,
       findings: [],
+      unconfirmed: [],
+      unconfirmedTotal: 0,
       osv: null,
       note: 'No dependencies found. Is this one of the supported files?',
     }
@@ -349,6 +351,8 @@ async function runScan(): Promise<void> {
   e.scan = {
     deps,
     findings: r.structured.findings,
+    unconfirmed: r.structured.unconfirmed,
+    unconfirmedTotal: r.structured.unconfirmedTotal,
     osv: null,
     note: `Checked against ${threats.length} threats in today’s feed.`,
   }
