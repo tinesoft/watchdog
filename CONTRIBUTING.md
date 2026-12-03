@@ -47,7 +47,7 @@ pnpm check                     # nx affected -t lint typecheck test build
 pnpm format                    # prettier --write .
 pnpm nx collect web            # run a real Sweep into apps/web/public
 pnpm nx e2e web                # browser tests
-E2E_PORT=4322 pnpm nx e2e web  # the same, while `pnpm dev` holds 4321
+E2E_PORT=4322 pnpm nx e2e web  # the same, on a pinned port (default: a free one)
 ```
 
 Targets for `mcp`: `lint`, `typecheck`, `test`, `build`, `e2e` (the Inspector CLI on the built bin, then Playwright on the App views in a test host) and `inspect` (the Inspector web UI on the built bin). Targets for `core`: `lint`, `typecheck`, `test`.
@@ -101,7 +101,7 @@ Nx caches `lint`, `typecheck`, `test` and `build`. Add `--skip-nx-cache` to reru
 
 The Git hooks run on every commit:
 
-- `pre-commit` runs Prettier and `eslint --fix` on staged files.
+- `pre-commit` runs Prettier and `eslint --fix` on staged files, and refuses to conclude a conflicted merge.
 - `commit-msg` runs commitlint.
 - `pre-merge-commit` refuses merge commits.
 
