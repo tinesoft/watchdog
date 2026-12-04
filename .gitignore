@@ -1,5 +1,7 @@
 .claude/worktrees/
 .craftory/state.json
+.craftory/features/
+.craftory/spend/
 node_modules/
 dist/
 .astro/
