@@ -1,6 +1,6 @@
 # Debounce the Threat search
 
-Status: ready-for-agent
+Status: done
 
 ## Why
 

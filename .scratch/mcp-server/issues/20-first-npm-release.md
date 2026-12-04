@@ -16,4 +16,8 @@ These steps need the maintainer's npm and GitHub access. See spec §8.
 
 ## Acceptance criteria
 
-- [ ] `@watchdog-sec/mcp@1.0.0` is on npm with provenance, and the tag `mcp-v1.0.0` and its GitHub Release exist.
+- [x] `@watchdog-sec/mcp@1.0.0` is on npm with provenance, and the tag `mcp-v1.0.0` and its GitHub Release exist.
+
+## Comments
+
+- 2026-12-04: The acceptance criterion is met: 1.0.0 is on npm with SLSA provenance and the GitHub Release `mcp-v1.0.0` exists (1.0.1 and 1.0.2 followed). Step 3 is still open: the `NPM_TOKEN` repository secret is still set (created 2026-12-01). Mark this done once the trusted publisher is added on npmjs.com and the secret is deleted and the token revoked.

@@ -1,6 +1,6 @@
 # Spec: an MCP server for watchdog
 
-Status: ready-for-agent
+Status: done
 
 A local stdio MCP server, `@watchdog-sec/mcp`. It lets a coding agent (Claude Code, Codex, Copilot CLI, OpenCode, …) query watchdog's published feed and Scan a repo's dependencies, and renders two MCP Apps views in hosts that support them. It is a second delivery channel for the public feed, like RSS: it reads only the published JSON and stores nothing. It adds no domain terms: Threat, Advisory, Exploited, Field report, Sweep, Stack, Mine, Scan and Risk keep their `GLOSSARY.md` meaning.
 

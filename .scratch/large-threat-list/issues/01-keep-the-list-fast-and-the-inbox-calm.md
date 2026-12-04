@@ -1,6 +1,6 @@
 # Keep the list fast and the Inbox calm with ~2,500 Threats
 
-Status: ready-for-agent
+Status: done
 
 ## Why
 

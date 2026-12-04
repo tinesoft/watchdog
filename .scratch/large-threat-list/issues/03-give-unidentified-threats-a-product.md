@@ -1,6 +1,6 @@
 # Give Threats with no product a product during the Sweep
 
-Status: ready-for-agent
+Status: done
 
 ## Why
 

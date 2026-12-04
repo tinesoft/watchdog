@@ -1,6 +1,6 @@
 # Spec: Hacker News Discussions on Threats
 
-Status: ready-for-agent
+Status: done
 
 Threats gain **Discussions**: Hacker News threads about them, with the attention each drew (see `GLOSSARY.md`). A Discussion is a community signal, not an Advisory, and HN is not a Source. Display only: Risk, the Inbox and the Dog are unchanged. A browser setting hides every trace of it.
 
