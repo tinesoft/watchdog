@@ -11,7 +11,7 @@ import {
   threatLine,
   toFull,
 } from './threats.ts'
-import { lensOf, stackOverride, type UserContext } from './user.ts'
+import { lensOf, stackArgError, stackOverride, type UserContext } from './user.ts'
 
 export const getThreatInput = z.object({
   id: z
@@ -53,6 +53,8 @@ export function getThreat(
   data: SweepData,
   user?: UserContext,
 ): ToolResult<z.infer<typeof getThreatOutput>> {
+  const bad = stackArgError(stack)
+  if (bad) return { error: bad }
   const env = envelope(data)
   const lens = lensOf(stack, user)
   const hit = threatFinder(data.threats)(id)

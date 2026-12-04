@@ -30,7 +30,7 @@ export const stackInput = z
   .max(200)
   .optional()
   .describe(
-    'The user\'s Stack: their Stack entries, one per product or package they run ("next", "log4j", "windows server"), each optionally with the one exact version they run as name@version ("next@15.1.0"). When given, each Threat gets `mine`, `unconfirmed` and `stackVersions`, and Mine counts in the Risk order. A version clears a Threat of its exact package when it is outside the affected versions. Nothing is stored.',
+    'The user\'s Stack: their Stack entries, one per product or package they run ("next", "log4j", "windows server"), each optionally with the one exact version they run as name@version ("next@15.1.0"). When given, each Threat gets `mine`, `unconfirmed` and `stackVersions`, and Mine counts in the Risk order. A version clears a Threat of its exact package when it is outside the affected versions. A version must be exact (not 7.x, ^1.2 or latest); a call with an invalid entry fails. Nothing is stored.',
   )
 
 /** How one Stack entry with a version reads a Threat. */

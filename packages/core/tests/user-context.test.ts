@@ -69,6 +69,18 @@ describe("with the user's context", () => {
     expect(untouched).toMatchObject({ status: null, note: null, inInbox: false, mine: false })
   })
 
+  it('refuses a `stack` override with an invalid entry, naming it', () => {
+    for (const r of [
+      dispatch('get_threat', { id: 'CVE-2025-29927', stack: ['next@7.x'] }, sweep(), user()),
+      dispatch('search_threats', { stack: ['NEXT@latest'] }, sweep(), user()),
+    ])
+      expect(r).toEqual({
+        error: expect.stringMatching(
+          /^Can't use next@(7\.x|latest) in `stack`: A version must be exact/,
+        ),
+      })
+  })
+
   it('puts a Threat in the Inbox by the same rule as the Inbox view', () => {
     const fresh = user({ seen: [], seenExploited: [] })
     const inbox = threats(dispatch('search_threats', { limit: 100 }, sweep(), fresh))
