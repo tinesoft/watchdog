@@ -144,8 +144,8 @@ describe('dependency files', () => {
       'package.json',
     )
     expect(deps).toEqual([
-      { name: 'next', version: '14.1.0', eco: 'npm', format: 'package.json' },
-      { name: 'a', version: '1.2.3', eco: 'npm', format: 'package.json' },
+      { name: 'next', version: '14.1.0', eco: 'npm', format: 'package.json', direct: true },
+      { name: 'a', version: '1.2.3', eco: 'npm', format: 'package.json', direct: true },
     ])
   })
   it('parses package-lock.json v3 including scoped and nested packages', () => {
@@ -197,6 +197,7 @@ describe('dependency files', () => {
         version: '2.14.1',
         eco: 'Maven',
         format: 'pom.xml',
+        direct: true,
       },
     ])
   })

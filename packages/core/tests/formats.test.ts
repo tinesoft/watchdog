@@ -80,8 +80,14 @@ describe('Gradle and .NET files', () => {
     ]))
   it('reads PackageReference in a .csproj and skips one with no Version', () =>
     expect(parseDeps(CSPROJ, 'src/Api/Api.csproj')).toEqual([
-      { name: 'Newtonsoft.Json', version: '12.0.3', eco: 'NuGet', format: '*.csproj' },
-      { name: 'Serilog', version: '2.10.0', eco: 'NuGet', format: '*.csproj' },
+      {
+        name: 'Newtonsoft.Json',
+        version: '12.0.3',
+        eco: 'NuGet',
+        format: '*.csproj',
+        direct: true,
+      },
+      { name: 'Serilog', version: '2.10.0', eco: 'NuGet', format: '*.csproj', direct: true },
     ]))
   it('sniffs the three formats from pasted text', () => {
     expect(detectFormat(GRADLE_LOCK)).toBe('gradle.lockfile')

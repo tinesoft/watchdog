@@ -27,6 +27,12 @@ export interface Dep {
   eco: Ecosystem
   /** The file format it came from, which picks between the Maven and the Gradle command. */
   format?: ScanFormat
+  /**
+   * Whether the file lists it as a Direct dependency (true) or it was pulled in by another package
+   * (false). Absent when the file's format can't tell. A parser that can tell sets it on every
+   * package it returns.
+   */
+  direct?: boolean
 }
 
 export const SCAN_FORMATS = [
@@ -81,9 +87,16 @@ const clean = (v: string) =>
     .trim()
     .replace(/^[\^~>=<v\s]+/, '')
     .split(/[\s,|]/)[0] ?? ''
-const unique = (deps: Dep[]) => [
-  ...new Map(deps.map(d => [`${d.eco}:${d.name}@${d.version}`, d])).values(),
-]
+/** Each package once; one listed both directly and as pulled in is direct. */
+function unique(deps: Dep[]): Dep[] {
+  const out = new Map<string, Dep>()
+  for (const d of deps) {
+    const key = `${d.eco}:${d.name}@${d.version}`
+    const seen = out.get(key)
+    out.set(key, seen?.direct ? { ...d, direct: true } : d)
+  }
+  return [...out.values()]
+}
 
 /** Pick a parser from the file name, falling back to sniffing the content. */
 export function detectFormat(text: string, fileName = ''): ScanFormat | null {
@@ -138,6 +151,11 @@ export interface ScanRead {
   deps: Dep[]
   /** Empty for lockfiles and manifests, which only hold packages the Scan supports. */
   notChecked: NotChecked
+  /**
+   * Whether the file says which packages are Direct dependencies: then each Dep's `direct` is set.
+   * A parser can tell by setting `direct` on every Dep it returns.
+   */
+  tellsDirect: boolean
 }
 
 /** What a file holds, or null when its format is unknown or it cannot be parsed. Never throws. */
@@ -146,7 +164,15 @@ export function readScan(text: string, fileName = ''): ScanRead | null {
   if (!format) return null
   try {
     const { deps, notChecked } = parsers[format](text)
-    return { format, deps: unique(deps).map(d => ({ ...d, format })), notChecked }
+    const tellsDirect = deps.length > 0 && deps.every(d => typeof d.direct === 'boolean')
+    return {
+      format,
+      deps: unique(deps).map(d =>
+        tellsDirect ? { ...d, format } : { name: d.name, version: d.version, eco: d.eco, format },
+      ),
+      notChecked,
+      tellsDirect,
+    }
   } catch {
     return null
   }
@@ -156,19 +182,22 @@ export function readScan(text: string, fileName = ''): ScanRead | null {
 const lock =
   (parse: (text: string) => Dep[]) =>
   (text: string): SbomRead => ({ deps: parse(text), notChecked: {} })
+/** A manifest parser: a manifest lists only its project's own packages, so each is direct. */
+const manifest = (parse: (text: string) => Dep[]) =>
+  lock(text => parse(text).map(d => ({ ...d, direct: true })))
 
 const parsers: Record<ScanFormat, (text: string) => SbomRead> = {
-  'package.json': lock(packageJson),
+  'package.json': manifest(packageJson),
   'package-lock.json': lock(packageLock),
-  'requirements.txt': lock(requirements),
+  'requirements.txt': manifest(requirements),
   'go.mod': lock(goMod),
   'Cargo.lock': lock(cargoLock),
   'Gemfile.lock': lock(gemfileLock),
   'composer.lock': lock(composerLock),
-  'pom.xml': lock(pomXml),
+  'pom.xml': manifest(pomXml),
   'gradle.lockfile': lock(gradleLock),
   'packages.lock.json': lock(nugetLock),
-  '*.csproj': lock(csproj),
+  '*.csproj': manifest(csproj),
   'yarn.lock': lock(yarnLock),
   'pnpm-lock.yaml': lock(pnpmLock),
   'bun.lock': lock(bunLock),
