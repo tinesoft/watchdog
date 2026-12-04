@@ -1,6 +1,6 @@
 # 03: The Scan says which packages are Direct dependencies, and builds the offer
 
-Status: ready-for-agent
+Status: done
 Blocked by: None (can start immediately)
 
 **What to build:** from any Dependency file, `core` can say which packages are Direct dependencies, or that the file can't tell. Given a Scan and the current Stack, it gives the checklist the web app will draw: which rows, in which group and order, which start ticked, and which are new, in your stack or replace other entries. This is the prefactor the UI and the format tickets stand on. See the spec's Implementation Decisions.

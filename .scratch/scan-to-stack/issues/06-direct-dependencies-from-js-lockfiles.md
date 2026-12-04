@@ -1,6 +1,6 @@
 # 06: Direct dependencies from JS lockfiles
 
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 **What to build:** scanning a `package-lock.json` (v2 or v3), `pnpm-lock.yaml` or `bun.lock` tells which packages are Direct dependencies, so the checklist starts with them ticked.

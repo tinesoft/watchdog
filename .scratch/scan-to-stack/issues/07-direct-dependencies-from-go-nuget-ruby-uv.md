@@ -1,6 +1,6 @@
 # 07: Direct dependencies from go.mod, packages.lock.json, Gemfile.lock and uv.lock
 
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 **What to build:** scanning a `go.mod`, `packages.lock.json`, `Gemfile.lock` or `uv.lock` tells which packages are Direct dependencies, so the checklist starts with them ticked.
