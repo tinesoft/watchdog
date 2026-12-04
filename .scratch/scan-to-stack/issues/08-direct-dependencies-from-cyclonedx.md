@@ -1,6 +1,6 @@
 # 08: Direct dependencies from a CycloneDX dependency graph
 
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 **What to build:** scanning a CycloneDX SBOM that has a dependency graph tells which components are Direct dependencies of the main component, so the checklist starts with them ticked. An SBOM without a graph still says it can't tell.
