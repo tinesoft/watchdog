@@ -70,12 +70,19 @@ describe('Gradle and .NET files', () => {
     ]))
   it('reads direct and transitive entries in packages.lock.json, once each', () =>
     expect(parseDeps(NUGET_LOCK, 'packages.lock.json')).toEqual([
-      { name: 'Newtonsoft.Json', version: '12.0.3', eco: 'NuGet', format: 'packages.lock.json' },
+      {
+        name: 'Newtonsoft.Json',
+        version: '12.0.3',
+        eco: 'NuGet',
+        format: 'packages.lock.json',
+        direct: true,
+      },
       {
         name: 'System.Text.Encodings.Web',
         version: '4.7.1',
         eco: 'NuGet',
         format: 'packages.lock.json',
+        direct: false,
       },
     ]))
   it('reads PackageReference in a .csproj and skips one with no Version', () =>

@@ -197,3 +197,35 @@ require (
       pulledIn: ['github.com/bytedance/sonic@1.11.6', 'golang.org/x/sys@0.19.0'],
     }))
 })
+
+describe('packages.lock.json', () => {
+  it('counts `"type": "Direct"` as direct in any target framework', () =>
+    expect(
+      direct(
+        JSON.stringify({
+          version: 2,
+          dependencies: {
+            'net8.0': {
+              Serilog: { type: 'Direct', requested: '[2.10.0, )', resolved: '2.10.0' },
+              'System.Memory': { type: 'Transitive', resolved: '4.5.5' },
+              'Polly.Core': {
+                type: 'CentralTransitive',
+                requested: '[8.0.0, )',
+                resolved: '8.0.0',
+              },
+              'My.Library': { type: 'Project' },
+            },
+            'net6.0': {
+              Serilog: { type: 'Transitive', resolved: '2.10.0' },
+              'Newtonsoft.Json': { type: 'Direct', requested: '[13.0.3, )', resolved: '13.0.3' },
+            },
+          },
+        }),
+        'packages.lock.json',
+      ),
+    ).toEqual({
+      tellsDirect: true,
+      direct: ['Serilog@2.10.0', 'Newtonsoft.Json@13.0.3'],
+      pulledIn: ['System.Memory@4.5.5', 'Polly.Core@8.0.0'],
+    }))
+})
