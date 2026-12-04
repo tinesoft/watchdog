@@ -277,3 +277,127 @@ BUNDLED WITH
       pulledIn: ['actionpack@7.1.3', 'money@6.16.0', 'racc@1.7.3', 'rack@3.0.9'],
     }))
 })
+
+describe('uv.lock', () => {
+  it("counts the root package's dependencies as direct, dev and optional ones too", () =>
+    expect(
+      direct(
+        `version = 1
+requires-python = ">=3.11"
+
+[[package]]
+name = "asgiref"
+version = "3.7.2"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "Django"
+version = "4.2.7"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "asgiref" },
+    { name = "sqlparse" },
+]
+
+[[package]]
+name = "my-app"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "django" },
+    { name = "passlib", extra = ["bcrypt"], marker = "sys_platform != 'win32'" },
+]
+
+[package.optional-dependencies]
+postgres = [
+    { name = "psycopg" },
+]
+
+[package.dev-dependencies]
+dev = [{ name = "pytest" }]
+
+[package.metadata]
+requires-dist = [
+    { name = "django", specifier = ">=4.2" },
+    { name = "sqlparse", specifier = ">=0.4" },
+]
+
+[[package]]
+name = "passlib"
+version = "1.7.4"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "psycopg"
+version = "3.1.18"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "pytest"
+version = "8.0.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "sqlparse"
+version = "0.4.4"
+source = { registry = "https://pypi.org/simple" }
+`,
+        'uv.lock',
+      ),
+    ).toEqual({
+      tellsDirect: true,
+      direct: ['django@4.2.7', 'passlib@1.7.4', 'psycopg@3.1.18', 'pytest@8.0.0'],
+      pulledIn: ['asgiref@3.7.2', 'sqlparse@0.4.4'],
+    }))
+
+  it("counts a workspace member's dependencies as direct", () =>
+    expect(
+      direct(
+        `version = 1
+requires-python = ">=3.12"
+
+[manifest]
+members = ["api", "core-lib"]
+
+[[package]]
+name = "api"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "core-lib" },
+    { name = "fastapi" },
+]
+
+[[package]]
+name = "core-lib"
+version = "0.1.0"
+source = { editable = "packages/core-lib" }
+dependencies = [{ name = "pydantic" }]
+
+[[package]]
+name = "fastapi"
+version = "0.110.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "starlette" },
+]
+
+[[package]]
+name = "pydantic"
+version = "2.6.4"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "starlette"
+version = "0.36.3"
+source = { registry = "https://pypi.org/simple" }
+`,
+        'uv.lock',
+      ),
+    ).toEqual({
+      tellsDirect: true,
+      direct: ['fastapi@0.110.0', 'pydantic@2.6.4'],
+      pulledIn: ['starlette@0.36.3'],
+    }))
+})
