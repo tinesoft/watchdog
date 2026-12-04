@@ -341,7 +341,9 @@ function gradleLock(text: string): Dep[] {
   return out
 }
 
-type NugetLock = { dependencies?: Record<string, Record<string, { resolved?: string }>> }
+type NugetLock = {
+  dependencies?: Record<string, Record<string, { resolved?: string; type?: string }>>
+}
 
 function isNugetLock(j: Record<string, unknown>): boolean {
   const deps = (j as NugetLock).dependencies
@@ -356,11 +358,21 @@ function isNugetLock(j: Record<string, unknown>): boolean {
   )
 }
 
+/** A packages.lock.json's packages: `"type": "Direct"` is direct, in any target framework. */
 function nugetLock(text: string): Dep[] {
   const j = JSON.parse(text) as NugetLock
   return Object.values(j.dependencies ?? {}).flatMap(fw =>
-    Object.entries(fw ?? {}).flatMap(([name, p]) =>
-      p?.resolved ? [{ name, version: p.resolved, eco: 'NuGet' as const }] : [],
+    Object.entries(fw ?? {}).flatMap(([name, p]): Dep[] =>
+      p?.resolved
+        ? [
+            {
+              name,
+              version: p.resolved,
+              eco: 'NuGet',
+              ...(typeof p.type === 'string' && { direct: p.type === 'Direct' }),
+            },
+          ]
+        : [],
     ),
   )
 }
