@@ -1,35 +1,51 @@
 import * as z from 'zod/v4'
-import { normalizeStack, withStack } from '../stack.ts'
+import { addStackEntry, normalizeStack, removeStackEntry, stackEntryError } from '../stack.ts'
 import type { SweepData, WriteResult } from './data.ts'
 import type { UserContext } from './user.ts'
 
-const terms = (what: string) =>
+const entries = (what: string) =>
   z
     .array(z.string().max(200))
     .max(200)
     .default([])
     .describe(
-      `Stack terms to ${what}: product or package names such as "redis" or "log4j-core". Trimmed and lowercased.`,
+      `Stack entries to ${what}: a product or package name such as "redis" or "log4j-core", optionally with the one exact version the user runs, as name@version ("next@15.1.0"). Trimmed and lowercased.`,
     )
 
-export const updateStackInput = z.object({ add: terms('add'), remove: terms('remove') })
+export const updateStackInput = z.object({ add: entries('add'), remove: entries('remove') })
 
 export const updateStackOutput = z.object({
   stack: z.array(z.string()).describe("The user's Stack after the change"),
-  added: z.array(z.string()).describe('The terms that were new to the Stack'),
-  removed: z.array(z.string()).describe('The terms that were in the Stack and are gone'),
+  added: z.array(z.string()).describe('The Stack entries that are new to the Stack'),
+  removed: z
+    .array(z.string())
+    .describe(
+      'The Stack entries that were in the Stack and are gone, including those a new entry replaced',
+    ),
 })
 
 export const updateStackTool = {
   title: 'Update Stack',
   description:
-    "Add terms to the user's Stack and remove others, in one call. A Threat is Mine when it matches the Stack. Terms are trimmed, lowercased and kept once; removing a term that isn't there does nothing. Returns the new Stack; a call that changes nothing succeeds and saves nothing. The user confirms the change and can undo it.",
+    'Add Stack entries to the user\'s Stack and remove others, in one call. A Stack entry is a product or package name, optionally with the one exact version the user runs: "next" or "next@15.1.0". A Threat is Mine when a Stack entry names it; an entry with a version clears a Threat of its exact package when the version is outside its affected versions. A version must be exact (not 7.x, ^1.2 or latest). A version replaces the plain name, and a plain name replaces every version of it; several versions of one name are kept side by side. Removing a name removes all its versions; removing its last version leaves the plain name. Entries are trimmed, lowercased and kept once; removing one that isn\'t there does nothing. Returns the new Stack and what was added and removed; a call that changes nothing succeeds and saves nothing. The user confirms the change and can undo it.',
   inputSchema: updateStackInput,
   outputSchema: updateStackOutput,
   annotations: {},
 } as const
 
 const list = (ts: readonly string[]) => ts.join(', ')
+
+/** The removed entries, each group a replacement took out followed by the entry that replaced it. */
+function removedText(removed: readonly string[], replacedBy: ReadonlyMap<string, string>): string {
+  const groups = new Map<string, string[]>()
+  for (const r of removed) {
+    const by = replacedBy.get(r) ?? ''
+    groups.set(by, [...(groups.get(by) ?? []), r])
+  }
+  return [...groups]
+    .map(([by, rs]) => (by ? `${list(rs)} (replaced by ${by})` : list(rs)))
+    .join(', ')
+}
 
 export function updateStack(
   { add, remove }: z.infer<typeof updateStackInput>,
@@ -38,16 +54,37 @@ export function updateStack(
 ): WriteResult<z.infer<typeof updateStackOutput>> {
   const adds = normalizeStack(add)
   const removes = normalizeStack(remove)
-  if (!adds.length && !removes.length) return { error: 'Give at least one term to add or remove.' }
+  if (!adds.length && !removes.length)
+    return { error: 'Give at least one Stack entry to add or remove.' }
+  const invalid = adds.flatMap(a => {
+    const why = stackEntryError(a)
+    return why ? [`Can't add ${a}: ${why}`] : []
+  })
+  if (invalid.length) return { error: `${invalid.join(' ')} Nothing was changed.` }
   const both = adds.filter(t => removes.includes(t))
   if (both.length) return { error: `${list(both)} is both added and removed. Nothing was changed.` }
-  const stack = withStack(user.stack, adds, removes)
-  const added = adds.filter(t => !user.stack.includes(t))
-  const removed = removes.filter(t => user.stack.includes(t))
+
+  let stack = [...user.stack]
+  const replacedBy = new Map<string, string>()
+  for (const a of adds) {
+    const r = addStackEntry(stack, a)
+    if ('error' in r) return { error: `Can't add ${a}: ${r.error} Nothing was changed.` }
+    for (const x of r.replaced) replacedBy.set(x, a)
+    stack = r.stack
+  }
+  for (const r of removes) stack = removeStackEntry(stack, r)
+  const lost = adds.filter(a => !stack.includes(a))
+  if (lost.length)
+    return {
+      error: `${list(lost)} would be taken out again by this same call: a plain name replaces every version of it, and a version replaces the plain name. Nothing was changed.`,
+    }
+
+  const added = stack.filter(t => !user.stack.includes(t))
+  const removed = user.stack.filter(t => !stack.includes(t))
   const now = `Your Stack: ${stack.length ? list(stack) : '(empty)'}.`
   const did = [
     added.length ? `added ${list(added)}` : '',
-    removed.length ? `removed ${list(removed)}` : '',
+    removed.length ? `removed ${removedText(removed, replacedBy)}` : '',
   ].filter(Boolean)
   if (!did.length) return { structured: { stack, added, removed }, text: `Nothing changed. ${now}` }
   return {
