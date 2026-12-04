@@ -247,3 +247,34 @@ test('a version that is not exact gets no suggestion, and Enter says why', async
     'A version must be exact, like 15.1.0. Ranges and words such as 7.x, ^1.2 or latest can’t be checked.',
   )
 })
+
+test('My stack says what your versions cleared, and Show it lists them in All threats', async ({
+  page,
+}) => {
+  await add(page, 'follow-redirects@1.15.9')
+  await page.getByRole('button', { name: 'All threats' }).click()
+  await page.getByRole('button', { name: /^Exploited only/ }).click()
+  await myStack(page)
+  await expect(
+    page.getByText('1 threat matches your stack by name, but not the versions you run.'),
+  ).toBeVisible()
+
+  await page.getByRole('button', { name: 'Show it' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('All threats')
+  await expect(page.getByRole('button', { name: /^Exploited only/ })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+  await expect(page.locator('.trow')).toHaveCount(1)
+  await expect(page.locator('.trow')).toContainText(['CVE-2024-28849'])
+
+  await page.getByRole('button', { name: /^Not affected by your versions/ }).click()
+  await expect(page.getByRole('button', { name: /^Not affected by your versions/ })).toHaveCount(0)
+  await expect(page.locator('.trow')).toHaveCount(13)
+})
+
+test('with no versioned entries, My stack has no cleared line', async ({ page }) => {
+  await add(page, 'follow-redirects')
+  await expect(await myStack(page)).toContainText(['CVE-2024-28849'])
+  await expect(page.getByText(/your stack by name, but not the versions/)).toHaveCount(0)
+})

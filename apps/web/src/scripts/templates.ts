@@ -377,12 +377,14 @@ export function listView(c: Ctx): string {
         `<button type="button" class="seg ${c.e.cat === k ? 'seg-on' : ''}" data-act="cat" data-arg="${k}">${catLabel[k]}<span class="mono" style="font-size: 11px; color: var(--dim)">${n}</span></button>`,
     )
     .join('')}</div>
-<button type="button" class="pick ${c.e.exp ? 'pick-on' : ''}" data-act="exploited" aria-pressed="${c.e.exp}" style="gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--crit)"></span>Exploited only</button><span class="mono" style="margin-left: auto; font-size: 12px; color: var(--dim)">Riskiest first</span></div>
+<button type="button" class="pick ${c.e.exp ? 'pick-on' : ''}" data-act="exploited" aria-pressed="${c.e.exp}" style="gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--crit)"></span>Exploited only</button>${c.e.verOnly ? '<button type="button" class="pick pick-on" data-act="ver-only-clear" aria-label="Not affected by your versions: show all threats again" style="gap: 8px">Not affected by your versions<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>' : ''}<span class="mono" style="margin-left: auto; font-size: 12px; color: var(--dim)">Riskiest first</span></div>
 ${paneScroll(c)}${shown.length === 0 ? emptyState(c) : ''}
 <div style="display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface)">${shown
     .slice(0, c.e.limit)
     .map(v => row(v, v.id === c.e.sel, c.p.showDiscussions))
-    .join('')}</div>${showMore(Math.min(c.e.limit, shown.length), shown.length)}</div>
+    .join(
+      '',
+    )}</div>${showMore(Math.min(c.e.limit, shown.length), shown.length)}${c.e.view === 'stack-feed' ? verCleared(c.rows) : ''}</div>
 ${legend()}`
 }
 
@@ -394,6 +396,13 @@ const count = (n: number) => n.toLocaleString('en-US')
 function showMore(drawn: number, total: number): string {
   if (drawn >= total) return ''
   return `<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 0 4px"><button type="button" id="wd-more" class="btn btn-g" data-act="show-more">Show more</button><span class="mono" style="font-size: 12px; color: var(--dim)">Showing ${count(drawn)} of ${count(total)}</span></div>`
+}
+
+/** Under My stack: how many Threats the user's versions cleared, with a way to see them. */
+function verCleared(rows: Row[]): string {
+  const n = rows.filter(v => v.stackMatch.cleared).length
+  if (n === 0) return ''
+  return `<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 4px; padding: 10px 0 4px; font-size: 13px; color: var(--muted)"><span>${count(n)} ${n === 1 ? 'threat matches' : 'threats match'} your stack by name, but not the versions you run.</span><button type="button" class="linkbtn" data-act="show-ver-cleared">${n === 1 ? 'Show it' : 'Show them'}</button></div>`
 }
 
 function emptyState(c: Ctx): string {
