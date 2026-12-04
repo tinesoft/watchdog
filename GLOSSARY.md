@@ -64,6 +64,10 @@ _Avoid_: Audit, check
 A file that lists the packages some software uses, with their versions: a lockfile, a manifest or an SBOM.
 _Avoid_: Manifest (when meaning any of them), deps file
 
+**Direct dependency**:
+A package that a Dependency file's own project lists, rather than one pulled in by another package. Some Dependency files don't say which packages are direct.
+_Avoid_: Top-level dependency, root dependency, own package
+
 **SBOM**:
 A dependency file, in CycloneDX or SPDX form, that lists every component of a piece of software, such as a container image or a release, not just one project's packages.
 _Avoid_: Bill of materials, software inventory

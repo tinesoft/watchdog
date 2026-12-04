@@ -23,12 +23,17 @@ Grep the local copy when it is current. When the design changed in the artifact,
 
 ## Changing the design first
 
-A UI change the design doesn't show yet goes into the artifact before the code. When a spec splits into tickets, that change gets its own design ticket, and it blocks the UI tickets that build it: parallel implementers can't each publish to the one artifact.
+A UI change the design doesn't show yet goes into the artifact before the code, and the maintainer confirms it there before anything is synced. When a spec splits into tickets, that change gets two tickets:
+
+- A **design ticket**: steps 1–3 below. It ends at the publish, with `Status: ready-for-human`, so the maintainer can adjust the design in the artifact. Parallel implementers can't each publish to the one artifact, so there is only ever one.
+- A **sync ticket**, blocked by the design ticket: step 4, started only once the maintainer confirms the design. It reads the artifact back, with their adjustments.
+
+The sync ticket blocks the UI tickets that build the change.
 
 1. Artifact `read` with only the `url`: a publish is refused until the entry page has been read. Its header names the same artifact as `https://claude.ai/artifact/CzGEKvMkouA1B3s8uoC4q8`; publish to that link.
 2. Artifact `read` with `paths: ["project/Main.dc.html"]` and `out_dir: <root>`, a scratchpad folder. The copy lands at `<root>/project/Main.dc.html`; edit it there.
 3. Artifact `publish` with that `url`, `root: <root>` and `file_path` the copy's absolute path. Send `project/canvas.json` too only when artboards move or change.
-4. Sync the result to `docs/design/` (step 3 of the section above), then code it.
+4. Once the maintainer confirms the design in the artifact, sync it to `docs/design/` (all of the section above, reading the artifact afresh), then code it. Never sync a design the maintainer hasn't confirmed.
 
 ## Verifying a UI change
 
