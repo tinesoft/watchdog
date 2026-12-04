@@ -79,23 +79,41 @@ export function removeStackEntry(stack: readonly string[], raw: string): string[
   return others ? stack.toSpliced(at, 1) : stack.toSpliced(at, 1, name)
 }
 
+/** A Stack after several edits, and for each entry a replacement took out, the entry that replaced it. */
+export interface StackEdits {
+  stack: string[]
+  replacedBy: Map<string, string>
+}
+
 /**
- * The Stack with `add` added and `remove` taken out, by the rules of `addStackEntry` and
- * `removeStackEntry`. Invalid entries in `add` are skipped. A new list: the one it is given is
- * left alone. The web app's Stack editor shares it; update_stack applies the same rules entry by entry.
+ * The Stack with `remove` taken out, then `add` added, by the rules of `removeStackEntry` and
+ * `addStackEntry`; removing first lets one call replace `next` with `next@15.1.0`. Invalid entries
+ * in `add` are skipped. A new list: the one it is given is left alone.
  */
+export function editStack(
+  stack: readonly string[],
+  add: readonly string[],
+  remove: readonly string[] = [],
+): StackEdits {
+  let out = [...stack]
+  for (const r of remove) out = removeStackEntry(out, r)
+  const replacedBy = new Map<string, string>()
+  for (const a of add) {
+    const r = addStackEntry(out, a)
+    if ('error' in r) continue
+    for (const x of r.replaced) replacedBy.set(x, stackTerm(a))
+    out = r.stack
+  }
+  return { stack: out, replacedBy }
+}
+
+/** `editStack`'s Stack alone. The web app's Stack editor shares it with update_stack. */
 export function withStack(
   stack: readonly string[],
   add: readonly string[],
   remove: readonly string[] = [],
 ): string[] {
-  let out = [...stack]
-  for (const a of add) {
-    const r = addStackEntry(out, a)
-    if (!('error' in r)) out = r.stack
-  }
-  for (const r of remove) out = removeStackEntry(out, r)
-  return out
+  return editStack(stack, add, remove).stack
 }
 
 /**
