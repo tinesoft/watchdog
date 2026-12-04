@@ -63,6 +63,8 @@ export interface Ephemeral {
   sel: string | null
   cat: 'all' | Category
   exp: boolean
+  /** Only the Threats the user's versions cleared: "Not affected by your versions". */
+  verOnly: boolean
   q: string
   lab: string
   acQuery: string
@@ -261,12 +263,13 @@ export function inView(all: Row[], view: View): Row[] {
   }
 }
 
-export function filtered(base: Row[], e: Pick<Ephemeral, 'cat' | 'exp' | 'q'>): Row[] {
+export function filtered(base: Row[], e: Pick<Ephemeral, 'cat' | 'exp' | 'q' | 'verOnly'>): Row[] {
   const q = e.q.toLowerCase()
   return base
     .filter(v => {
       if (e.cat !== 'all' && v.category !== e.cat) return false
       if (e.exp && !v.exploited) return false
+      if (e.verOnly && !v.stackMatch.cleared) return false
       return !q || v.hay.includes(q)
     })
     .sort(byRisk)

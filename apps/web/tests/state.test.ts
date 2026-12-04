@@ -3,6 +3,7 @@ import { NO_PRODUCT, type Threat } from '@watchdog-sec/core'
 import {
   clearedSeen,
   defaults,
+  filtered,
   firstSeen,
   migrateSeen,
   rowsCache,
@@ -105,4 +106,21 @@ describe('the Discussions setting', () => {
     const off = { ...defaults(), showDiscussions: false }
     expect(sanitize(JSON.parse(JSON.stringify(off))).showDiscussions).toBe(false)
   })
+})
+
+describe('the "Not affected by your versions" filter', () => {
+  const redirects = threat('cleared', {
+    product: 'npm · follow-redirects',
+    eco: 'npm',
+    pkg: 'follow-redirects',
+    affected: '< 1.15.6',
+  })
+  const other = threat('other')
+  const rows = rowsOf([redirects, other], { ...defaults(), stack: ['follow-redirects@1.15.9'] })
+  const show = (verOnly: boolean) =>
+    filtered(rows, { cat: 'all', exp: false, q: '', verOnly }).map(v => v.id)
+
+  it("shows only the Threats the user's versions cleared", () =>
+    expect(show(true)).toEqual(['cleared']))
+  it('shows every Threat when off', () => expect(show(false)).toEqual(['cleared', 'other']))
 })

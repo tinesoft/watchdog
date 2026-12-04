@@ -363,6 +363,23 @@ a:hover {
     monospace;
   outline: none;
 }
+.linkbtn {
+  all: unset;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--lime);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.linkbtn:focus-visible {
+  outline: 2px solid var(--lime);
+  border-radius: 6px;
+}
 .cmd {
   display: flex;
   align-items: stretch;

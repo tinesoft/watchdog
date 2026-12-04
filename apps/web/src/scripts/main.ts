@@ -67,6 +67,7 @@ const e: Ephemeral = {
   sel: null,
   cat: 'all',
   exp: false,
+  verOnly: false,
   q: '',
   lab: 'all',
   acQuery: '',
@@ -140,7 +141,7 @@ let listKey = ''
 function render(): void {
   searchRender.cancel()
   settleUndo()
-  const key = [e.view, e.cat, e.exp, e.q].join('\0')
+  const key = [e.view, e.cat, e.exp, e.verOnly, e.q].join('\0')
   const listChanged = key !== listKey
   if (listChanged) {
     listKey = key
@@ -324,6 +325,7 @@ function chipEdit(stack: string[], name: string): void {
 function go(view: View): void {
   e.view = view
   e.cat = 'all'
+  e.verOnly = false
   e.alertsOpen = false
   e.mobileNav = false
   render()
@@ -560,6 +562,17 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
   },
   exploited: () => {
     e.exp = !e.exp
+    render()
+  },
+  'ver-only-clear': () => {
+    e.verOnly = false
+    render()
+  },
+  'show-ver-cleared': () => {
+    e.exp = false
+    e.q = ''
+    go('all')
+    e.verOnly = true
     render()
   },
   'clear-inbox': () => {
