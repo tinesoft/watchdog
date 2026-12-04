@@ -264,6 +264,11 @@ a:hover {
   border-color: var(--lime);
   color: var(--lime);
 }
+/* Why the Stack add box refused an entry. */
+.ac-err {
+  font-size: 12px;
+  color: var(--crit-t);
+}
 .cmd {
   display: flex;
   align-items: stretch;

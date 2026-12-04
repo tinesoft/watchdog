@@ -9,7 +9,7 @@ import {
   type Severity,
   type SweepStatus,
   type Threat,
-  normalizeStack,
+  cleanStack,
   type TriageStatus,
 } from '@watchdog-sec/core'
 import type { OsvFinding, ScanOutput } from '@watchdog-sec/core/tools'
@@ -67,6 +67,8 @@ export interface Ephemeral {
   lab: string
   acQuery: string
   acIndex: number
+  /** Why the last entry typed in the Stack add box was refused; '' when it wasn't. */
+  acErr: string
   /** Text typed in the Settings label field that is not a chip yet. */
   labelDraft: string
   alertsOpen: boolean
@@ -157,7 +159,7 @@ export function sanitize(input: unknown): Persisted {
   return {
     theme: o.theme === 'dark' || o.theme === 'light' ? o.theme : null,
     sideCollapsed: o.sideCollapsed === true,
-    stack: isStrings(o.stack) ? normalizeStack(o.stack) : [],
+    stack: isStrings(o.stack) ? cleanStack(o.stack) : [],
     triage: record(o.triage, isTriageStatus),
     notes: record(o.notes, () => true),
     seen: isStrings(o.seen) ? o.seen : [],

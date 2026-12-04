@@ -9,6 +9,8 @@ import {
   type SweepStatus,
   type Threat,
   type TriageStatus,
+  addStackEntry,
+  splitStackEntry,
   stackTerm,
   withNote,
   withStack,
@@ -68,6 +70,7 @@ const e: Ephemeral = {
   lab: 'all',
   acQuery: '',
   acIndex: 0,
+  acErr: '',
   labelDraft: '',
   alertsOpen: false,
   settingsOpen: false,
@@ -241,12 +244,31 @@ function download(name: string, mime: string, body: string): void {
 const linkFor = (id: string) => `${location.origin}${base}#${id}`
 const selected = () => ctx().rows.find(r => r.id === e.sel)
 
-function addToStack(name: string): void {
-  if (!stackTerm(name)) return
-  p = { ...p, stack: withStack(p.stack, [name]) }
+/**
+ * Adds one Stack entry by the core rules. A refused entry shows its message under the add box and
+ * keeps what was typed; a replacement is confirmed with a toast. Whether the entry was added.
+ */
+function addToStack(entry: string): boolean {
+  if (!stackTerm(entry)) return false
+  const r = addStackEntry(p.stack, entry)
+  if ('error' in r) {
+    e.acErr = r.error
+    render()
+    return false
+  }
+  const { name, version } = splitStackEntry(stackTerm(entry))
+  p = { ...p, stack: r.stack }
   e.acQuery = ''
   e.acIndex = 0
+  e.acErr = ''
   commit()
+  if (r.replaced.length)
+    toast(
+      version
+        ? `${name} now matches only the versions you run`
+        : `${name} now matches every version`,
+    )
+  return true
 }
 
 function go(view: View): void {
@@ -521,8 +543,7 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
   'add-stack': () => {
     const v = selected()
     if (!v) return
-    addToStack(v.pkg === 'stdlib' ? v.product : v.pkg)
-    toast('Added to your stack')
+    if (addToStack(v.pkg === 'stdlib' ? v.product : v.pkg)) toast('Added to your stack')
   },
   issue: () => {
     const v = selected()
@@ -678,6 +699,7 @@ root.addEventListener('input', ev => {
     case 'ac':
       e.acQuery = el.value
       e.acIndex = 0
+      e.acErr = ''
       render()
       break
     case 'note': {
@@ -749,6 +771,7 @@ root.addEventListener('keydown', ev => {
   } else if (ev.key === 'Escape') {
     e.acQuery = ''
     e.acIndex = 0
+    e.acErr = ''
     render()
   }
 })
