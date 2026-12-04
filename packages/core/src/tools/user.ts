@@ -1,6 +1,7 @@
 import * as z from 'zod/v4'
 import { inboxRule, type SeenState } from '../inbox.ts'
 import { isMine } from '../match.ts'
+import { stackEntryError, stackTerm } from '../stack.ts'
 import { TRIAGE_STATUSES } from '../triage.ts'
 import type { Threat, TriageStatus } from '../types.ts'
 
@@ -43,8 +44,21 @@ export const stackOverride = z
   .max(200)
   .optional()
   .describe(
-    'Stack entries to use instead of the user\'s Stack for this call only ("what if I also ran nginx?", "what if I ran next@15.2.3?"). Omit to use their Stack. Nothing is stored.',
+    'Stack entries to use instead of the user\'s Stack for this call only ("what if I also ran nginx?", "what if I ran next@15.2.3?"). Omit to use their Stack. A call with an invalid entry fails. Nothing is stored.',
   )
+
+/**
+ * Why a call's `stack` can't be read, naming the first invalid Stack entry in the add box's words;
+ * '' when every entry is valid.
+ */
+export function stackArgError(stack: readonly string[] | undefined): string {
+  for (const raw of stack ?? []) {
+    const entry = stackTerm(raw)
+    const why = stackEntryError(entry)
+    if (why) return `Can't use ${entry} in \`stack\`: ${why}`
+  }
+  return ''
+}
 
 /**
  * How one call sees the Threats: the Stack that sets `mine` (the call's `stack`, else the user's),

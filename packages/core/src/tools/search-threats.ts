@@ -16,7 +16,7 @@ import {
   pageCompactThreatSchema,
 } from './threats.ts'
 import { TRIAGE_STATUSES } from '../triage.ts'
-import { lensOf, stackOverride, type UserContext } from './user.ts'
+import { lensOf, stackArgError, stackOverride, type UserContext } from './user.ts'
 
 export const searchThreatsInput = z.object({
   query: z
@@ -95,6 +95,8 @@ export function searchThreats(
   data: SweepData,
   user?: UserContext,
 ): ToolResult<z.infer<typeof searchThreatsOutput>> {
+  const bad = stackArgError(input.stack)
+  if (bad) return { error: bad }
   const lens = lensOf(input.stack, user)
   const args: PageArgs = { ...input, stack: lens.stack ? [...lens.stack] : undefined }
   if (args.mine !== undefined && !args.stack) return { error: MINE_NEEDS_STACK }

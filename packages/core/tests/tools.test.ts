@@ -157,6 +157,24 @@ describe('Threat outputs with a versioned Stack', () => {
     for (const k of ['mine', 'unconfirmed', 'stackVersions']) expect(none).not.toHaveProperty(k)
   })
 
+  it('refuses a `stack` with an invalid entry, naming it, as the add box does', () => {
+    const cases: [string, string][] = [
+      ['next@7.x', 'A version must be exact'],
+      ['next@latest', 'A version must be exact'],
+      ['next@^15.1', 'A version must be exact'],
+      ['next@', 'Add the version you run after the @, like next@15.1.0.'],
+    ]
+    for (const [entry, why] of cases) {
+      for (const r of [
+        dispatch('get_threat', { id: 'CVE-2025-29927', stack: ['xz', entry] }, sweep()),
+        dispatch('search_threats', { stack: [entry] }, sweep()),
+      ]) {
+        expect(r).toEqual({ error: expect.stringContaining(`Can't use ${entry} in \`stack\`: `) })
+        expect('error' in r && r.error).toContain(why)
+      }
+    }
+  })
+
   it('carries the verdicts in search_threats, and `mine` filters by them', () => {
     const r = dispatch(
       'search_threats',
