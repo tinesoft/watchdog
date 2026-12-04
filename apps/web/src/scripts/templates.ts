@@ -491,7 +491,7 @@ ${paneScroll(c)}<div style="border: 1px solid var(--line); border-radius: 14px; 
     .join('')}</div>
 <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px"><label for="wd-stack-add" style="font-size: 14px; font-weight: 600; color: var(--text)">Not in the list? Add anything you run</label>
 <div style="position: relative; display: flex; gap: 8px; align-items: flex-start"><div style="position: relative; flex: 1; min-width: 0">
-<input id="wd-stack-add" data-in="ac" type="text" role="combobox" aria-autocomplete="list" aria-expanded="${m.length > 0}" aria-controls="wd-ac-list" autocomplete="off" value="${esc(c.e.acQuery)}" placeholder="Package, product, OS or tool, e.g. django, kafka, vmware esxi" style="min-height: 44px; width: 100%; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); font: 400 14px 'JetBrains Mono', monospace; outline: none">
+<input id="wd-stack-add" data-in="ac" type="text" role="combobox" aria-autocomplete="list" aria-expanded="${m.length > 0}" aria-controls="wd-ac-list" autocomplete="off" value="${esc(c.e.acQuery)}" placeholder="Package, product, OS or tool, e.g. django, kafka, next@15.1.0" style="min-height: 44px; width: 100%; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); font: 400 14px 'JetBrains Mono', monospace; outline: none">
 ${
   m.length
     ? `<div id="wd-ac-list" role="listbox" aria-label="Suggestions" class="pop-in" data-enter="ac" style="position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 25; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.55); padding: 6px; display: flex; flex-direction: column">${m
@@ -502,6 +502,7 @@ ${
         .join('')}</div>`
     : ''
 }</div><button type="button" class="btn btn-p" data-act="ac-add">Add</button></div>
+${c.e.acErr ? `<span class="ac-err" role="alert">${esc(c.e.acErr)}</span>` : ''}
 <span style="font-size: 12px; color: var(--dim)">Press Enter or Add. ↑ and ↓ pick a suggestion. Anything you type is matched as a whole word in threat titles, products and packages.</span></div>
 <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px"><span style="font-size: 14px; font-weight: 600; color: var(--text)">In your stack <span class="mono" style="font-weight: 400; color: var(--dim)">${c.p.stack.length}</span></span>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">${c.p.stack

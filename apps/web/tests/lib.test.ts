@@ -50,6 +50,12 @@ describe('sanitize', () => {
     expect(p.alertLevel).toBe('critical')
     expect(p.stack).toEqual([])
   })
+  it('keeps a Stack with versions, and drops the entries that can’t be checked', () => {
+    expect(
+      sanitize({ stack: ['next@15.1.0', 'tar@7.x', '@1.2.3', 'Redis', '@theia/core@1.73.0'] })
+        .stack,
+    ).toEqual(['next@15.1.0', 'redis', '@theia/core@1.73.0'])
+  })
   it('survives garbage', () => expect(sanitize(null).stack).toEqual([]))
 })
 
