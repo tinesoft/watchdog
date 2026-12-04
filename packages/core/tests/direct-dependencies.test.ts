@@ -229,3 +229,51 @@ describe('packages.lock.json', () => {
       pulledIn: ['System.Memory@4.5.5', 'Polly.Core@8.0.0'],
     }))
 })
+
+describe('Gemfile.lock', () => {
+  it('counts the gems in the DEPENDENCIES section as direct, from any source', () =>
+    expect(
+      direct(
+        `GIT
+  remote: https://github.com/rails/rails.git
+  revision: abc123
+  specs:
+    rails (7.1.3)
+      actionpack (= 7.1.3)
+
+PATH
+  remote: engines/billing
+  specs:
+    billing (0.1.0)
+      money (~> 6.16)
+
+GEM
+  remote: https://rubygems.org/
+  specs:
+    actionpack (7.1.3)
+      rack (>= 2.2.4)
+    money (6.16.0)
+    nokogiri (1.16.2-x86_64-linux)
+      racc (~> 1.4)
+    racc (1.7.3)
+    rack (3.0.9)
+
+PLATFORMS
+  x86_64-linux
+
+DEPENDENCIES
+  billing!
+  nokogiri (~> 1.16)
+  rails!
+
+BUNDLED WITH
+   2.5.6
+`,
+        'Gemfile.lock',
+      ),
+    ).toEqual({
+      tellsDirect: true,
+      direct: ['rails@7.1.3', 'billing@0.1.0', 'nokogiri@1.16.2-x86_64-linux'],
+      pulledIn: ['actionpack@7.1.3', 'money@6.16.0', 'racc@1.7.3', 'rack@3.0.9'],
+    }))
+})

@@ -293,10 +293,18 @@ function cargoLock(text: string): Dep[] {
     })
 }
 
+/** A Gemfile.lock's gems: those in its DEPENDENCIES section are direct, when it has one. */
 function gemfileLock(text: string): Dep[] {
+  const section = /^DEPENDENCIES\r?\n((?: {2}.*\r?\n?)*)/m.exec(text)?.[1]
+  const named = section && new Set([...section.matchAll(/^ {2}([\w.-]+)/gm)].map(m => m[1]!))
   const out: Dep[] = []
   for (const m of text.matchAll(/^ {4}([\w.-]+) \((\d[^)\s,]*)\)/gm))
-    out.push({ name: m[1]!, version: m[2]!, eco: 'RubyGems' })
+    out.push({
+      name: m[1]!,
+      version: m[2]!,
+      eco: 'RubyGems',
+      ...(named && { direct: named.has(m[1]!) }),
+    })
   return out
 }
 
