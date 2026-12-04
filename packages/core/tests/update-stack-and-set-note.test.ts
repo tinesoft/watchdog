@@ -131,6 +131,95 @@ describe('update_stack, more', () => {
   })
 })
 
+describe('update_stack with versions', () => {
+  it('adds next@15.1.0 in the place of next, and lists next as removed', () => {
+    const r = written(dispatch('update_stack', { add: ['Next@15.1.0'] }, sweep, user()))
+    expect(r.structured).toEqual({
+      stack: ['xz', 'next@15.1.0'],
+      added: ['next@15.1.0'],
+      removed: ['next'],
+    })
+    expect(r.text).toBe(
+      'Added next@15.1.0. Removed next (replaced by next@15.1.0). Your Stack: xz, next@15.1.0.',
+    )
+    expect(r.change).toBe(
+      'updated your Stack: added next@15.1.0; removed next (replaced by next@15.1.0)',
+    )
+  })
+
+  it('adds next back, which removes every version of it', () => {
+    const r = written(
+      dispatch(
+        'update_stack',
+        { add: ['next'] },
+        sweep,
+        user({ stack: ['next@14.2.0', 'xz', 'next@15.1.0'] }),
+      ),
+    )
+    expect(r.structured).toEqual({
+      stack: ['next', 'xz'],
+      added: ['next'],
+      removed: ['next@14.2.0', 'next@15.1.0'],
+    })
+    expect(r.text).toBe(
+      'Added next. Removed next@14.2.0, next@15.1.0 (replaced by next). Your Stack: next, xz.',
+    )
+  })
+
+  it('keeps one entry per version, and removing the last version leaves the plain name', () => {
+    const two = written(
+      dispatch('update_stack', { add: ['next@15.1.0', 'next@14.2.0'] }, sweep, user()),
+    )
+    expect(two.structured.stack).toEqual(['xz', 'next@15.1.0', 'next@14.2.0'])
+    expect(two.structured.removed).toEqual(['next'])
+
+    const last = written(
+      dispatch(
+        'update_stack',
+        { remove: ['next@15.1.0'] },
+        sweep,
+        user({ stack: ['next@15.1.0'] }),
+      ),
+    )
+    expect(last.structured).toEqual({
+      stack: ['next'],
+      added: ['next'],
+      removed: ['next@15.1.0'],
+    })
+  })
+
+  it('refuses an invalid entry, says which and why, and changes nothing', () => {
+    for (const [entry, why] of [
+      ['next@7.x', 'A version must be exact'],
+      ['next@', 'Add the version you run after the @'],
+      ['@15.1.0', 'Type a name before the @'],
+    ]) {
+      const before = user()
+      const r = dispatch('update_stack', { add: ['redis', entry!] }, sweep, before)
+      expect(r).toEqual({ error: expect.stringContaining(entry!) })
+      expect(r).toEqual({ error: expect.stringContaining(why!) })
+      expect(r).toEqual({ error: expect.stringContaining('Nothing was changed.') })
+      expect(before.stack).toEqual(['xz', 'next'])
+    }
+  })
+
+  it('refuses a call that adds an entry and takes it out again', () => {
+    expect(
+      dispatch('update_stack', { add: ['next@15.1.0'], remove: ['next'] }, sweep, user()),
+    ).toEqual({ error: expect.stringContaining('next@15.1.0') })
+    expect(dispatch('update_stack', { add: ['xz@5.6.1', 'xz'] }, sweep, user())).toEqual({
+      error: expect.stringContaining('xz@5.6.1'),
+    })
+  })
+
+  it('describes Stack entries, not terms', () => {
+    const def = pageToolDefinitions().find(d => d.name === 'update_stack')!
+    const json = JSON.stringify(def)
+    expect(json).toContain('next@15.1.0')
+    expect(json).not.toMatch(/\bterms?\b/i)
+  })
+})
+
 const note = (u: UserContext, id: string) =>
   ok(dispatch('get_threat', { id }, sweep, u)).structured.threat?.note
 
