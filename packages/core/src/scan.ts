@@ -207,15 +207,18 @@ const parsers: Record<ScanFormat, (text: string) => SbomRead> = {
   ...sbomParsers,
 }
 
+/** The dependency lists a package.json, or a project in a lockfile, can carry: each is direct. */
+const DEP_LISTS = [
+  'dependencies',
+  'devDependencies',
+  'optionalDependencies',
+  'peerDependencies',
+] as const
+
 function packageJson(text: string): Dep[] {
   const j = JSON.parse(text) as Record<string, Record<string, string> | undefined>
   const out: Dep[] = []
-  for (const key of [
-    'dependencies',
-    'devDependencies',
-    'optionalDependencies',
-    'peerDependencies',
-  ]) {
+  for (const key of DEP_LISTS) {
     for (const [name, range] of Object.entries(j[key] ?? {})) {
       const version = clean(String(range))
       if (/^\d/.test(version)) out.push({ name, version, eco: 'npm' })
@@ -224,15 +227,39 @@ function packageJson(text: string): Dep[] {
   return out
 }
 
+type LockPackage = { version?: string } & Partial<
+  Record<(typeof DEP_LISTS)[number], Record<string, string>>
+>
+
+/**
+ * v2 and v3 key each package by its install path. A path without `node_modules/` is a project (the
+ * root, or a workspace): the packages it lists are direct, at the path Node resolves them to, its
+ * own `node_modules` first, then the root's. v1 nests packages under `dependencies` and can't tell.
+ */
 function packageLock(text: string): Dep[] {
   const j = JSON.parse(text) as {
-    packages?: Record<string, { version?: string }>
+    packages?: Record<string, LockPackage>
     dependencies?: Record<string, { version?: string; dependencies?: unknown }>
   }
   const out: Dep[] = []
-  for (const [path, info] of Object.entries(j.packages ?? {})) {
-    const name = path.split('node_modules/').pop()
-    if (path && name && info.version) out.push({ name, version: info.version, eco: 'npm' })
+  if (j.packages) {
+    const packages = j.packages
+    const projects = Object.keys(packages).filter(path => !path.includes('node_modules/'))
+    const directPaths = new Set(
+      projects.flatMap(project =>
+        DEP_LISTS.flatMap(list => Object.keys(packages[project]![list] ?? {})).map(
+          name =>
+            [`${project ? `${project}/` : ''}node_modules/${name}`, `node_modules/${name}`].find(
+              path => path in packages,
+            ) ?? '',
+        ),
+      ),
+    )
+    for (const [path, info] of Object.entries(packages)) {
+      const name = path.split('node_modules/').pop()
+      if (path.includes('node_modules/') && name && info.version)
+        out.push({ name, version: info.version, eco: 'npm', direct: directPaths.has(path) })
+    }
   }
   const walk = (deps: Record<string, { version?: string; dependencies?: unknown }> | undefined) => {
     for (const [name, info] of Object.entries(deps ?? {})) {
