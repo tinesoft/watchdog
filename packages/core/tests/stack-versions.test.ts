@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isMine, matchStack } from '../src/match.ts'
+import { isMine, matchStack, versionName } from '../src/match.ts'
 import { seedThreats as seed } from '../src/testing/index.ts'
 import type { Threat } from '../src/types.ts'
 
@@ -165,5 +165,17 @@ describe('matchStack: the upgrade target', () => {
       verdict: 'affected',
       fixTarget: '',
     })
+  })
+})
+
+describe('versionName: the name to give a version so it is checked', () => {
+  it('is the exact package, short where that counts, and never a name with spaces', () => {
+    expect(versionName(byId('CVE-2021-44228'))).toBe('log4j-core') // Maven artifact id
+    expect(versionName(next)).toBe('next')
+    expect(versionName(byId('CVE-2024-6387'))).toBe('openssh') // no registry: the package, not "openssh · sshd"
+    expect(versionName(byId('CVE-2024-24790'))).toBe('stdlib') // Go standard library
+    expect(versionName(threat({ pkg: 'golang.org/x/net/v2', eco: 'Go' }))).toBe('net')
+    expect(versionName(byId('CVE-2024-38063'))).toBe('') // "Windows TCP/IP" has a space
+    expect(versionName(threat({ pkg: 'HTTP/2 servers', product: 'servers', eco: null }))).toBe('')
   })
 })

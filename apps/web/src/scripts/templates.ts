@@ -3,7 +3,6 @@ import sources from '../data/sources.json'
 import { icons } from '../lib/icons'
 import {
   ago,
-  exactNames,
   fixCommands,
   nextSweep,
   REGISTRIES,
@@ -11,6 +10,7 @@ import {
   stackEntryError,
   stackTerm,
   until,
+  versionName,
   type CatalogEntry,
   type EntryVerdict,
   type SourceGroup,
@@ -465,12 +465,12 @@ function yourVersionLine(v: Row, r: EntryVerdict): [string, string, string] | nu
     case 'not affected':
       return ['not affected', 'you-ok', `Outside ${v.affected}, so this threat is not in My stack.`]
     case 'unconfirmed': {
-      const names = exactNames(v)
+      const name = versionName(v)
       return [
         'unconfirmed',
         'you-unc',
         r.reason === 'name'
-          ? `Matched by name, but the package is ${v.pkg}, so your version was not checked. Add ${names[1] ?? names[0]}@${r.version} to check it.`
+          ? `Matched by name, but the package is ${v.pkg}, so your version was not checked.${name ? ` Add ${name}@${r.version} to check it.` : ''}`
           : v.affected
             ? `Its affected versions, ${v.affected}, can’t be compared with yours. Check them against your version.`
             : 'Its affected versions are unknown. Check the advisory.',
@@ -530,9 +530,8 @@ function packagePool(threats: readonly Threat[]): CatalogEntry[] {
   const pool = new Map<string, string>()
   for (const t of threats) {
     if (!REGISTRIES.includes(t.eco ?? '')) continue
-    const ex = exactNames(t)
-    const name = ex[1] ?? ex[0]!
-    if (!pool.has(name)) pool.set(name, `${t.eco} package`)
+    const name = versionName(t)
+    if (name && !pool.has(name)) pool.set(name, `${t.eco} package`)
   }
   return [...pool].map(([label, kind]) => ({ label, kind }))
 }
