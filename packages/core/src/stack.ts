@@ -82,7 +82,7 @@ export function removeStackEntry(stack: readonly string[], raw: string): string[
 /**
  * The Stack with `add` added and `remove` taken out, by the rules of `addStackEntry` and
  * `removeStackEntry`. Invalid entries in `add` are skipped. A new list: the one it is given is
- * left alone. The web app's Stack editor and the update_stack tool share it.
+ * left alone. The web app's Stack editor shares it; update_stack applies the same rules entry by entry.
  */
 export function withStack(
   stack: readonly string[],

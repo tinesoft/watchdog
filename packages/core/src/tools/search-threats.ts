@@ -88,7 +88,7 @@ const day = (d: string) => (d + '-01-01').slice(0, 10)
 
 /** Why a search with `mine` and no Stack can't be answered, and how to fix the call. */
 export const MINE_NEEDS_STACK =
-  "`mine` needs the user's Stack: pass `stack` with the terms they track, or drop `mine`."
+  "`mine` needs the user's Stack: pass `stack` with their Stack entries, or drop `mine`."
 
 export function searchThreats(
   input: z.infer<typeof searchThreatsInput> | PageArgs,

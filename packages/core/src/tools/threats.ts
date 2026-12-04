@@ -1,7 +1,8 @@
 import * as z from 'zod/v4'
 import { fixCommands } from '../fixcmd.ts'
-import { isMine } from '../match.ts'
+import { isMine, matchStack } from '../match.ts'
 import { risk } from '../risk.ts'
+import { splitStackEntry } from '../stack.ts'
 import type { FieldReport, Threat } from '../types.ts'
 import { threatUrl } from './site.ts'
 import { TRIAGE_LABEL, type UserFields, userFieldsShape } from './user.ts'
@@ -29,8 +30,30 @@ export const stackInput = z
   .max(200)
   .optional()
   .describe(
-    'The user\'s Stack: terms for what they run ("next", "log4j", "windows server"). When given, each Threat gets `mine` and Mine counts in the Risk order. Nothing is stored.',
+    'The user\'s Stack: their Stack entries, one per product or package they run ("next", "log4j", "windows server"), each optionally with the one exact version they run as name@version ("next@15.1.0"). When given, each Threat gets `mine`, `unconfirmed` and `stackVersions`, and Mine counts in the Risk order. A version clears a Threat of its exact package when it is outside the affected versions. Nothing is stored.',
   )
+
+/** How one Stack entry with a version reads a Threat. */
+export const stackVersionSchema = z.object({
+  entry: z.string().describe('The Stack entry, e.g. next@15.1.0'),
+  verdict: z
+    .enum(['affected', 'not affected', 'unconfirmed'])
+    .describe(
+      "Whether the version is among the Threat's affected versions, or can't be checked against them",
+    ),
+  fixTarget: nullableString()
+    .optional()
+    .describe(
+      "When affected: the lowest fixed version on the entry's major version, or null when none is listed",
+    ),
+  reason: z
+    .enum(['range', 'name'])
+    .optional()
+    .describe(
+      "When unconfirmed: `range`, the affected versions are unknown or can't be read; `name`, the entry's name matched but isn't the Threat's exact package",
+    ),
+})
+export type StackVersion = z.infer<typeof stackVersionSchema>
 
 export const compactThreatSchema = z.object({
   id: z.string().describe('The CVE, or the advisory id when there is no CVE'),
@@ -44,7 +67,21 @@ export const compactThreatSchema = z.object({
   mine: z
     .boolean()
     .optional()
-    .describe('Matches a `stack` term; present only when `stack` is given'),
+    .describe(
+      'Mine: a `stack` entry names it, and no version given clears it; present only when `stack` is given',
+    ),
+  unconfirmed: z
+    .boolean()
+    .optional()
+    .describe(
+      "Mine, but only through versions that can't be checked against its affected versions; present only when `stack` is given",
+    ),
+  stackVersions: z
+    .array(stackVersionSchema)
+    .optional()
+    .describe(
+      'One item per `stack` entry with a version that names this Threat, in Stack order; present only when `stack` is given',
+    ),
   published: z.string(),
   fixed: nullableString().describe('Fixed versions, as the Sources give them'),
   url: z.string().describe("The Threat on watchdog's site"),
@@ -82,13 +119,49 @@ export const fullThreatSchema = compactThreatSchema.extend({
 
 /** As Page tools give them: with the user's Triage status, note and Inbox membership. */
 export const pageCompactThreatSchema = compactThreatSchema.extend({
-  mine: z.boolean().describe("Matches the user's Stack, or `stack` when the call passes one"),
+  mine: z.boolean().describe("Mine by the user's Stack, or by `stack` when the call passes one"),
+  unconfirmed: z
+    .boolean()
+    .describe(
+      "Mine, but only through versions that can't be checked against its affected versions",
+    ),
+  stackVersions: z
+    .array(stackVersionSchema)
+    .describe('One item per Stack entry with a version that names this Threat, in Stack order'),
   ...userFieldsShape,
 })
 export const pageFullThreatSchema = fullThreatSchema.extend(pageCompactThreatSchema.shape)
 
 export type CompactThreat = z.infer<typeof compactThreatSchema> & Partial<UserFields>
 export type FullThreat = z.infer<typeof fullThreatSchema> & Partial<UserFields>
+
+/** `mine`, `unconfirmed` and `stackVersions`: how a Stack reads a Threat. */
+function stackFields(t: Threat, stack: readonly string[]) {
+  const m = matchStack(t, stack)
+  const stackVersions = m.entries.flatMap((e): StackVersion[] => {
+    if (e.verdict === 'plain') return []
+    if (e.verdict === 'affected')
+      return [{ entry: e.entry, verdict: e.verdict, fixTarget: e.fixTarget || null }]
+    if (e.verdict === 'unconfirmed')
+      return [{ entry: e.entry, verdict: e.verdict, reason: e.reason }]
+    return [{ entry: e.entry, verdict: e.verdict }]
+  })
+  return { mine: m.mine, unconfirmed: m.unconfirmed, stackVersions }
+}
+
+/** "next@15.1.0 affected, upgrade to 15.2.3": one version's verdict, as `threatLine` gives it. */
+function versionNote(v: StackVersion, pkg: string): string {
+  if (v.verdict === 'affected') {
+    const major = splitStackEntry(v.entry)
+      .version.replace(/^v/i, '')
+      .split(/[.\-+_]/)[0]
+    return `${v.entry} affected, ${v.fixTarget ? `upgrade to ${v.fixTarget}` : `no fix on ${major}.x yet`}`
+  }
+  if (v.verdict === 'not affected') return `${v.entry} not affected`
+  return v.reason === 'name'
+    ? `${v.entry} unconfirmed, matched by name but the package is ${pkg}`
+    : `${v.entry} unconfirmed, its affected versions can’t be compared with it`
+}
 
 export function toCompact(
   t: Threat,
@@ -105,7 +178,7 @@ export function toCompact(
     cvss: t.cvss,
     severity: t.severity,
     exploited: t.exploited,
-    ...(stack ? { mine: isMine(t, stack) } : {}),
+    ...(stack ? stackFields(t, stack) : {}),
     published: t.published,
     fixed: t.fixed,
     url: threatUrl(feedUrl, t.id),
@@ -150,6 +223,8 @@ export function threatLine(t: CompactThreat): string {
     `${t.cvss.toFixed(1)} ${t.severity}`,
     ...(t.exploited ? ['Exploited'] : []),
     ...(t.mine ? ['Mine'] : []),
+    ...(t.unconfirmed ? ['Unconfirmed'] : []),
+    ...(t.stackVersions ?? []).map(v => versionNote(v, t.pkg)),
     ...(t.status ? [TRIAGE_LABEL[t.status]] : []),
     ...(t.inInbox ? ['In Inbox'] : []),
     t.eco ? `${t.eco} ${t.pkg}` : t.product,

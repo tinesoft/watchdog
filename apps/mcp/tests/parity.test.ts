@@ -29,6 +29,11 @@ const CALLS: [ToolName, Record<string, unknown>][] = [
   ['search_threats', { limit: 5, offset: 5, stack: ['next', 'log4j'] }],
   ['search_threats', { mine: true, stack: ['log4j'], severity: 'high' }],
   ['search_threats', { mine: true }],
+  ['get_threat', { id: 'CVE-2025-29927', stack: ['next@15.1.0'] }],
+  ['get_threat', { id: 'CVE-2025-29927', stack: ['next@10.0.0'] }],
+  ['get_threat', { id: 'CVE-2021-44228', stack: ['log4j@2.14.1'] }],
+  ['search_threats', { stack: ['next@15.1.0', 'openssh@9.6p1', 'log4j-core@2.17.1', 'xz'] }],
+  ['search_threats', { mine: true, stack: ['next@10.0.0', 'openssh@9.6p1'] }],
   [
     'scan_dependencies',
     { contents: [{ fileName: 'package-lock.json', text: lock }, { text: 'x' }] },

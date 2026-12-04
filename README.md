@@ -135,7 +135,7 @@ A Page tool is an action the open tab offers to an AI agent in the same browser,
 | `scan_dependencies` | A fix plan for dependency file contents the agent passes in. Nothing leaves the browser                        |
 | `sweep_status`      | When the last Sweep ran, when the next is due, and which Sources failed                                        |
 | `set_triage_status` | Sets or clears the Triage status of one or more Threats                                                        |
-| `update_stack`      | Adds terms to your Stack and removes others                                                                    |
+| `update_stack`      | Adds Stack entries (`next@15.1.0`) to your Stack and removes others                                            |
 | `set_note`          | Writes or clears your note on one Threat                                                                       |
 
 Every change shows at once, in every open tab, with a toast naming the agent and an **Undo** button. An agent can't clear your Inbox, change settings, import or export your data, or open GitHub issues. Agents on other websites can't reach these tools. The 🧪 button beside the MCP link opens **Settings → 🧪 WebMCP**, which says whether WebMCP is on in this browser and how to enable it.
