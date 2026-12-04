@@ -1,6 +1,6 @@
 # 01: Draw the Scan-to-Stack checklist in the design artifact
 
-Status: ready-for-human
+Status: done
 Blocked by: None (can start immediately)
 
 **What to build:** the maintainer can see, and adjust, the whole Scan-to-Stack UI in the design artifact before any of it is built. See the spec (`../spec.md`) for the behaviour, and `docs/agents/design.md`, "Changing the design first", for how to publish.
@@ -25,3 +25,5 @@ Blocked by: None (can start immediately)
 - The design's Stack now starts with a plain `zod` entry, so a "replaces zod" row can show. Rows read "replaces next@15.1.0", "replaces follow-redirects@1.15.9", "replaces zod".
 - Not in the spec: a Cancel button, and tweak props `scan: lockfile`, `checklist: closed|open|open-expanded`, `toasts: added`.
 - Long groups draw a few rows plus "N more. Filter to find one."; how the app shows 1,000+ rows is still open. Pulled in rows are ordered by name.
+
+2026-12-04: the maintainer adjusted and confirmed the design in the artifact.
