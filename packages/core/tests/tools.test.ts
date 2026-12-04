@@ -88,6 +88,103 @@ describe('get_threat', () => {
   })
 })
 
+describe('Threat outputs with a versioned Stack', () => {
+  const threat = (id: string, stack?: string[]) => {
+    const r = dispatch('get_threat', { id, ...(stack ? { stack } : {}) }, sweep())
+    if ('error' in r) throw new Error(r.error)
+    return { threat: r.structured.threat!, text: r.text }
+  }
+
+  it('gives an affected version and its upgrade target on its major', () => {
+    const r = threat('CVE-2025-29927', ['next@15.1.0'])
+    expect(r.threat).toMatchObject({
+      mine: true,
+      unconfirmed: false,
+      stackVersions: [{ entry: 'next@15.1.0', verdict: 'affected', fixTarget: '15.2.3' }],
+    })
+    expect(r.text).toContain(' · Mine · next@15.1.0 affected, upgrade to 15.2.3 · ')
+  })
+
+  it('says when no fix is listed on an affected version’s major', () => {
+    const r = threat('CVE-2025-29927', ['next@11.1.4'])
+    expect(r.threat.stackVersions).toEqual([
+      { entry: 'next@11.1.4', verdict: 'affected', fixTarget: null },
+    ])
+    expect(r.text).toContain('next@11.1.4 affected, no fix on 11.x yet')
+  })
+
+  it('clears a Threat a version is outside of', () => {
+    const r = threat('CVE-2025-29927', ['next@10.0.0'])
+    expect(r.threat).toMatchObject({
+      mine: false,
+      unconfirmed: false,
+      stackVersions: [{ entry: 'next@10.0.0', verdict: 'not affected' }],
+    })
+    expect(r.threat.stackVersions![0]).not.toHaveProperty('fixTarget')
+    expect(r.text).toContain('next@10.0.0 not affected')
+    expect(r.text).not.toContain('Mine')
+  })
+
+  it('keeps a Threat Mine and Unconfirmed when its range can’t be read, or the name isn’t its package', () => {
+    const ssh = threat('CVE-2024-6387', ['openssh@9.6p1'])
+    expect(ssh.threat).toMatchObject({
+      mine: true,
+      unconfirmed: true,
+      stackVersions: [{ entry: 'openssh@9.6p1', verdict: 'unconfirmed', reason: 'range' }],
+    })
+    expect(ssh.text).toContain(
+      ' · Mine · Unconfirmed · openssh@9.6p1 unconfirmed, its affected versions can’t be compared with it · ',
+    )
+
+    const log4j = threat('CVE-2021-44228', ['log4j@2.14.1'])
+    expect(log4j.threat).toMatchObject({
+      mine: true,
+      unconfirmed: true,
+      stackVersions: [{ entry: 'log4j@2.14.1', verdict: 'unconfirmed', reason: 'name' }],
+    })
+    expect(log4j.text).toContain(
+      'log4j@2.14.1 unconfirmed, matched by name but the package is org.apache.logging.log4j:log4j-core',
+    )
+  })
+
+  it('lists plain entries as Mine with no version items, and gives none of it without a Stack', () => {
+    expect(threat('CVE-2025-29927', ['next', 'xz@5.6.1']).threat).toMatchObject({
+      mine: true,
+      unconfirmed: false,
+      stackVersions: [],
+    })
+    const none = threat('CVE-2025-29927').threat
+    for (const k of ['mine', 'unconfirmed', 'stackVersions']) expect(none).not.toHaveProperty(k)
+  })
+
+  it('carries the verdicts in search_threats, and `mine` filters by them', () => {
+    const r = dispatch(
+      'search_threats',
+      { stack: ['next@10.0.0', 'openssh@9.6p1'], mine: true },
+      sweep(),
+    )
+    if ('error' in r) throw new Error(r.error)
+    expect(r.structured.threats).toEqual([
+      expect.objectContaining({
+        id: 'CVE-2024-6387',
+        mine: true,
+        unconfirmed: true,
+        stackVersions: [{ entry: 'openssh@9.6p1', verdict: 'unconfirmed', reason: 'range' }],
+      }),
+    ])
+    const all = dispatch('search_threats', { package: 'next', stack: ['next@10.0.0'] }, sweep())
+    if ('error' in all) throw new Error(all.error)
+    expect(all.structured.threats[0]).toMatchObject({
+      mine: false,
+      unconfirmed: false,
+      stackVersions: [{ entry: 'next@10.0.0', verdict: 'not affected' }],
+    })
+    const plain = dispatch('search_threats', { package: 'next' }, sweep())
+    if ('error' in plain) throw new Error(plain.error)
+    expect(plain.structured.threats[0]).not.toHaveProperty('stackVersions')
+  })
+})
+
 describe('search_threats', () => {
   const ids = (r: ReturnType<typeof dispatch<'search_threats'>>) =>
     'structured' in r ? r.structured.threats.map(t => t.id) : r.error
@@ -117,7 +214,7 @@ describe('search_threats', () => {
   it('asks for `stack` when `mine` comes without one', () => {
     expect(dispatch('search_threats', { mine: true }, sweep())).toEqual({
       error:
-        "`mine` needs the user's Stack: pass `stack` with the terms they track, or drop `mine`.",
+        "`mine` needs the user's Stack: pass `stack` with their Stack entries, or drop `mine`.",
     })
   })
 

@@ -27,7 +27,7 @@ It runs on your machine over stdio, reads only watchdog's published JSON (from <
 
 ## 📦 Installation
 
-Every coding agent below launches the same local server with `npx -y @watchdog-sec/mcp` (Node 22 or later). Pass your Stack terms on each call (`stack`), because it can't see the web app's browser-held state.
+Every coding agent below launches the same local server with `npx -y @watchdog-sec/mcp` (Node 22 or later). Pass your Stack entries on each call (`stack`), because it can't see the web app's browser-held state.
 
 <details>
 <summary><strong>Claude Code</strong></summary>
@@ -161,7 +161,7 @@ All four are read-only. Each answer says how fresh it is: `collectedAt` (when th
 
 `scan_dependencies` reads `package.json`, `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `requirements.txt`, `poetry.lock`, `uv.lock`, `Pipfile.lock`, `go.mod`, `Cargo.lock`, `Gemfile.lock`, `composer.lock`, `pom.xml`, `gradle.lockfile`, `packages.lock.json` and `*.csproj`, and CycloneDX or SPDX 2.x JSON SBOMs named `bom.json`, `sbom.json`, `*.cdx.json`, `*.spdx.json` or `*.sbom.json`, and skips any other file unread. SBOM components outside the eight supported ecosystems are counted as not checked, by reason. `checkOsv` also asks OSV.dev about every dependency, which sends package names, ecosystems and versions to `api.osv.dev`. It's off by default.
 
-`stack` is your list of products and packages. Pass it to rank and mark the Threats that are Mine; the server keeps nothing between calls.
+`stack` is your Stack: one Stack entry per product or package you run, optionally with the one exact version you run, as `name@version` (`["next@15.1.0", "log4j", "windows server"]`). Pass it to rank and mark the Threats that are Mine; the server keeps nothing between calls. A plain name makes every Threat that names it Mine. A version clears a Threat of its exact package when it is outside the affected versions; when the version can't be checked (the affected versions are unknown, or the name isn't the Threat's exact package), the Threat stays Mine and is Unconfirmed. With `stack`, each Threat also carries `mine`, `unconfirmed`, and `stackVersions`: one item per versioned entry that names it, with its `verdict` (`affected`, `not affected` or `unconfirmed`) and its `fixTarget` (the lowest fix on that version's major) or `reason` (`range` or `name`).
 
 ## 💬 Prompts
 

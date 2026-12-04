@@ -49,7 +49,7 @@ const mine = (u: UserContext, id: string) =>
   ok(dispatch('get_threat', { id }, sweep, u)).structured.threat?.mine
 
 describe('update_stack', () => {
-  it('adds a term, so its Threats become Mine, and returns the new Stack', () => {
+  it('adds an entry, so its Threats become Mine, and returns the new Stack', () => {
     const before = user()
     expect(mine(before, 'CVE-2024-21626')).toBe(false)
     const r = written(dispatch('update_stack', { add: ['runc'] }, sweep, before))
@@ -64,7 +64,7 @@ describe('update_stack', () => {
 })
 
 describe('update_stack, more', () => {
-  it('removes a term, so its Threats are no longer Mine', () => {
+  it('removes an entry, so its Threats are no longer Mine', () => {
     const r = written(dispatch('update_stack', { remove: ['next'] }, sweep, user()))
     expect(r.structured).toEqual({ stack: ['xz'], added: [], removed: ['next'] })
     expect(r.change).toBe('updated your Stack: removed next')
@@ -84,7 +84,7 @@ describe('update_stack, more', () => {
     expect(r.text).toBe('Added runc, openssh. Removed xz. Your Stack: next, runc, openssh.')
   })
 
-  it('trims, lowercases and keeps each term once, as the app does', () => {
+  it('trims, lowercases and keeps each entry once, as the app does', () => {
     const r = ok(
       dispatch(
         'update_stack',
@@ -100,7 +100,7 @@ describe('update_stack, more', () => {
     })
   })
 
-  it("succeeds without a write when nothing changes, as when removing a term that isn't there", () => {
+  it("succeeds without a write when nothing changes, as when removing an entry that isn't there", () => {
     for (const input of [
       { remove: ['redis'] },
       { add: ['XZ'] },
@@ -114,7 +114,7 @@ describe('update_stack, more', () => {
     }
   })
 
-  it('rejects a call with no terms, or a term both added and removed', () => {
+  it('rejects a call with no entries, or an entry both added and removed', () => {
     expect(dispatch('update_stack', {}, sweep, user())).toHaveProperty('error')
     expect(dispatch('update_stack', { add: [' '] }, sweep, user())).toHaveProperty('error')
     expect(dispatch('update_stack', { add: ['Redis'], remove: ['redis '] }, sweep, user())).toEqual(

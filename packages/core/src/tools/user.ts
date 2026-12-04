@@ -43,7 +43,7 @@ export const stackOverride = z
   .max(200)
   .optional()
   .describe(
-    'Stack terms to use instead of the user\'s Stack for this call only ("what if I also ran nginx?"). Omit to use their Stack. Nothing is stored.',
+    'Stack entries to use instead of the user\'s Stack for this call only ("what if I also ran nginx?", "what if I ran next@15.2.3?"). Omit to use their Stack. Nothing is stored.',
   )
 
 /**
