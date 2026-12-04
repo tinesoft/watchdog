@@ -69,6 +69,12 @@ export interface Ephemeral {
   acIndex: number
   /** Why the last entry typed in the Stack add box was refused; '' when it wasn't. */
   acErr: string
+  /** The Stack name whose chip has its version field open; null when none is. */
+  verEdit: string | null
+  /** Text typed in that version field. */
+  verDraft: string
+  /** Why the version typed in a chip was refused; '' when it wasn't. */
+  verErr: string
   /** Text typed in the Settings label field that is not a chip yet. */
   labelDraft: string
   alertsOpen: boolean

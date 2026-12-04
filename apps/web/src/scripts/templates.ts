@@ -5,6 +5,7 @@ import {
   ago,
   fixCommands,
   nextSweep,
+  splitStackEntry,
   until,
   type CatalogEntry,
   type SourceGroup,
@@ -485,7 +486,7 @@ export function stackView(c: Ctx): string {
 ${paneScroll(c)}<div style="border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 18px; display: flex; flex-direction: column; gap: 14px"><h2 style="margin: 0; font-size: 18px">Quick add</h2>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">${presets
     .map(([label, term]) => {
-      const on = c.p.stack.includes(term)
+      const on = c.p.stack.some(x => splitStackEntry(x).name === term)
       return `<button type="button" class="preset ${on ? 'preset-on' : ''}" data-act="preset" data-arg="${esc(term)}" aria-pressed="${on}">${on ? '✓' : '+'} ${label}</button>`
     })
     .join('')}</div>
@@ -505,12 +506,38 @@ ${
 ${c.e.acErr ? `<span class="ac-err" role="alert">${esc(c.e.acErr)}</span>` : ''}
 <span style="font-size: 12px; color: var(--dim)">Press Enter or Add. ↑ and ↓ pick a suggestion. Anything you type is matched as a whole word in threat titles, products and packages.</span></div>
 <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px"><span style="font-size: 14px; font-weight: 600; color: var(--text)">In your stack <span class="mono" style="font-weight: 400; color: var(--dim)">${c.p.stack.length}</span></span>
-<div style="display: flex; flex-wrap: wrap; gap: 8px">${c.p.stack
+<div style="display: flex; flex-wrap: wrap; gap: 8px">${stackChips(c.p.stack)
+    .map(({ name, versions }) => stackChip(c.e, name, versions))
+    .join('')}</div>
+${c.e.verErr ? `<span class="ac-err" role="alert">${esc(c.e.verErr)}</span>` : ''}
+<span style="font-size: 12px; color: var(--dim)">With no version, every version of a name matches. Removing a name's last version keeps the name.</span></div></div></div>`
+}
+
+/** The Stack as its chips: one per name, in Stack order, with the versions of it you run. */
+function stackChips(stack: readonly string[]): { name: string; versions: string[] }[] {
+  const out: { name: string; versions: string[] }[] = []
+  for (const entry of stack) {
+    const { name, version } = splitStackEntry(entry)
+    let chip = out.find(x => x.name === name)
+    if (!chip) out.push((chip = { name, versions: [] }))
+    if (version) chip.versions.push(version)
+  }
+  return out
+}
+
+function stackChip(e: Ephemeral, name: string, versions: string[]): string {
+  const n = esc(name)
+  const pills = versions
     .map(
-      n =>
-        `<span style="display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 4px 0 12px; border-radius: 999px; border: 1px solid var(--lime); color: var(--text); font: 500 13px 'JetBrains Mono', monospace">${esc(n)}<button type="button" data-act="stack-remove" data-arg="${esc(n)}" aria-label="Remove ${esc(n)}" style="all: unset; box-sizing: border-box; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--dim); cursor: pointer">${closeIcon(16)}</button></span>`,
+      v =>
+        `<span class="sver">${esc(v)}<button type="button" class="sbtn sbtn-x" data-act="ver-remove" data-arg="${esc(`${name}@${v}`)}" aria-label="Remove version ${esc(v)} of ${n}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></span>`,
     )
-    .join('')}</div></div></div></div>`
+    .join('')
+  const field =
+    e.verEdit === name
+      ? `<label for="wd-ver" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Version of ${n} you run</label><input id="wd-ver" class="sver-in" data-in="ver" value="${esc(e.verDraft)}" placeholder="15.1.0" autocomplete="off">`
+      : `<button type="button" class="sbtn" data-act="ver-edit" data-arg="${n}" aria-label="Add a version of ${n}">+ version</button>`
+  return `<span class="schip"><span style="padding-right: 2px">${n}</span>${pills}${field}<button type="button" class="sbtn sbtn-x" data-act="stack-remove" data-arg="${n}" aria-label="Remove ${n}${versions.length ? ' and its versions' : ''}">${closeIcon(14)}</button></span>`
 }
 
 // ---- sources ------------------------------------------------------------
