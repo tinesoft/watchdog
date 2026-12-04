@@ -97,20 +97,44 @@ export function sbomDeps(components: SbomComponent[]): SbomRead {
   return { deps, notChecked }
 }
 
-type CdxComponent = SbomComponent & { components?: CdxComponent[] }
+type CdxComponent = SbomComponent & { 'bom-ref'?: string; components?: CdxComponent[] }
 
-/** Every component, nested ones included. The document's own subject is not one. */
+/**
+ * The bom-refs the main component's dependency graph entry lists, or null when there is no main
+ * component, it has no bom-ref, or the graph has no entry for it.
+ */
+function cdxDirectRefs(j: {
+  metadata?: { component?: { 'bom-ref'?: string } }
+  dependencies?: { ref?: string; dependsOn?: string[] }[]
+}): Set<string> | null {
+  const main = j.metadata?.component?.['bom-ref']
+  if (typeof main !== 'string') return null
+  const entry = (Array.isArray(j.dependencies) ? j.dependencies : []).find(d => d?.ref === main)
+  if (!entry) return null
+  return new Set(Array.isArray(entry.dependsOn) ? entry.dependsOn : [])
+}
+
+/**
+ * Every component, nested ones included. The document's own subject is not one. When the
+ * dependency graph has an entry for the main component, the components it lists are direct.
+ */
 function cycloneDx(text: string): SbomRead {
-  const j = JSON.parse(text) as { components?: CdxComponent[] }
-  const all: SbomComponent[] = []
+  const j = JSON.parse(text) as Parameters<typeof cdxDirectRefs>[0] & {
+    components?: CdxComponent[]
+  }
+  const direct = cdxDirectRefs(j)
+  const deps: Dep[] = []
+  const notChecked: NotChecked = {}
   const walk = (cs: CdxComponent[] | undefined) => {
     for (const c of Array.isArray(cs) ? cs : []) {
-      all.push({ purl: c.purl, version: c.version })
+      const d = componentDep(c)
+      if (typeof d === 'string') notChecked[d] = (notChecked[d] ?? 0) + 1
+      else deps.push(direct ? { ...d, direct: direct.has(c['bom-ref'] ?? '') } : d)
       walk(c.components)
     }
   }
   walk(j.components)
-  return sbomDeps(all)
+  return { deps, notChecked }
 }
 
 interface SpdxPackage {

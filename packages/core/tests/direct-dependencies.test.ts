@@ -67,3 +67,108 @@ describe("a format that can't tell marks no package", () => {
     expect(r.deps.every(d => !('direct' in d))).toBe(true)
   })
 })
+
+describe("CycloneDX: the main component's graph entry lists the Direct dependencies", () => {
+  const lib = (name: string, version: string) => ({
+    type: 'library',
+    name,
+    version,
+    purl: `pkg:npm/${name}@${version}`,
+    'bom-ref': `pkg:npm/${name}@${version}`,
+  })
+  const bom = (
+    main: Record<string, unknown> | null,
+    components: unknown[],
+    dependencies?: unknown,
+  ) =>
+    JSON.stringify({
+      bomFormat: 'CycloneDX',
+      specVersion: '1.5',
+      version: 1,
+      metadata: main ? { component: { type: 'application', name: 'app', ...main } } : {},
+      components,
+      ...(dependencies ? { dependencies } : {}),
+    })
+  const components = [
+    lib('express', '4.18.2'),
+    lib('body-parser', '1.20.1'),
+    lib('lodash', '4.17.21'),
+    {
+      type: 'library',
+      name: 'zlib',
+      version: '1.2.13',
+      purl: 'pkg:deb/debian/zlib@1.2.13',
+      'bom-ref': 'zlib',
+    },
+  ]
+  const graph = [
+    { ref: 'app', dependsOn: ['pkg:npm/express@4.18.2', 'pkg:npm/lodash@4.17.21', 'zlib'] },
+    { ref: 'pkg:npm/express@4.18.2', dependsOn: ['pkg:npm/body-parser@1.20.1'] },
+  ]
+
+  it('marks the components the main component depends on as direct, the rest as pulled in', () =>
+    expect(direct(bom({ 'bom-ref': 'app' }, components, graph), 'bom.json')).toEqual({
+      tellsDirect: true,
+      direct: ['express@4.18.2', 'lodash@4.17.21'],
+      pulledIn: ['body-parser@1.20.1'],
+    }))
+
+  it('finds Direct dependencies among nested components too', () =>
+    expect(
+      direct(
+        bom(
+          { 'bom-ref': 'app' },
+          [{ ...lib('express', '4.18.2'), components: [lib('qs', '6.11.0')] }],
+          [{ ref: 'app', dependsOn: ['pkg:npm/qs@6.11.0'] }],
+        ),
+        'bom.json',
+      ),
+    ).toEqual({ tellsDirect: true, direct: ['qs@6.11.0'], pulledIn: ['express@4.18.2'] }))
+
+  it('leaves not-checked components out, even a direct one', () => {
+    const r = readScan(bom({ 'bom-ref': 'app' }, components, graph), 'bom.json')!
+    expect(r.deps.map(d => d.name)).toEqual(['express', 'body-parser', 'lodash'])
+    expect(r.notChecked).toEqual({ deb: 1 })
+  })
+
+  it.each([
+    ['no graph', bom({ 'bom-ref': 'app' }, components)],
+    ['no main component', bom(null, components, graph)],
+    ['a main component without a bom-ref', bom({}, components, graph)],
+    ['no graph entry for the main component', bom({ 'bom-ref': 'other' }, components, graph)],
+  ])("can't tell with %s", (_, text) => {
+    const r = readScan(text, 'bom.json')!
+    expect(r.tellsDirect).toBe(false)
+    expect(r.deps).toHaveLength(3)
+    expect(r.deps.every(d => !('direct' in d))).toBe(true)
+  })
+})
+
+describe("SPDX can't tell", () => {
+  it('marks no package, even with DEPENDS_ON relationships', () => {
+    const r = readScan(
+      JSON.stringify({
+        spdxVersion: 'SPDX-2.3',
+        SPDXID: 'SPDXRef-DOCUMENT',
+        packages: [
+          {
+            SPDXID: 'SPDXRef-lodash',
+            versionInfo: '4.17.21',
+            externalRefs: [{ referenceType: 'purl', referenceLocator: 'pkg:npm/lodash@4.17.21' }],
+          },
+        ],
+        relationships: [
+          {
+            spdxElementId: 'SPDXRef-DOCUMENT',
+            relationshipType: 'DEPENDS_ON',
+            relatedSpdxElement: 'SPDXRef-lodash',
+          },
+        ],
+      }),
+      'sbom.spdx.json',
+    )!
+    expect(r.tellsDirect).toBe(false)
+    expect(r.deps).toHaveLength(1)
+    expect(r.deps.every(d => !('direct' in d))).toBe(true)
+  })
+})
