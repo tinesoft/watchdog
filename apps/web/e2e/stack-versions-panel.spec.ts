@@ -107,3 +107,14 @@ test('an Exploited Unconfirmed Mine Threat in the Inbox makes the dog bark', asy
   ).toBeVisible()
   await expect(page.locator('.side-card')).toContainText('woof! 1 exploited')
 })
+
+test('the panel offers Add to my stack only when no Stack entry names the Threat', async ({
+  page,
+}) => {
+  await withStack(page, SAMPLE)
+  const panel = await open(page, 'All threats', 'CVE-2024-28849')
+  await expect(panel.getByRole('button', { name: 'Copy link' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Add to my stack' })).toHaveCount(0)
+  await page.locator('.trow', { hasText: 'CVE-2024-3094' }).click()
+  await expect(panel.getByRole('button', { name: 'Add to my stack' })).toBeVisible()
+})
