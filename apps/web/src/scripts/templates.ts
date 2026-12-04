@@ -3,11 +3,13 @@ import sources from '../data/sources.json'
 import { icons } from '../lib/icons'
 import {
   ago,
+  exactNames,
   fixCommands,
   nextSweep,
   splitStackEntry,
   until,
   type CatalogEntry,
+  type EntryVerdict,
   type SourceGroup,
   type TriageStatus,
 } from '@watchdog-sec/core'
@@ -336,6 +338,7 @@ function rowLabel(v: Row, showDiscussions: boolean): string {
     `${v.id}: ${v.title}`,
     ...(v.exploited ? ['exploited'] : []),
     ...(v.mine ? ['in my stack'] : []),
+    ...(v.stackMatch.unconfirmed ? ['unconfirmed'] : []),
     ...(v.status ? [statusLabel[v.status].toLowerCase()] : []),
     ...(top
       ? [`discussed on Hacker News, top thread ${top.points.toLocaleString('en')} points`]
@@ -349,7 +352,7 @@ function row(v: Row, selected: boolean, showDiscussions: boolean): string {
 <span class="trow-ic ic-${v.severity}" style="display: inline-flex; width: 36px; height: 36px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); align-items: center; justify-content: center">${icons[v.threat]}</span>
 <span class="trow-main" style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span class="mono" style="font-size: 13px; font-weight: 600; display: flex; gap: 8px; align-items: center">${esc(v.id)}${v.isNew ? '<span class="newtag">NEW</span>' : ''}</span><span class="trow-title" style="font-size: 15px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${esc(v.title)}</span></span>
 <span class="sev sev-${v.severity}">${sevShort[v.severity]} ${v.cvss.toFixed(1)}</span>
-<span class="trow-tags" style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px">${v.exploited ? '<span class="kev">exploited</span>' : ''}${v.mine ? '<span class="mono" style="font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--lime)">◆ my stack</span>' : ''}${v.status ? `<span class="st st-${v.status}">${statusLabel[v.status]}</span>` : ''}${hnTag(v, showDiscussions)}</span></button>`
+<span class="trow-tags" style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px">${v.exploited ? '<span class="kev">exploited</span>' : ''}${v.mine ? '<span class="mono" style="font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--lime)">◆ my stack</span>' : ''}${v.stackMatch.unconfirmed ? '<span class="unconf" title="In your stack, but your version could not be checked against this threat">? unconfirmed</span>' : ''}${v.status ? `<span class="st st-${v.status}">${statusLabel[v.status]}</span>` : ''}${hnTag(v, showDiscussions)}</span></button>`
 }
 
 export function listView(c: Ctx): string {
@@ -430,6 +433,54 @@ const detailEmpty = `<aside aria-label="Threat details" class="detail-pane detai
 <span class="mono" style="font-size: 12px; color: var(--lime); letter-spacing: .12em; text-transform: uppercase">under the magnifier</span>
 <span style="font-size: 14px; color: var(--muted); max-width: 260px">Pick a threat from the list to see its details, fix and triage here.</span></aside>`
 
+/** The major a version runs, as the "Your version" notes name it: "15" for 15.1.0. */
+const majorOf = (version: string) => version.replace(/^v/i, '').match(/\d+/)?.[0] ?? version
+
+/** What one versioned Stack entry's line says: its verdict, the verdict's colour class, and a note. */
+function yourVersionLine(v: Row, r: EntryVerdict): [string, string, string] | null {
+  switch (r.verdict) {
+    case 'plain':
+      return null
+    case 'affected':
+      return [
+        'affected',
+        'you-aff',
+        r.fixTarget
+          ? `Upgrade to ${r.fixTarget}, the lowest fix on ${majorOf(r.version)}.x.`
+          : `No fix on ${majorOf(r.version)}.x yet. Fixed in: ${v.fixed ?? 'see the advisory'}.`,
+      ]
+    case 'not affected':
+      return ['not affected', 'you-ok', `Outside ${v.affected}, so this threat is not in My stack.`]
+    case 'unconfirmed': {
+      const names = exactNames(v)
+      return [
+        'unconfirmed',
+        'you-unc',
+        r.reason === 'name'
+          ? `Matched by name, but the package is ${v.pkg}, so your version was not checked. Add ${names[1] ?? names[0]}@${r.version} to check it.`
+          : v.affected
+            ? `Its affected versions, ${v.affected}, can’t be compared with yours. Check them against your version.`
+            : 'Its affected versions are unknown. Check the advisory.',
+      ]
+    }
+  }
+}
+
+/** "Your version": one line per versioned Stack entry that names the Threat; '' when there is none. */
+function yourVersionBox(v: Row): string {
+  const lines = v.stackMatch.entries.flatMap(r => {
+    const line = yourVersionLine(v, r)
+    if (!line) return []
+    const [verdict, cls, note] = line
+    return [
+      `<div style="display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.5"><span class="mono" style="display: flex; flex-wrap: wrap; gap: 0 8px"><span style="color: var(--text)">${esc(`${r.name} ${r.version}`)}</span><span class="${cls}" style="font-weight: 600">${verdict}</span></span><span style="color: var(--muted)">${esc(note)}</span></div>`,
+    ]
+  })
+  if (!lines.length) return ''
+  return `<div style="border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px"><span class="mono" style="font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">Your version</span>${lines.join('')}</div>
+`
+}
+
 export function detail(c: Ctx): string {
   const v = c.rows.find(r => r.id === c.e.sel)
   if (!v) return ''
@@ -449,7 +500,7 @@ export function detail(c: Ctx): string {
 <div style="display: flex; flex-direction: column; gap: 8px" class="ic-${v.severity}"><div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted)"><span>CVSS base score · ${esc(v.published)}</span><b class="mono ic-${v.severity}" style="font-size: 26px">${v.cvss.toFixed(1)}</b></div><div style="height: 8px; border-radius: 4px; background: var(--line); overflow: hidden"><div style="height: 100%; width: ${Math.round(v.cvss * 10)}%; background: currentColor; border-radius: 4px"></div></div></div>
 ${v.exploited ? `<div style="border: 1px solid var(--crit); background: var(--crit-bg); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px"><span class="kev">exploited in the wild</span><span style="font-size: 14px; color: var(--crit-soft)">Listed in CISA’s KEV catalog. Required action: ${esc(v.kevAction ?? 'See the KEV entry.')}</span></div>` : ''}
 <p style="margin: 0; color: var(--text2); line-height: 1.6">${esc(v.summary)}</p>
-<div style="border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px"><span class="mono" style="font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">How to fix</span>
+${yourVersionBox(v)}<div style="border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px"><span class="mono" style="font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">How to fix</span>
 <dl style="margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 13px"><dt style="color: var(--dim)">Package</dt><dd class="mono" style="margin: 0">${esc(product)}</dd><dt style="color: var(--dim)">Affected</dt><dd class="mono" style="margin: 0; color: var(--high-t)">${esc(v.affected ?? 'See advisory')}</dd><dt style="color: var(--dim)">Fixed in</dt><dd class="mono" style="margin: 0; color: var(--lime)">${esc(v.fixed ?? 'See advisory')}</dd></dl>${cmds.map(c => `<span class="mono" style="font-size: 12px; color: var(--dim)">${esc(c.label)}</span>${cmdBox(c.cmd)}`).join('')}</div>
 ${advisoriesBox(v)}${discussionsBox(v, c.p.showDiscussions)}<div style="border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px"><span class="mono" style="font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">Your triage</span><div style="display: flex; flex-wrap: wrap; gap: 6px">${picks}</div>
 <label for="wd-note" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Notes</label><textarea id="wd-note" data-in="note" rows="2" placeholder="Notes: where it runs, owner, ticket…" style="width: 100%; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); padding: 10px 12px; font: 400 13px 'JetBrains Mono', monospace; resize: vertical">${esc(c.p.notes[v.id] ?? '')}</textarea></div>

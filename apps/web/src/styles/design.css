@@ -170,6 +170,26 @@ a:hover {
   border-radius: 4px;
   padding: 1px 5px;
 }
+/* Mine, but the user's version could not be checked against the Threat. */
+.unconf {
+  font:
+    600 11px 'JetBrains Mono',
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--med-t);
+  white-space: nowrap;
+}
+/* "Your version" verdicts in the details panel. */
+.you-aff {
+  color: var(--crit-t);
+}
+.you-ok {
+  color: var(--lime);
+}
+.you-unc {
+  color: var(--med-t);
+}
 .st {
   font:
     600 11px 'JetBrains Mono',

@@ -1,7 +1,7 @@
 import {
   inboxRule,
-  isMine,
   isTriageStatus,
+  matchStack,
   risk,
   type Category,
   type Dataset,
@@ -182,6 +182,8 @@ export function sanitize(input: unknown): Persisted {
 
 export interface Row extends Threat {
   mine: boolean
+  /** How each Stack entry that names this Threat reads it; `mine` is its roll-up. */
+  stackMatch: ReturnType<typeof matchStack>
   status: TriageStatus | ''
   /** In the Inbox: see GLOSSARY.md. */
   isNew: boolean
@@ -199,9 +201,10 @@ export function rowsOf(threats: Threat[], p: Persisted): Row[] {
   const inInbox = inboxRule(p)
   return threats.map(t => {
     const status = p.triage[t.id] ?? ''
-    const mine = isMine(t, p.stack)
+    const stackMatch = matchStack(t, p.stack)
+    const mine = stackMatch.mine
     const hay = `${t.id} ${t.title} ${t.product}`.toLowerCase()
-    return { ...t, mine, status, isNew: inInbox(t, mine, !!status), hay }
+    return { ...t, mine, stackMatch, status, isNew: inInbox(t, mine, !!status), hay }
   })
 }
 
