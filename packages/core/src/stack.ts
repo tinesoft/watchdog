@@ -117,9 +117,12 @@ export function withStack(
 }
 
 /**
- * A Stack read from saved state or an import, which may be hand-edited: normalised, invalid
- * entries dropped, and the replacement rules applied in order. A valid Stack comes back unchanged.
+ * A Stack read from saved state or an import, which may be hand-edited: normalised and invalid
+ * entries dropped. A name both plain and versioned keeps its versions, so the plain name goes.
+ * Otherwise the order is kept: a valid Stack comes back unchanged.
  */
 export function cleanStack(entries: readonly string[]): string[] {
-  return withStack([], normalizeStack(entries))
+  const valid = normalizeStack(entries).filter(x => !stackEntryError(x))
+  const versioned = new Set(valid.filter(x => splitStackEntry(x).version).map(nameOf))
+  return valid.filter(x => splitStackEntry(x).version || !versioned.has(x))
 }

@@ -120,8 +120,12 @@ describe('withStack and cleanStack', () => {
   })
   it('drops invalid entries from a hand-edited Stack and keeps a name either plain or versioned', () => {
     expect(cleanStack([' Next@15.1.0', 'tar@7.x', '@1.2.3', 'redis', 'next', 'redis'])).toEqual([
-      'next',
+      'next@15.1.0',
       'redis',
     ])
+  })
+  it('keeps a valid Stack in its order, versions of one name apart included', () => {
+    expect(cleanStack(['a@1', 'b', 'a@2'])).toEqual(['a@1', 'b', 'a@2'])
+    expect(cleanStack(['next', 'xz', 'next@15.1.0', 'tar@7.x'])).toEqual(['xz', 'next@15.1.0'])
   })
 })
