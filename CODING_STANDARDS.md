@@ -6,6 +6,10 @@ Judgement calls for review. Linting, types, formatting and tests already cover w
 
 - **A fix's test goes red on the parent commit.** Each `fix:` commit carries a regression test that fails without the fix and passes with it. Check it: run the new or changed test against the commit's parent (`git stash`, or a worktree at `HEAD~1`). A test that passes on both proves nothing about the fix, often because its data makes the old and new behaviour agree. Report it with the data that would tell them apart.
 
+## Domain rules
+
+- **One rule, every entry point.** A domain rule enforced on one input path is enforced on every path that takes the same value: the add box, a chip, a button, loading saved state, an import, a Page tool and an MCP argument. A Stack entry, for one, is validated and replaced by the same core rules on each. Report a hunk that applies a rule on one path and leaves a parallel path reading the raw value, and name the path.
+
 ## Design
 
 - **The UI matches the design.** A hunk in `apps/web/src` that adds behaviour `docs/design/Main.dc.html` does not show (a control, a key binding, the state a control opens on) needs the same diff to change `Main.dc.html` too. Report it otherwise; `docs/agents/design.md` says how to change the design first.

@@ -89,6 +89,7 @@ Unit tests live in `apps/web/tests` and run with Vitest. Browser tests live in `
 - Collectors, parsers and ranking are tested with inline fixtures, never the network.
 - A browser test that needs another origin mocks it with `page.route`.
 - The suite runs in a dark colour scheme (`playwright.config.ts`), so theme labels do not depend on the machine.
+- `perf.spec.ts` holds a render to 50 ms. When other builds or test runs share the machine (parallel agents), run the suite with `PERF_BUDGET_MS=250`, the CI budget.
 
 Nx caches `lint`, `typecheck`, `test` and `build`. Add `--skip-nx-cache` to rerun them.
 

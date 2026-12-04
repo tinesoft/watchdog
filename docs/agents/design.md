@@ -36,7 +36,13 @@ Screenshot the changed state at the target viewport (390px for mobile) and look 
 
 Run the browser tests with `pnpm nx e2e web`; the preview server takes a free port unless `E2E_PORT` pins one.
 
-From `apps/web`, `node scripts/shot.ts --width 390 --click "All threats" out.png` builds, serves, shoots and stops the server; its header lists the options (`--wheel`, `--wait`, `--no-build`, ...). Write shots to the scratchpad.
+From `apps/web`, `node scripts/shot.ts --width 390 --click "All threats" out.png` builds, serves, shoots and stops the server; its header lists the options (`--type`, `--wheel`, `--wait`, `--no-build`, ...). Write shots to the scratchpad.
+
+At 390px the views sit behind the drawer: click `Open navigation` first. `--type` reaches states a click can't, such as open suggestions:
+
+```sh
+node scripts/shot.ts --width 390 --click "Open navigation" --click "Edit my stack" --type "Not in the list"=log4j@ out.png
+```
 
 For a before/after, shoot the old commit from a worktree; the working tree stays untouched:
 
