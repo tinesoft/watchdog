@@ -53,12 +53,43 @@ function poetryLock(text: string): Dep[] {
 
 /** The project and its workspace members are local sources, not dependencies. */
 const LOCAL_SOURCE = /^source\s*=\s*\{\s*(?:editable|virtual|directory|path)\s*=/m
+/** The project itself and its workspace members. */
+const PROJECT_SOURCE = /^source\s*=\s*\{\s*(?:editable|virtual)\s*=/m
 
+/**
+ * The names a uv.lock's project and workspace members depend on: their `dependencies`, optional
+ * and dev dependencies. Null when the lockfile holds no project.
+ */
+function uvDirectNames(text: string): Set<string> | null {
+  const projects = text
+    .split(/^\[\[package\]\]/m)
+    .slice(1)
+    .filter(block => PROJECT_SOURCE.test(block.split(/^\[/m)[0]!))
+  if (projects.length === 0) return null
+  const lists = projects.flatMap(block => {
+    const [own, ...tables] = block.split(/^(?=\[)/m)
+    const deps = /^dependencies\s*=\s*\[([\s\S]*?)\]\s*$/m.exec(own!)?.[1] ?? ''
+    const extra = tables.filter(t =>
+      /^\[package\.(?:optional-dependencies|dev-dependencies)\]/.test(t),
+    )
+    return [deps, ...extra]
+  })
+  return new Set(
+    lists.flatMap(list =>
+      [...list.matchAll(/\{\s*name\s*=\s*"([^"]+)"/g)].map(m => pypiName(m[1]!)),
+    ),
+  )
+}
+
+/** A uv.lock's packages: what its project or a workspace member depends on is direct. */
 function uvLock(text: string): Dep[] {
+  const direct = uvDirectNames(text)
   return tomlPackages(text).flatMap(block => {
     const name = tomlString(block, 'name')
     const version = tomlString(block, 'version')
-    return name && version && !LOCAL_SOURCE.test(block) ? [pypi(name, version)] : []
+    if (!name || !version || LOCAL_SOURCE.test(block)) return []
+    const dep = pypi(name, version)
+    return [direct ? { ...dep, direct: direct.has(dep.name) } : dep]
   })
 }
 
