@@ -170,12 +170,19 @@ describe('dependency files', () => {
       'module x\n\ngo 1.22\n\nrequire (\n\tgithub.com/gin-gonic/gin v1.9.1\n)\n',
       'go.mod',
     )
-    expect(go).toContainEqual({ name: 'stdlib', version: '1.22.0', eco: 'Go', format: 'go.mod' })
+    expect(go).toContainEqual({
+      name: 'stdlib',
+      version: '1.22.0',
+      eco: 'Go',
+      format: 'go.mod',
+      direct: true,
+    })
     expect(go).toContainEqual({
       name: 'github.com/gin-gonic/gin',
       version: '1.9.1',
       eco: 'Go',
       format: 'go.mod',
+      direct: true,
     })
     expect(parseDeps('[[package]]\nname = "tokio"\nversion = "1.37.0"\n', 'Cargo.lock')).toEqual([
       { name: 'tokio', version: '1.37.0', eco: 'crates.io', format: 'Cargo.lock' },
