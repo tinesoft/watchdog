@@ -1,7 +1,7 @@
 import * as z from 'zod/v4'
 import { inboxRule, type SeenState } from '../inbox.ts'
 import { isMine } from '../match.ts'
-import { stackEntryError, stackTerm } from '../stack.ts'
+import { stackEntryError, stackEntry } from '../stack.ts'
 import { TRIAGE_STATUSES } from '../triage.ts'
 import type { Threat, TriageStatus } from '../types.ts'
 
@@ -53,7 +53,7 @@ export const stackOverride = z
  */
 export function stackArgError(stack: readonly string[] | undefined): string {
   for (const raw of stack ?? []) {
-    const entry = stackTerm(raw)
+    const entry = stackEntry(raw)
     const why = stackEntryError(entry)
     if (why) return `Can't use ${entry} in \`stack\`: ${why}`
   }

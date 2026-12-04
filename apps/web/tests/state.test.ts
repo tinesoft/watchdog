@@ -117,8 +117,8 @@ describe('the "Not affected by your versions" filter', () => {
   })
   const other = threat('other')
   const rows = rowsOf([redirects, other], { ...defaults(), stack: ['follow-redirects@1.15.9'] })
-  const show = (verOnly: boolean) =>
-    filtered(rows, { cat: 'all', exp: false, q: '', verOnly }).map(v => v.id)
+  const show = (clearedOnly: boolean) =>
+    filtered(rows, { cat: 'all', exp: false, q: '', clearedOnly }).map(v => v.id)
 
   it("shows only the Threats the user's versions cleared", () =>
     expect(show(true)).toEqual(['cleared']))

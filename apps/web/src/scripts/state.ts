@@ -64,7 +64,7 @@ export interface Ephemeral {
   cat: 'all' | Category
   exp: boolean
   /** Only the Threats the user's versions cleared: "Not affected by your versions". */
-  verOnly: boolean
+  clearedOnly: boolean
   q: string
   lab: string
   acQuery: string
@@ -72,11 +72,11 @@ export interface Ephemeral {
   /** Why the last entry typed in the Stack add box was refused; '' when it wasn't. */
   acErr: string
   /** The Stack name whose chip has its version field open; null when none is. */
-  verEdit: string | null
+  versionEdit: string | null
   /** Text typed in that version field. */
-  verDraft: string
+  versionDraft: string
   /** Why the version typed in a chip was refused; '' when it wasn't. */
-  verErr: string
+  versionError: string
   /** Text typed in the Settings label field that is not a chip yet. */
   labelDraft: string
   alertsOpen: boolean
@@ -263,13 +263,16 @@ export function inView(all: Row[], view: View): Row[] {
   }
 }
 
-export function filtered(base: Row[], e: Pick<Ephemeral, 'cat' | 'exp' | 'q' | 'verOnly'>): Row[] {
+export function filtered(
+  base: Row[],
+  e: Pick<Ephemeral, 'cat' | 'exp' | 'q' | 'clearedOnly'>,
+): Row[] {
   const q = e.q.toLowerCase()
   return base
     .filter(v => {
       if (e.cat !== 'all' && v.category !== e.cat) return false
       if (e.exp && !v.exploited) return false
-      if (e.verOnly && !v.stackMatch.cleared) return false
+      if (e.clearedOnly && !v.stackMatch.cleared) return false
       return !q || v.hay.includes(q)
     })
     .sort(byRisk)
