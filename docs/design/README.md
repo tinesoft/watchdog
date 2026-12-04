@@ -7,6 +7,12 @@ Anything left out is listed below.
 
 - `Main.dc.html`
 - `Mobile.dc.html`
+- `ScanLockfile.dc.html`
+- `MobileScanLockfile.dc.html`
+- `ScanSbom.dc.html`
+- `MobileScanSbom.dc.html`
+- `ScanAdded.dc.html`
+- `MobileScanAdded.dc.html`
 - `canvas.json` — the canvas: its pages, where each artboard sits, its notes and shapes
 - `favicon-alert.svg`
 - `favicon.svg`

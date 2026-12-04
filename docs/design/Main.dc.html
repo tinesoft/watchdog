@@ -188,6 +188,39 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 .you-aff{color:var(--crit-t)}.you-ok{color:var(--lime)}.you-unc{color:var(--med-t)}
 .linkbtn{all:unset;box-sizing:border-box;min-height:44px;padding:0 6px;display:inline-flex;align-items:center;color:var(--lime);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .linkbtn:focus-visible{outline:2px solid var(--lime);border-radius:6px}
+/* Scan to Stack: the checklist opens in place under the Scan's summary line. Each row's state is a word, never colour alone. */
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn-g[aria-expanded="true"]{border-color:var(--lime);color:var(--lime);background:var(--sel-bg)}
+.btn:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.offer{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid var(--lime);border-radius:12px;background:var(--bg)}
+.oftools{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.ofq{flex:1 1 220px;min-width:0;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);color:var(--text);font:400 14px 'JetBrains Mono',monospace;outline:none}
+.ofq:focus{border-color:var(--lime)}
+.ofgroup{display:flex;flex-direction:column}
+.ofgh{margin:0 0 2px;padding:0 8px;font:600 12px 'JetBrains Mono',monospace;color:var(--muted)}
+.ofrow{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.ofrow:hover{background:var(--surface2)}
+.ofrow input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--lime);cursor:pointer}
+.ofrow input:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.ofrow-in{cursor:default}.ofrow-in:hover{background:none}
+.ofgap{flex:none;width:18px}
+.ofname{flex:1 1 auto;min-width:0;font:500 13px 'JetBrains Mono',monospace;color:var(--text);overflow-wrap:anywhere}
+.ofname span{color:var(--dim)}
+.ofmeta{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 12px;font:600 11px 'JetBrains Mono',monospace;white-space:nowrap}
+.of-new{color:var(--dim)}.of-in{color:var(--lime)}.of-rep{color:var(--blue)}
+.ofmore{all:unset;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:44px;padding:0 8px;border-radius:8px;cursor:pointer;font:600 12px 'JetBrains Mono',monospace;color:var(--text2)}
+.ofmore:hover{background:var(--surface2);color:var(--text)}
+.ofmore:focus-visible{outline:2px solid var(--lime);outline-offset:-2px}
+.ofmore svg{transition:transform .2s}.ofmore[aria-expanded="true"] svg{transform:rotate(90deg)}
+.ofrest{padding:4px 8px 0 38px;font-size:12px;color:var(--muted)}
+.offoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+@media (max-width: 760px){
+.ofrow{flex-wrap:wrap;row-gap:2px}
+.ofmeta{flex:1 1 100%;justify-content:flex-start;padding-left:30px}
+.ofrow-in .ofmeta{padding-left:30px}
+.ofrest{padding-left:8px}
+.offoot .btn{flex:1 1 auto}
+}
 .detail-empty{display:none}
 /* Large screens: top bar, sidebar and details panel stay in view; only the middle column scrolls with the page. */
 @media (min-width: 1100px){
@@ -250,6 +283,15 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 .side-collapsed .mcp-scene{flex-direction:column;gap:0}
 .side-collapsed .mcp-cord{width:34px;height:14px;transform:rotate(90deg);margin:8px 0}
 @media (max-width: 760px){.side-collapsed .mcp-scene{flex-direction:row}.side-collapsed .mcp-cord{width:58px;height:22px;transform:none;margin:0}}
+.scan-sum{container-type:inline-size}
+.addstack{position:relative}
+.add-tip{display:none}
+@container (max-width: 540px){
+.addstack{width:44px;padding:0 !important;justify-content:center}
+.add-label{display:none}
+.add-tip{display:block;left:auto;right:0;width:220px;text-align:left}
+.addstack:hover .add-tip,.addstack:focus-visible .add-tip{opacity:1;visibility:visible;transform:none}
+}
 .mascot-alarm{animation:shake .5s 3}
 .eye{animation:blink 1s steps(1) infinite}
 .mcp-dog .eye{animation-duration:4s}
@@ -471,7 +513,48 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <span style="font-size: 12px; color: var(--dim)">Files are read in your browser. Only package names and versions go to api.osv.dev.</span>
 </div>
 <div style="border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 18px; display: flex; flex-direction: column; gap: 12px">
-<div class="mono" style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; font-weight: 600"><span>{{scanCounts.deps}} deps scanned</span><span class="{{scanCounts.vulnCls}}">{{scanCounts.vulnerable}} vulnerable</span><span class="{{scanCounts.critCls}}">{{scanCounts.critical}} critical</span></div>
+<div class="scan-sum" style="display: flex; flex-wrap: nowrap; align-items: center; gap: 10px 16px">
+<div class="mono" style="flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; font-weight: 600"><span>{{scanCounts.deps}} deps scanned</span><span class="{{scanCounts.vulnCls}}">{{scanCounts.vulnerable}} vulnerable</span><span class="{{scanCounts.critCls}}">{{scanCounts.critical}} critical</span></div>
+<button type="button" class="btn btn-g addstack" style="margin-left: auto; flex: none" aria-label="Add to my stack" aria-expanded="{{ofOpenAttr}}" aria-controls="wd-offer" onClick="{{toggleOffer}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg><span class="add-label">Add to my stack</span><span class="lg-tip add-tip" role="tooltip" aria-hidden="true">Add to my stack: pick which scanned packages the dog should watch.</span></button>
+</div>
+<sc-if value="{{ofOpen}}" hint-placeholder-val="{{ false }}">
+<section id="wd-offer" class="offer" aria-labelledby="wd-offer-h">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 id="wd-offer-h" class="mono" style="margin: 0; font-size: 14px; overflow-wrap: anywhere">Add packages from {{ofFile}} to my stack</h2>
+<span style="font-size: 13px; color: var(--muted)">{{ofWhy}}</span>
+</div>
+<div class="oftools">
+<label for="wd-offer-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Filter packages</label>
+<input id="wd-offer-q" class="ofq" type="search" value="{{ofQ}}" onChange="{{onOfQ}}" placeholder="Filter packages" autocomplete="off">
+<button type="button" class="linkbtn" onClick="{{ofSelectAll}}">Select all</button>
+<button type="button" class="linkbtn" onClick="{{ofSelectNone}}">Select none</button>
+</div>
+<sc-for list="{{ofGroups}}" as="g" hint-placeholder-count="1">
+<div class="ofgroup" role="group" aria-labelledby="{{g.hid}}">
+<sc-if value="{{g.isPulled}}" hint-placeholder-val="{{ false }}"><h3 id="{{g.hid}}" style="margin: 0"><button type="button" class="ofmore" aria-expanded="{{g.openAttr}}" aria-controls="{{g.listId}}" onClick="{{g.toggle}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>{{g.label}} · {{g.count}}<span style="font-weight: 400; color: var(--dim)">{{g.tickedText}}</span></button></h3></sc-if>
+<sc-if value="{{g.plainHead}}" hint-placeholder-val="{{ true }}"><h3 id="{{g.hid}}" class="ofgh">{{g.label}} · {{g.count}}</h3></sc-if>
+<sc-if value="{{g.showRows}}" hint-placeholder-val="{{ true }}">
+<div id="{{g.listId}}" style="display: flex; flex-direction: column">
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="4">
+<sc-if value="{{r.canTick}}" hint-placeholder-val="{{ true }}">
+<label class="ofrow"><input type="checkbox" checked="{{r.ticked}}" onChange="{{r.toggle}}"><span class="ofname">{{r.name}}<span>@{{r.ver}}</span></span><span class="ofmeta"><sc-if value="{{r.vuln}}" hint-placeholder-val="{{ false }}"><span class="ic-{{r.sev}}">{{r.sev}}</span></sc-if><sc-if value="{{r.unconf}}" hint-placeholder-val="{{ false }}"><span class="unconf">Unconfirmed</span></sc-if><span class="{{r.stateCls}}">{{r.stateText}}</span></span></label>
+</sc-if>
+<sc-if value="{{r.inStack}}" hint-placeholder-val="{{ false }}">
+<div class="ofrow ofrow-in"><span class="ofgap"></span><span class="ofname">{{r.name}}<span>@{{r.ver}}</span></span><span class="ofmeta"><sc-if value="{{r.vuln}}" hint-placeholder-val="{{ false }}"><span class="ic-{{r.sev}}">{{r.sev}}</span></sc-if><sc-if value="{{r.unconf}}" hint-placeholder-val="{{ false }}"><span class="unconf">Unconfirmed</span></sc-if><span class="of-in">in your stack</span></span></div>
+</sc-if>
+</sc-for>
+<sc-if value="{{g.restOn}}" hint-placeholder-val="{{ false }}"><span class="ofrest">{{g.restText}}</span></sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<sc-if value="{{ofEmpty}}" hint-placeholder-val="{{ false }}"><span style="padding: 8px; font-size: 13px; color: var(--muted)">No package matches “{{ofQ}}”.</span></sc-if>
+<div class="offoot">
+<button type="button" class="btn btn-g" onClick="{{toggleOffer}}">Cancel</button>
+<button type="button" class="btn btn-p" disabled="{{ofNone}}" onClick="{{ofAdd}}">{{ofAddLabel}}</button>
+</div>
+</section>
+</sc-if>
 <sc-for list="{{scanResults}}" as="s" hint-placeholder-count="3">
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line)">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center"><span class="mono" style="font-weight: 600; font-size: 14px">{{s.name}} <span style="color: var(--dim)">{{s.version}}</span></span><span class="mono" style="font-size: 12px">npm → <span style="color: var(--lime)">{{s.target}}</span></span></div>
@@ -761,11 +844,11 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 </sc-if>
 <div class="toasts">
 <div role="status" aria-live="polite"><sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}"><div class="toast">{{toastMsg}}</div></sc-if></div>
-<div role="status" aria-live="polite"><sc-if value="{{agentToastOn}}" hint-placeholder-val="{{ false }}"><div class="toast">{{agentToastMsg}}<button type="button" onClick="{{undoAgent}}">Undo</button></div></sc-if></div>
+<div role="status" aria-live="polite"><sc-if value="{{agentToastOn}}" hint-placeholder-val="{{ false }}"><div class="toast">{{agentToastMsg}}<button type="button" onClick="{{undoAgent}}">Undo</button></div></sc-if><sc-if value="{{addToastOn}}" hint-placeholder-val="{{ false }}"><div class="toast">{{addToastMsg}}<button type="button" onClick="{{undoAdd}}">Undo</button></div></sc-if></div>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;},&quot;toasts&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;plain&quot;,&quot;undo&quot;,&quot;both&quot;],&quot;default&quot;:&quot;none&quot;},&quot;scan&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;paste&quot;,&quot;sbom&quot;,&quot;sbom-unconfirmed&quot;],&quot;default&quot;:&quot;paste&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;},&quot;toasts&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;plain&quot;,&quot;undo&quot;,&quot;both&quot;,&quot;added&quot;],&quot;default&quot;:&quot;none&quot;},&quot;scan&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;paste&quot;,&quot;lockfile&quot;,&quot;sbom&quot;,&quot;sbom-unconfirmed&quot;],&quot;default&quot;:&quot;paste&quot;},&quot;checklist&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;closed&quot;,&quot;open&quot;,&quot;open-expanded&quot;],&quot;default&quot;:&quot;closed&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960}}">
 var WD_SOURCES = [{"name": "Governments / CERTs", "desc": "Official agencies and national CERTs. Exploitation status, national advisories and regulatory notices.", "count": 6, "items": [{"name": "CISA Known Exploited Vulnerabilities", "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", "host": "cisa.gov"}, {"name": "CERT-EU security advisories", "url": "https://cert.europa.eu/publications/security-advisories/", "host": "cert.europa.eu"}, {"name": "CSSF ICT communiqués (Luxembourg)", "url": "https://www.cssf.lu/en/", "host": "cssf.lu"}, {"name": "CIRCL vulnerability lookup (Luxembourg)", "url": "https://vulnerability.circl.lu/", "host": "vulnerability.circl.lu"}, {"name": "NIST National Vulnerability Database", "url": "https://nvd.nist.gov/", "host": "nvd.nist.gov"}, {"name": "CERT-FR (ANSSI) avis", "url": "https://www.cert.ssi.gouv.fr/", "host": "cert.ssi.gouv.fr"}], "is_gov": true, "is_vendor": false, "is_db": false, "is_secvendor": false, "is_news": false, "color": "var(--blue)"}, {"name": "Vendors", "desc": "Security bulletins published by the makers of the software.", "count": 9, "items": [{"name": "Oracle Critical Patch Updates", "url": "https://www.oracle.com/security-alerts/", "host": "oracle.com"}, {"name": "OpenJDK vulnerability advisories", "url": "https://openjdk.org/groups/vulnerability/advisories/", "host": "openjdk.org"}, {"name": "Jenkins security advisories", "url": "https://www.jenkins.io/security/advisories/", "host": "jenkins.io"}, {"name": "Node.js security releases", "url": "https://nodejs.org/en/blog/vulnerability", "host": "nodejs.org"}, {"name": "Sonar community security advisories", "url": "https://community.sonarsource.com/", "host": "community.sonarsource.com"}, {"name": "Microsoft Security Response Center", "url": "https://msrc.microsoft.com/update-guide", "host": "msrc.microsoft.com"}, {"name": "Spring security advisories", "url": "https://spring.io/security", "host": "spring.io"}, {"name": "NGINX security advisories", "url": "https://nginx.org/en/security_advisories.html", "host": "nginx.org"}, {"name": "Palo Alto Networks advisories", "url": "https://security.paloaltonetworks.com/", "host": "security.paloaltonetworks.com"}], "is_gov": false, "is_vendor": true, "is_db": false, "is_secvendor": false, "is_news": false, "color": "var(--high)"}, {"name": "Advisory databases", "desc": "Package-level databases with affected and fixed versions.", "count": 5, "items": [{"name": "GitHub Advisory Database", "url": "https://github.com/advisories", "host": "github.com"}, {"name": "OSV.dev", "url": "https://osv.dev/", "host": "osv.dev"}, {"name": "Snyk Vulnerability DB", "url": "https://security.snyk.io/", "host": "security.snyk.io"}, {"name": "Docker Scout", "url": "https://scout.docker.com/", "host": "scout.docker.com"}, {"name": "GitLab Advisory Database", "url": "https://advisories.gitlab.com/", "host": "advisories.gitlab.com"}], "is_gov": false, "is_vendor": false, "is_db": true, "is_secvendor": false, "is_news": false, "color": "var(--lime)"}, {"name": "Security vendors", "desc": "Threat research from antivirus and security labs, shown as field reports.", "count": 4, "items": [{"name": "Sophos threat research", "url": "https://www.sophos.com/en-us/news/category/threat-research", "host": "sophos.com"}, {"name": "Kaspersky Securelist", "url": "https://securelist.com/", "host": "securelist.com"}, {"name": "ESET WeLiveSecurity", "url": "https://www.welivesecurity.com/", "host": "welivesecurity.com"}, {"name": "Sonatype research", "url": "https://www.sonatype.com/blog", "host": "sonatype.com"}], "is_gov": false, "is_vendor": false, "is_db": false, "is_secvendor": true, "is_news": false, "color": "var(--crit)"}, {"name": "Security news", "desc": "News coverage of new campaigns and disclosures.", "count": 3, "items": [{"name": "BleepingComputer", "url": "https://www.bleepingcomputer.com/", "host": "bleepingcomputer.com"}, {"name": "The Hacker News", "url": "https://thehackernews.com/", "host": "thehackernews.com"}, {"name": "SecurityWeek", "url": "https://www.securityweek.com/", "host": "securityweek.com"}], "is_gov": false, "is_vendor": false, "is_db": false, "is_secvendor": false, "is_news": true, "color": "var(--med)"}];
 var WD_REPORTS = [{"lab": "Kaspersky Securelist", "key": "kaspersky", "date": "2024-04", "title": "The xz backdoor story", "summary": "Analysis of the liblzma backdoor: how the malicious build step was hidden and how it hooked into sshd.", "cves": ["CVE-2024-3094"], "url": "https://securelist.com/"}, {"lab": "Google Project Zero", "key": "pz", "date": "2024-11", "title": "From Naptime to Big Sleep", "summary": "An AI agent found a previously unknown memory-safety bug in SQLite before it reached a release.", "cves": [], "url": "https://googleprojectzero.blogspot.com/"}, {"lab": "Sophos", "key": "sophos", "date": "2024-10", "title": "Pacific Rim", "summary": "A years-long investigation into state-backed groups targeting perimeter firewalls, Sophos devices included.", "cves": ["CVE-2020-12271", "CVE-2022-1040"], "url": "https://www.sophos.com/en-us/news/category/threat-research"}, {"lab": "ESET WeLiveSecurity", "key": "eset", "date": "2024-05", "title": "Ebury is alive but unseen", "summary": "The Linux SSH botnet has compromised hundreds of thousands of servers and moved into financial theft.", "cves": [], "url": "https://www.welivesecurity.com/"}, {"lab": "Microsoft Security Blog", "key": "microsoft", "date": "2024-01", "title": "Midnight Blizzard: guidance for responders", "summary": "How a nation-state actor used password spraying and OAuth apps against Microsoft, with detection advice.", "cves": [], "url": "https://www.microsoft.com/en-us/security/blog/"}, {"lab": "Kaspersky Securelist", "key": "kaspersky", "date": "2023-12", "title": "Operation Triangulation: the last (hardware) mystery", "summary": "The iOS zero-click chain behind Triangulation, including an undocumented hardware feature used to bypass memory protection.", "cves": ["CVE-2023-32434", "CVE-2023-38606", "CVE-2023-41990"], "url": "https://securelist.com/"}];
 var WD_LABS = [["all", "All labs"], ["kaspersky", "Kaspersky"], ["eset", "ESET"], ["sophos", "Sophos"], ["microsoft", "Microsoft"], ["pz", "Project Zero"]];
@@ -777,18 +860,19 @@ class Component extends DCLogic {
     var self = this;
     this.wdTimer = setInterval(function () { self.setState({ now: Date.now() }); }, 30000);
   }
-  componentWillUnmount() { clearInterval(this.wdTimer); clearTimeout(this.wdCopyTimer); clearTimeout(this.wdToastTimer); }
+  componentWillUnmount() { clearInterval(this.wdTimer); clearTimeout(this.wdCopyTimer); clearTimeout(this.wdToastTimer); clearTimeout(this.wdAddTimer); }
   constructor(props) {
     super(props);
-    this.state = { setTab: 'appearance', copiedId: null, mobileNav: false, now: Date.now(), lab: 'all', sideCollapsed: false, acQuery: '', acIndex: 0, settingsOpen: false, showDiscussions: true, repo: 'acme/api', labelChips: ['security'], labelDraft: '', theme: null, alertsOpen: false, alertsOn: true, alertLevel: 'stack', view: 'inbox', sel: 'CVE-2025-29927', cat: 'all', exp: false, q: '', triage: { 'CVE-2024-6387': 'patched' }, stack: ['next@15.1.0', 'windows', 'openssh@9.6p1', 'follow-redirects@1.15.9'], cleared: false, limit: WD_PAGE, verOnly: false, verEdit: null, verDraft: '', verErr: '', acErr: '' };
+    this.state = { setTab: 'appearance', copiedId: null, mobileNav: false, now: Date.now(), lab: 'all', sideCollapsed: false, acQuery: '', acIndex: 0, settingsOpen: false, showDiscussions: true, repo: 'acme/api', labelChips: ['security'], labelDraft: '', theme: null, alertsOpen: false, alertsOn: true, alertLevel: 'stack', view: (props.checklist && props.checklist !== 'closed') || props.toasts === 'added' ? 'scan' : 'inbox', sel: 'CVE-2025-29927', cat: 'all', exp: false, q: '', triage: { 'CVE-2024-6387': 'patched' }, stack: ['next@15.1.0', 'windows', 'openssh@9.6p1', 'follow-redirects@1.15.9', 'zod'], cleared: false, limit: WD_PAGE, verOnly: false, verEdit: null, verDraft: '', verErr: '', acErr: '' };
   }
   renderVals() {
     var self = this, st = this.state;
     var toasts = this.props.toasts || 'none';
     var scanMode = this.props.scan || 'paste';
-    var scanSbom = scanMode !== 'paste';
-    var scanFound = scanMode === 'paste' ? 3 : scanMode === 'sbom' ? 1 : 0;
-    var scanCrit = scanMode === 'paste' ? 2 : scanFound;
+    var scanSbom = scanMode === 'sbom' || scanMode === 'sbom-unconfirmed';
+    var scanLock = scanMode === 'lockfile';
+    var scanFound = scanMode === 'paste' ? 3 : scanLock ? 2 : scanMode === 'sbom' ? 1 : 0;
+    var scanCrit = scanMode === 'paste' ? 2 : scanLock ? 1 : scanFound;
     var toastMsg = st.toastMsg || (toasts === 'plain' || toasts === 'both' ? 'Link copied' : null);
     var flash = function (msg) {
       self.setState({ toastMsg: msg });
@@ -1047,7 +1131,117 @@ class Component extends DCLogic {
     var agoTxt = prevM < 60 ? (prevM < 1 ? 'just now' : prevM + ' min ago') : Math.floor(prevM / 60) + ' h ago';
     var sweepText = 'swept ' + agoTxt + ' · next in ' + Math.floor(nextM / 60) + 'h' + ('0' + (nextM % 60)).slice(-2);
     var theme = st.theme || this.props.theme || 'dark';
+    // Scan to Stack. The offer is the packages the Scan checked, each as the name@version it found
+    // (Maven by group:artifact, Go by module path). Its state comes from the Stack: "in your stack" for
+    // the exact entry, "replaces …" when the name is there with another version or none.
+    // A file that says which packages are direct ticks those; one that can't ticks the vulnerable and
+    // Unconfirmed ones and lists them first, in Risk order. "Replaces" rows always start unticked.
+    // The design draws a few rows per group; `more` stands for the rest of a large file.
+    var ofData = scanLock ? {
+      file: 'package-lock.json', tells: true,
+      direct: [
+        { e: '@modelcontextprotocol/inspector@0.13.0', sev: 'critical' },
+        { e: 'axios@1.7.4' }, { e: 'next@15.1.0' }, { e: 'react@19.0.0' }, { e: 'react-dom@19.0.0' }, { e: 'zod@3.23.8' }
+      ],
+      pulled: [{ e: '@next/env@15.1.0' }, { e: 'asynckit@0.4.0' }, { e: 'follow-redirects@1.15.5', sev: 'medium' }, { e: 'scheduler@0.25.0' }],
+      pulledMore: 1177
+    } : scanSbom ? {
+      file: 'bom.cdx.json', tells: false,
+      single: [
+        { e: 'php@8.1.2', unconf: true }, { e: 'libwebp@1.2.4', unconf: true }, { e: 'golang.org/x/net@0.17.0', unconf: true },
+        { e: 'next@14.1.0', sev: 'critical' }, { e: 'openssh@9.2p1', unconf: true },
+        { e: 'xz-utils@5.6.1', unconf: true }, { e: 'runc@1.1.7', unconf: true },
+        { e: 'com.fasterxml.jackson.core:jackson-databind@2.15.2' }, { e: 'github.com/spf13/cobra@1.8.0' }, { e: 'org.apache.logging.log4j:log4j-core@2.17.1' }
+      ],
+      singleMore: 4352
+    } : {
+      file: 'package.json', tells: true,
+      direct: [{ e: '@modelcontextprotocol/inspector@0.13.0', sev: 'critical' }, { e: 'follow-redirects@1.15.5', sev: 'medium' }, { e: 'next@14.1.0', sev: 'critical' }],
+      pulled: null
+    };
+    if (scanMode === 'sbom-unconfirmed') ofData.single = ofData.single.map(function (r) { return r.sev ? { e: r.e, unconf: true } : r; });
+    var ofOpen = st.ofOpen === undefined ? !!(this.props.checklist && this.props.checklist !== 'closed') : st.ofOpen;
+    var ofExpand = st.ofExpand === undefined ? this.props.checklist === 'open-expanded' : st.ofExpand;
+    var ofTicks = st.ofTicks || {};
+    var ofBase = st.ofBase || 'start';
+    var ofQ = (st.ofQ || '').trim().toLowerCase();
+    var ofRow = function (r, startTicked) {
+      var p = splitEntry(r.e);
+      var inStack = st.stack.indexOf(r.e) !== -1;
+      var replaces = inStack ? [] : st.stack.filter(function (x) { return splitEntry(x).name === p.name; });
+      var start = !inStack && !replaces.length && startTicked;
+      var ticked = inStack ? false : r.e in ofTicks ? ofTicks[r.e] : ofBase === 'all' ? true : ofBase === 'none' ? false : start;
+      return {
+        e: r.e, name: p.name, ver: p.ver, sev: r.sev || '', vuln: !!r.sev, unconf: !!r.unconf,
+        canTick: !inStack, inStack: inStack, ticked: ticked, replaces: replaces,
+        stateText: replaces.length ? 'replaces ' + replaces.join(', ') : 'new',
+        stateCls: replaces.length ? 'of-rep' : 'of-new',
+        toggle: function () { var t = Object.assign({}, ofTicks); t[r.e] = !ticked; self.setState({ ofTicks: t }); }
+      };
+    };
+    var ofMatch = function (r) { return !ofQ || r.e.toLowerCase().indexOf(ofQ) !== -1; };
+    var ofAllRows = [], ofGroups = [], ofMoreTicked = 0;
+    var fmt = function (n) { return n.toLocaleString('en-US'); };
+    if (ofData.tells) {
+      var dRows = ofData.direct.map(function (r) { return ofRow(r, true); });
+      var pRows = (ofData.pulled || []).map(function (r) { return ofRow(r, false); });
+      ofAllRows = dRows.concat(pRows);
+      ofGroups.push({ hid: 'wd-offer-direct', listId: 'wd-offer-direct-list', label: 'Direct dependencies', count: fmt(dRows.length), plainHead: true, isPulled: false, showRows: true, rows: dRows.filter(ofMatch), restOn: false, restText: '' });
+      if (ofData.pulled) {
+        var pTicked = pRows.filter(function (r) { return r.ticked; }).length + (ofBase === 'all' ? ofData.pulledMore : 0);
+        ofMoreTicked += ofBase === 'all' ? ofData.pulledMore : 0;
+        var pShow = ofExpand || !!ofQ;
+        ofGroups.push({
+          hid: 'wd-offer-pulled', listId: 'wd-offer-pulled-list', label: 'Pulled in by them', count: fmt(pRows.length + ofData.pulledMore),
+          plainHead: false, isPulled: true, openAttr: pShow ? 'true' : 'false', tickedText: pTicked ? fmt(pTicked) + ' ticked' : 'none ticked',
+          toggle: function () { self.setState({ ofExpand: !ofExpand }); },
+          showRows: pShow, rows: pRows.filter(ofMatch), restOn: !ofQ, restText: fmt(ofData.pulledMore) + ' more. Filter to find one.'
+        });
+      }
+    } else {
+      var sRows = ofData.single.map(function (r) { return ofRow(r, !!(r.sev || r.unconf)); });
+      ofAllRows = sRows;
+      ofMoreTicked += ofBase === 'all' ? ofData.singleMore : 0;
+      ofGroups.push({ hid: 'wd-offer-all', listId: 'wd-offer-all-list', label: 'Packages checked', count: fmt(sRows.length + ofData.singleMore), plainHead: true, isPulled: false, showRows: true, rows: sRows.filter(ofMatch), restOn: !ofQ, restText: fmt(ofData.singleMore) + ' more, by name. Filter to find one.' });
+    }
+    var ofTicked = ofAllRows.filter(function (r) { return r.ticked; });
+    var ofCount = ofTicked.length + ofMoreTicked;
+    var ofClose = { ofOpen: false, ofQ: '', ofExpand: undefined, ofTicks: {}, ofBase: 'start' };
+    var addToasts = this.props.toasts === 'added';
+    var addToastMsg = st.addMsg || (addToasts && !st.addGone ? 'Added 4 to your stack' : null);
     return {
+      ofOpen: ofOpen, ofOpenAttr: ofOpen ? 'true' : 'false',
+      toggleOffer: function () { self.setState(ofOpen ? ofClose : { ofOpen: true }); },
+      ofFile: ofData.file,
+      ofWhy: ofData.tells
+        ? (ofData.pulled ? 'Your Direct dependencies are ticked. The packages they pull in are not, until you tick them.' : 'Every package in a manifest is a Direct dependency, so all are ticked.') + ' A row that replaces a version in your stack starts unticked.'
+        : ofData.file + ' doesn’t say which packages are direct, so the vulnerable and Unconfirmed ones are ticked and listed first. A row that replaces a version in your stack starts unticked.',
+      ofQ: st.ofQ || '',
+      onOfQ: function (e) { self.setState({ ofQ: e.target.value }); },
+      ofSelectAll: function () { self.setState({ ofBase: 'all', ofTicks: {} }); },
+      ofSelectNone: function () { self.setState({ ofBase: 'none', ofTicks: {} }); },
+      ofGroups: ofGroups,
+      ofEmpty: !!ofQ && !ofAllRows.some(ofMatch),
+      ofNone: ofCount === 0,
+      ofAddLabel: 'Add ' + fmt(ofCount) + ' to my stack',
+      // Adding removes what the ticked "replaces" rows replace, then adds the ticked entries. Undo puts
+      // the Stack back as it was. The user stays on the Scan.
+      ofAdd: function () {
+        if (!ofCount) return;
+        var drop = [];
+        ofTicked.forEach(function (r) { drop = drop.concat(r.replaces); });
+        var next = st.stack.filter(function (x) { return drop.indexOf(x) === -1; }).concat(ofTicked.map(function (r) { return r.e; }));
+        self.setState(Object.assign({ stack: next, addPrev: st.stack, addMsg: 'Added ' + fmt(ofCount) + ' to your stack' }, ofClose));
+        clearTimeout(self.wdAddTimer);
+        self.wdAddTimer = setTimeout(function () { self.setState({ addMsg: null, addPrev: null }); }, 8000);
+      },
+      addToastOn: !!addToastMsg,
+      addToastMsg: addToastMsg,
+      undoAdd: function () {
+        clearTimeout(self.wdAddTimer);
+        self.setState({ stack: st.addPrev || st.stack, addPrev: null, addMsg: null, addGone: true });
+        flash('Undone');
+      },
       alertsOpen: !!st.alertsOpen,
       bellCls: st.alertsOpen ? 'bell-on' : '',
       toggleAlerts: function () { self.setState({ alertsOpen: !st.alertsOpen, settingsOpen: false }); },
@@ -1277,17 +1471,17 @@ class Component extends DCLogic {
         var on = sel && st.triage[sel.id] === p[0];
         return { label: p[1], cls: on ? 'pick-on' : '', set: function () { var tr = Object.assign({}, st.triage); if (on) delete tr[sel.id]; else tr[sel.id] = p[0]; self.setState({ triage: tr }); } };
       }),
-      scanInput: '{\n  "dependencies": {\n    "next": "14.1.0",\n    "follow-redirects": "1.15.5",\n    "@modelcontextprotocol/inspector": "0.13.0"\n  }\n}',
+      scanInput: scanLock ? '{\n  "name": "acme-web",\n  "lockfileVersion": 3,\n  "packages": {\n    "": {\n      "dependencies": { "axios": "^1.7.4", "next": "15.1.0", "react": "19.0.0", … },\n      "devDependencies": { "@modelcontextprotocol/inspector": "0.13.0" }\n    },\n    "node_modules/follow-redirects": { "version": "1.15.5" },\n    …' : '{\n  "dependencies": {\n    "next": "14.1.0",\n    "follow-redirects": "1.15.5",\n    "@modelcontextprotocol/inspector": "0.13.0"\n  }\n}',
       scanPaste: !scanSbom,
       scanHeld: scanSbom,
       scanHeldName: 'bom.cdx.json',
       scanHeldCount: '4,812 components',
-      scanCounts: { deps: scanSbom ? 4362 : 3, vulnerable: scanFound, vulnCls: scanFound ? 'ic-high' : '', critical: scanCrit, critCls: scanCrit ? 'ic-critical' : '' },
+      scanCounts: { deps: scanSbom ? 4362 : scanLock ? 1187 : 3, vulnerable: scanFound, vulnCls: scanFound ? 'ic-high' : '', critical: scanCrit, critCls: scanCrit ? 'ic-critical' : '' },
       scanResults: [
         { name: '@modelcontextprotocol/inspector', version: '0.13.0', target: '0.14.1', id: 'CVE-2025-49596', severity: 'critical', cmd: 'npm install @modelcontextprotocol/inspector@0.14.1' },
         { name: 'next', version: '14.1.0', target: '14.2.25', id: 'CVE-2025-29927', severity: 'critical', cmd: 'npm install next@14.2.25' },
         { name: 'follow-redirects', version: '1.15.5', target: '1.15.6', id: 'CVE-2024-28849', severity: 'medium', cmd: 'npm install follow-redirects@1.15.6' }
-      ].filter(function (r) { return scanMode === 'paste' || (scanMode === 'sbom' && r.name === 'next'); }),
+      ].filter(function (r) { return scanMode === 'paste' || (scanMode === 'sbom' && r.name === 'next') || (scanLock && r.name !== 'next'); }),
       scanUnconfirmedOn: scanSbom,
       scanUnconfirmedTotal: 6,
       scanUnconfirmed: [
