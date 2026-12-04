@@ -98,3 +98,104 @@ test('an old export imports with the same Stack and Mine', async ({ page }) => {
   await expect(await myStack(page)).toHaveCount(3)
   expect((await saved(page)).stack).toEqual(['log4j', 'windows'])
 })
+
+test.describe('Stack chips', () => {
+  const versions = (page: Page, name: string) =>
+    page
+      .locator('.schip')
+      .filter({ has: page.getByRole('button', { name: `Add a version of ${name}` }) })
+      .locator('.sver')
+
+  async function addVersion(page: Page, name: string, version: string): Promise<void> {
+    await page.getByRole('button', { name: `Add a version of ${name}` }).click()
+    const field = page.getByLabel(`Version of ${name} you run`)
+    await expect(field).toBeFocused()
+    await field.fill(version)
+    await field.press('Enter')
+  }
+
+  test('"+ version" adds a version to the chip and the plain name goes', async ({ page }) => {
+    await add(page, 'next')
+    await addVersion(page, 'next', '15.1.0')
+    await expect(page.getByText('next now matches only the versions you run')).toBeVisible()
+    await expect(versions(page, 'next')).toHaveText(['15.1.0'])
+    expect((await saved(page)).stack).toEqual(['next@15.1.0'])
+    await expect(page.getByLabel('Version of next you run')).toHaveCount(0)
+  })
+
+  test('removing one of two versions, then the last one, keeps the plain name', async ({
+    page,
+  }) => {
+    await add(page, 'next@14.2.0')
+    await addVersion(page, 'next', '15.1.0')
+    await expect(versions(page, 'next')).toHaveText(['14.2.0', '15.1.0'])
+
+    await page.getByRole('button', { name: 'Remove version 14.2.0 of next' }).click()
+    expect((await saved(page)).stack).toEqual(['next@15.1.0'])
+    await page.getByRole('button', { name: 'Remove version 15.1.0 of next' }).click()
+    expect((await saved(page)).stack).toEqual(['next'])
+    await expect(versions(page, 'next')).toHaveCount(0)
+  })
+
+  test("the chip's ✕ removes every entry of the name", async ({ page }) => {
+    await add(page, 'redis')
+    await add(page, 'next@14.2.0')
+    await add(page, 'next@15.1.0')
+    await page.getByRole('button', { name: 'Remove next and its versions' }).click()
+    expect((await saved(page)).stack).toEqual(['redis'])
+    await page.getByRole('button', { name: 'Remove redis', exact: true }).click()
+    expect((await saved(page)).stack).toEqual([])
+  })
+
+  test('an invalid version in the chip field shows why and changes nothing', async ({ page }) => {
+    await add(page, 'next')
+    await addVersion(page, 'next', 'latest')
+    await expect(page.getByRole('alert')).toHaveText(
+      'A version must be exact, like 15.1.0. Ranges and words such as 7.x, ^1.2 or latest can’t be checked.',
+    )
+    await expect(page.getByLabel('Version of next you run')).toHaveValue('latest')
+    expect((await saved(page)).stack).toEqual(['next'])
+
+    await page.getByLabel('Version of next you run').press('Escape')
+    await expect(page.getByLabel('Version of next you run')).toHaveCount(0)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Add a version of next' })).toBeFocused()
+  })
+
+  test('Enter on an empty version field closes it', async ({ page }) => {
+    await add(page, 'next')
+    await page.getByRole('button', { name: 'Add a version of next' }).click()
+    await page.getByLabel('Version of next you run').press('Enter')
+    await expect(page.getByLabel('Version of next you run')).toHaveCount(0)
+    expect((await saved(page)).stack).toEqual(['next'])
+  })
+
+  test('a preset reads as added with a version, and turning it off removes every entry', async ({
+    page,
+  }) => {
+    await add(page, 'next@15.1.0')
+    await add(page, 'next@14.2.0')
+    const preset = page.getByRole('button', { name: /Next\.js/ })
+    await expect(preset).toHaveAttribute('aria-pressed', 'true')
+    await preset.click()
+    expect((await saved(page)).stack).toEqual([])
+    await expect(preset).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('every chip control is reachable by keyboard', async ({ page }) => {
+    await add(page, 'next@15.1.0')
+    await page.getByRole('button', { name: 'Remove version 15.1.0 of next' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: 'Add a version of next' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: 'Remove next and its versions' })).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('15.2.3')
+    await page.keyboard.press('Enter')
+    expect((await saved(page)).stack).toEqual(['next@15.1.0', 'next@15.2.3'])
+    await expect(page.getByRole('button', { name: 'Add a version of next' })).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(page.getByRole('button', { name: 'Remove version 15.2.3 of next' })).toBeFocused()
+  })
+})

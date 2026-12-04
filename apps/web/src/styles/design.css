@@ -269,6 +269,80 @@ a:hover {
   font-size: 12px;
   color: var(--crit-t);
 }
+/* Stack entries: one chip per name, the versions you run as pills inside it, then "+ version". */
+.schip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 3px 4px 3px 12px;
+  border-radius: 19px;
+  border: 1px solid var(--lime);
+  color: var(--text);
+  font:
+    500 13px 'JetBrains Mono',
+    monospace;
+}
+.sver {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 2px 0 9px;
+  border-radius: 999px;
+  background: var(--sel-bg);
+  color: var(--lime-soft);
+  font:
+    500 12px 'JetBrains Mono',
+    monospace;
+}
+.sbtn {
+  all: unset;
+  box-sizing: border-box;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--dim);
+  cursor: pointer;
+  font:
+    500 12px 'JetBrains Mono',
+    monospace;
+  white-space: nowrap;
+}
+.sbtn:hover {
+  color: var(--text);
+  background: var(--bg);
+}
+.sbtn-x:hover {
+  color: var(--crit-t);
+}
+.sbtn:focus-visible {
+  outline: 2px solid var(--lime);
+}
+.sver .sbtn {
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+}
+.sver-in {
+  width: 11ch;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--lime);
+  background: var(--bg);
+  color: var(--text);
+  font:
+    500 12px 'JetBrains Mono',
+    monospace;
+  outline: none;
+}
 .cmd {
   display: flex;
   align-items: stretch;

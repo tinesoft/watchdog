@@ -10,6 +10,7 @@ import {
   type Threat,
   type TriageStatus,
   addStackEntry,
+  removeStackEntry,
   splitStackEntry,
   stackTerm,
   withNote,
@@ -71,6 +72,9 @@ const e: Ephemeral = {
   acQuery: '',
   acIndex: 0,
   acErr: '',
+  verEdit: null,
+  verDraft: '',
+  verErr: '',
   labelDraft: '',
   alertsOpen: false,
   settingsOpen: false,
@@ -245,22 +249,27 @@ const linkFor = (id: string) => `${location.origin}${base}#${id}`
 const selected = () => ctx().rows.find(r => r.id === e.sel)
 
 /**
- * Adds one Stack entry by the core rules. A refused entry shows its message under the add box and
- * keeps what was typed; a replacement is confirmed with a toast. Whether the entry was added.
+ * Adds one Stack entry by the core rules. A refused entry shows its message under the field it was
+ * typed in (the add box, or a chip's version field) and keeps what was typed; an added one clears
+ * that field; a replacement is confirmed with a toast. Whether the entry was added.
  */
-function addToStack(entry: string): boolean {
+function addToStack(entry: string, from: 'ac' | 'ver' = 'ac'): boolean {
   if (!stackTerm(entry)) return false
   const r = addStackEntry(p.stack, entry)
   if ('error' in r) {
-    e.acErr = r.error
+    if (from === 'ver') e.verErr = r.error
+    else e.acErr = r.error
     render()
     return false
   }
   const { name, version } = splitStackEntry(stackTerm(entry))
   p = { ...p, stack: r.stack }
-  e.acQuery = ''
-  e.acIndex = 0
-  e.acErr = ''
+  if (from === 'ver') closeVersionField()
+  else {
+    e.acQuery = ''
+    e.acIndex = 0
+    e.acErr = ''
+  }
   commit()
   if (r.replaced.length)
     toast(
@@ -269,6 +278,28 @@ function addToStack(entry: string): boolean {
         : `${name} now matches every version`,
     )
   return true
+}
+
+/** Closes the open chip version field, dropping what was typed and its message. */
+function closeVersionField(): void {
+  e.verEdit = null
+  e.verDraft = ''
+  e.verErr = ''
+}
+
+/** Focuses the button `data-act="act"` for `arg` after a render took the focused one away. */
+function focusAct(act: string, arg: string): void {
+  for (const el of root.querySelectorAll<HTMLElement>(`[data-act="${act}"]`))
+    if (el.dataset.arg === arg) return el.focus()
+}
+
+/** Commits a Stack edit made by a chip button, keeping keyboard focus in the chips. */
+function chipEdit(stack: string[], name: string): void {
+  p = { ...p, stack }
+  if (e.verEdit && !stack.some(x => splitStackEntry(x).name === e.verEdit)) closeVersionField()
+  commit()
+  if (stack.some(x => splitStackEntry(x).name === name)) focusAct('ver-edit', name)
+  else document.getElementById('wd-stack-add')?.focus()
 }
 
 function go(view: View): void {
@@ -595,7 +626,9 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     commit()
   },
   preset: a => {
-    p = { ...p, stack: p.stack.includes(a) ? p.stack.filter(x => x !== a) : [...p.stack, a] }
+    // A preset is on while its name is in the Stack, with or without versions; off removes them all.
+    const on = p.stack.some(x => splitStackEntry(x).name === a)
+    p = { ...p, stack: on ? removeStackEntry(p.stack, a) : withStack(p.stack, [a]) }
     commit()
   },
   'ac-pick': a => addToStack(a),
@@ -607,9 +640,13 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     setLabels(labelList(p.labels).filter(x => x !== a))
     document.getElementById('wd-labels')?.focus()
   },
-  'stack-remove': a => {
-    p = { ...p, stack: withStack(p.stack, [], [a]) }
-    commit()
+  'stack-remove': a => chipEdit(removeStackEntry(p.stack, a), a),
+  'ver-remove': a => chipEdit(removeStackEntry(p.stack, a), splitStackEntry(a).name),
+  'ver-edit': a => {
+    closeVersionField()
+    e.verEdit = a
+    render()
+    document.getElementById('wd-ver')?.focus()
   },
   lab: a => {
     e.lab = a
@@ -702,6 +739,13 @@ root.addEventListener('input', ev => {
       e.acErr = ''
       render()
       break
+    case 'ver':
+      e.verDraft = el.value
+      if (e.verErr) {
+        e.verErr = ''
+        render()
+      }
+      break
     case 'note': {
       const v = selected()
       if (v) {
@@ -757,6 +801,20 @@ root.addEventListener('keydown', ev => {
     }
     return
   }
+  if (el.dataset.in === 'ver') {
+    // Enter adds the version (or closes an empty field); Escape closes it.
+    if (ev.key !== 'Enter' && ev.key !== 'Escape') return
+    ev.preventDefault()
+    const name = e.verEdit!
+    if (ev.key === 'Enter' && e.verDraft.trim()) {
+      if (!addToStack(`${name}@${e.verDraft.trim()}`, 'ver')) return
+    } else {
+      closeVersionField()
+      render()
+    }
+    focusAct('ver-edit', name)
+    return
+  }
   if (el.dataset.in !== 'ac') return
   const m = acMatches(ctx())
   if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
@@ -801,7 +859,10 @@ document.addEventListener('keydown', ev => {
   if (ev.key === '/' && !typing && !ev.metaKey && !ev.ctrlKey) {
     ev.preventDefault()
     document.getElementById('wd-q')?.focus()
-  } else if (ev.key === 'Escape' && !(typing && t.dataset.in === 'ac')) {
+  } else if (
+    ev.key === 'Escape' &&
+    !(typing && (t.dataset.in === 'ac' || t.dataset.in === 'ver'))
+  ) {
     if (e.settingsOpen || e.alertsOpen || e.mobileNav) {
       e.settingsOpen = false
       e.alertsOpen = false
