@@ -6,6 +6,9 @@
  *   --width <px>      viewport width (default 1440; 390 for mobile)
  *   --height <px>     viewport height (default 900)
  *   --click <name>    click the button or tab whose accessible name starts with <name>; repeatable, in order
+ *   --type <l>=<text> type <text> into the field whose label starts with <l>, after the clicks; repeatable,
+ *                     in order. Typing fires the same events a user's keys do, so suggestions open, e.g.
+ *                     --click "Edit my stack" --type "Not in the list"=log4j@
  *   --wheel <px>      scroll the mouse wheel by <px> over the middle of the viewport, after the clicks
  *   --wait <ms>       pause before the shot, for entry animations (default 800)
  *   --full            capture the whole page, not just the viewport
@@ -33,6 +36,7 @@ const { values: o, positionals } = parseArgs({
     width: { type: 'string', default: '1440' },
     height: { type: 'string', default: '900' },
     click: { type: 'string', multiple: true, default: [] },
+    type: { type: 'string', multiple: true, default: [] },
     wheel: { type: 'string' },
     wait: { type: 'string', default: '800' },
     full: { type: 'boolean', default: false },
@@ -79,6 +83,9 @@ if (!o['no-build']) {
   run(astro, ['build'])
   run(process.execPath, ['scripts/build-sw.ts'])
 }
+
+/** Matches an accessible name that starts with `name`, taken literally. */
+const startsWith = (name: string) => new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
 
 const port = await new Promise<number>(done => {
   const s = createServer().listen(0, '127.0.0.1', () => {
@@ -130,7 +137,7 @@ try {
     if (storage) await page.addInitScript(s => localStorage.setItem('watchdog:v1', s), storage)
     await page.goto(url)
     for (const name of o.click) {
-      const re = new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      const re = startsWith(name)
       const target = page
         .getByRole('button', { name: re })
         .or(page.getByRole('tab', { name: re }))
@@ -156,6 +163,18 @@ try {
           `no on-screen button or tab named "${name}"; on screen: ${[...new Set(seen.filter(Boolean))].join(', ')}`,
         )
       }
+    }
+    for (const step of o.type) {
+      const at = step.indexOf('=')
+      if (at < 1) throw new Error(`--type takes <label>=<text>, not "${step}"`)
+      const label = step.slice(0, at)
+      const field = page.getByLabel(startsWith(label)).filter({ visible: true }).first()
+      try {
+        await field.click({ timeout: 3000 })
+      } catch {
+        throw new Error(`no on-screen field labelled "${label}"`)
+      }
+      await field.pressSequentially(step.slice(at + 1))
     }
     if (o.wheel) {
       await page.mouse.move(width / 2, height / 2)

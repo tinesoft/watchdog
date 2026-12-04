@@ -4,8 +4,9 @@ import { largeDataset } from '@watchdog-sec/core/testing'
 // Runs as its own Playwright project, after every other test, so parallel workers don't skew the timing.
 
 // A dev machine renders in about 20 ms; a shared GitHub runner takes 100–160 ms for the same render.
-// CI keeps a budget that still catches a render several times slower.
-const RENDER_BUDGET_MS = process.env.CI ? 250 : 50
+// CI keeps a budget that still catches a render several times slower. A machine running other builds
+// at the same time (parallel agents) can set PERF_BUDGET_MS to the CI budget.
+const RENDER_BUDGET_MS = Number(process.env.PERF_BUDGET_MS) || (process.env.CI ? 250 : 50)
 test.beforeEach(async ({ page }) => {
   await page.route('**/data/threats.json', route => route.fulfill({ json: largeDataset() }))
 })
