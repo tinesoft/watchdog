@@ -22,6 +22,8 @@ const WORD_RANK: Record<string, number> = {
   ga: 0,
   release: 0,
   post: 1,
+  // OpenSSH's portable releases: 9.6p1 comes after 9.6.
+  p: 1,
   sp: 1,
 }
 

@@ -3,7 +3,7 @@ import { JS_ADD } from './scan-js.ts'
 import { pythonLockFixCommand } from './scan-python.ts'
 import { compareVersions } from './version.ts'
 
-const TOKEN = /v?(\d+(?:\.\d+)+(?:-[0-9A-Za-z.-]+)?)/
+const TOKEN = /v?(\d+(?:\.\d+)+(?:p\d+)?(?:-[0-9A-Za-z.-]+)?)/
 
 /**
  * The versions a free-text `fixed` field names: it splits on "·" or ",", and takes the first
@@ -34,6 +34,17 @@ export function fixTarget(installed: string, threats: Pick<Threat, 'fixed'>[]): 
     return pick ? [pick] : []
   })
   return targets.sort(compareVersions).at(-1) ?? ''
+}
+
+/**
+ * The lowest version `fixed` names above `installed` on the major `installed` runs, as Scan picks
+ * it, with no fallback to another major. '' when there is none on that major.
+ */
+export function fixOnMajor(installed: string, fixed: string | null | undefined): string {
+  const on = fixVersions(fixed).filter(
+    v => major(v) === major(installed) && compareVersions(v, installed) > 0,
+  )
+  return lowest(on) ?? ''
 }
 
 /** The file a Maven dependency came from decides between the Maven and the Gradle command. */

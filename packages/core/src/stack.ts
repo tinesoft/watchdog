@@ -1,21 +1,107 @@
-/** A Stack term as the user's Stack keeps it: trimmed and lowercased. Empty when there is nothing left. */
+/** A Stack entry as the user's Stack keeps it: trimmed and lowercased. Empty when there is nothing left. */
 export const stackTerm = (term: string): string => term.trim().toLowerCase()
 
-/** Terms as a Stack: each normalised by `stackTerm`, empty ones dropped, duplicates kept once, in order. */
+/** Entries as a Stack: each normalised by `stackTerm`, empty ones dropped, duplicates kept once, in order. */
 export function normalizeStack(terms: readonly string[]): string[] {
   return [...new Set(terms.map(stackTerm).filter(Boolean))]
 }
 
 /**
- * The Stack with `add` appended (those it lacks) and `remove` taken out, all normalised. A new list:
- * the one it is given is left alone. The web app's Stack editor and the update_stack tool share it.
+ * A Stack entry's name and version (ADR 0004): the last `@` after the first character splits
+ * `name@version`, so `@theia/core@1.73.0` is `@theia/core` at `1.73.0`. `version` is '' for a plain
+ * name (and for `name@`, which `stackEntryError` refuses).
+ */
+export function splitStackEntry(entry: string): { name: string; version: string } {
+  const i = entry.lastIndexOf('@')
+  return i > 0
+    ? { name: entry.slice(0, i), version: entry.slice(i + 1) }
+    : { name: entry, version: '' }
+}
+
+/** A version can be compared with a range: a digit first (after an optional `v`), and no wildcard part such as `7.x`. */
+const exactVersion = (v: string) =>
+  /^v?\d[0-9a-z.+_~-]*$/.test(v) && !/(^|[.-])[x*]($|[.-])/.test(v)
+
+/** Why a Stack entry is refused, in the words the add box shows; '' when it is valid. Expects a `stackTerm`. */
+export function stackEntryError(entry: string): string {
+  const { name, version } = splitStackEntry(entry)
+  if (!name || name.slice(1).includes('@') || (name.startsWith('@') && !name.includes('/')))
+    return 'Type a name before the @, like next@15.1.0.'
+  if (entry.lastIndexOf('@') > 0 && !version)
+    return `Add the version you run after the @, like ${name}@15.1.0.`
+  if (version && !exactVersion(version))
+    return 'A version must be exact, like 15.1.0. Ranges and words such as 7.x, ^1.2 or latest can’t be checked.'
+  return ''
+}
+
+const nameOf = (entry: string) => splitStackEntry(entry).name
+
+/** A Stack edit: the new Stack and the entries a replacement took out, or why the entry was refused. */
+export type StackEdit = { stack: string[]; replaced: string[] } | { error: string }
+
+/**
+ * The Stack with one entry added. A version replaces the plain name; a plain name replaces every
+ * version of it. The entry takes the place of the first entry it replaces, so the order is kept.
+ * An entry already there changes nothing. An invalid entry is refused. A new list.
+ */
+export function addStackEntry(stack: readonly string[], raw: string): StackEdit {
+  const entry = stackTerm(raw)
+  if (!entry) return { error: 'Type a name to add.' }
+  const error = stackEntryError(entry)
+  if (error) return { error }
+  if (stack.includes(entry)) return { stack: [...stack], replaced: [] }
+  const { name, version } = splitStackEntry(entry)
+  const replaced = stack.filter(
+    x => nameOf(x) === name && (!version || !splitStackEntry(x).version),
+  )
+  const first = stack.findIndex(x => replaced.includes(x))
+  const kept = stack.filter(x => !replaced.includes(x))
+  if (first < 0) {
+    // A new version of a name already versioned goes after its last version.
+    const last = kept.findLastIndex(x => nameOf(x) === name)
+    return { stack: kept.toSpliced(last < 0 ? kept.length : last + 1, 0, entry), replaced }
+  }
+  return { stack: kept.toSpliced(first, 0, entry), replaced }
+}
+
+/**
+ * The Stack with one entry taken out. A plain name removes the name and all its versions; a
+ * version removes that version, and removing a name's last version leaves the plain name in its
+ * place. A new list.
+ */
+export function removeStackEntry(stack: readonly string[], raw: string): string[] {
+  const entry = stackTerm(raw)
+  const { name, version } = splitStackEntry(entry)
+  if (!version) return stack.filter(x => nameOf(x) !== name)
+  const at = stack.indexOf(entry)
+  if (at < 0) return [...stack]
+  const others = stack.some((x, i) => i !== at && nameOf(x) === name)
+  return others ? stack.toSpliced(at, 1) : stack.toSpliced(at, 1, name)
+}
+
+/**
+ * The Stack with `add` added and `remove` taken out, by the rules of `addStackEntry` and
+ * `removeStackEntry`. Invalid entries in `add` are skipped. A new list: the one it is given is
+ * left alone. The web app's Stack editor and the update_stack tool share it.
  */
 export function withStack(
   stack: readonly string[],
   add: readonly string[],
   remove: readonly string[] = [],
 ): string[] {
-  const out = new Set(normalizeStack([...stack, ...add]))
-  for (const t of normalizeStack(remove)) out.delete(t)
-  return [...out]
+  let out = [...stack]
+  for (const a of add) {
+    const r = addStackEntry(out, a)
+    if (!('error' in r)) out = r.stack
+  }
+  for (const r of remove) out = removeStackEntry(out, r)
+  return out
+}
+
+/**
+ * A Stack read from saved state or an import, which may be hand-edited: normalised, invalid
+ * entries dropped, and the replacement rules applied in order. A valid Stack comes back unchanged.
+ */
+export function cleanStack(entries: readonly string[]): string[] {
+  return withStack([], normalizeStack(entries))
 }
