@@ -1,6 +1,6 @@
 # A versioned Stack entry decides Mine, end to end
 
-Status: ready-for-agent
+Status: done
 Blocked by: None (can start immediately)
 
 ## Why

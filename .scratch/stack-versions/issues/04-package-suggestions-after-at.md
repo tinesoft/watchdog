@@ -1,6 +1,6 @@
 # Suggest exact package names after `@`
 
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 ## Why
