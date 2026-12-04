@@ -76,6 +76,17 @@ export function exactNames(t: MatchableThreat): string[] {
 }
 
 /**
+ * The name to give a version so it is checked against a Threat: its exact package, in the short
+ * form where one counts (Maven artifact id, Go module's last segment). '' when the package has a
+ * space, as a Stack entry naming it couldn't be suggested.
+ */
+export function versionName(t: MatchableThreat): string {
+  const ex = exactNames(t)
+  const name = (t.eco === 'Maven' || t.eco === 'Go' ? ex[1] : undefined) ?? ex[0] ?? ''
+  return /\s/.test(name) ? '' : name
+}
+
+/**
  * How the Stack reads a Threat. An entry names the Threat when its name is a whole word of the
  * title, product or package. A plain entry makes it Mine. A versioned entry is checked, with
  * Scan's comparison and affected grammar, only when its name is one of the Threat's exact names
