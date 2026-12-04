@@ -18,6 +18,60 @@
       "h": 844,
       "title": "watchdog — mobile",
       "is_interactive": true
+    },
+    {
+      "file": "ScanLockfile.dc.html",
+      "x": 0,
+      "y": 1080,
+      "w": 1440,
+      "h": 960,
+      "title": "Scan to Stack — lockfile, Direct and Pulled in",
+      "is_interactive": true
+    },
+    {
+      "file": "MobileScanLockfile.dc.html",
+      "x": 1520,
+      "y": 1080,
+      "w": 390,
+      "h": 844,
+      "title": "Scan to Stack — lockfile, mobile",
+      "is_interactive": true
+    },
+    {
+      "file": "ScanSbom.dc.html",
+      "x": 0,
+      "y": 2160,
+      "w": 1440,
+      "h": 960,
+      "title": "Scan to Stack — SBOM that can’t say, one list",
+      "is_interactive": true
+    },
+    {
+      "file": "MobileScanSbom.dc.html",
+      "x": 1520,
+      "y": 2160,
+      "w": 390,
+      "h": 844,
+      "title": "Scan to Stack — SBOM, mobile",
+      "is_interactive": true
+    },
+    {
+      "file": "ScanAdded.dc.html",
+      "x": 0,
+      "y": 3240,
+      "w": 1440,
+      "h": 960,
+      "title": "Scan to Stack — added, Undo toast",
+      "is_interactive": true
+    },
+    {
+      "file": "MobileScanAdded.dc.html",
+      "x": 1520,
+      "y": 3240,
+      "w": 390,
+      "h": 844,
+      "title": "Scan to Stack — added, mobile",
+      "is_interactive": true
     }
   ],
   "launch": {
