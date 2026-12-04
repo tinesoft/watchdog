@@ -199,3 +199,51 @@ test.describe('Stack chips', () => {
     await expect(page.getByRole('button', { name: 'Remove version 15.2.3 of next' })).toBeFocused()
   })
 })
+
+test('after name@, suggestions are exact package names, and picking one waits for the version', async ({
+  page,
+}) => {
+  const box = page.getByLabel('Not in the list? Add anything you run')
+  await box.fill('log4j@')
+  const option = page.getByRole('option', { name: /^log4j-core@/ })
+  await expect(option).toContainText('Maven package')
+  await option.click()
+  await expect(box).toHaveValue('log4j-core@')
+  await expect(page.getByRole('button', { name: /^Remove/ })).toHaveCount(0)
+  await box.press('End')
+  await box.pressSequentially('2.14.1')
+  await box.press('Enter')
+  await expect(page.getByRole('button', { name: /^Remove/ })).not.toHaveCount(0)
+  expect((await saved(page)).stack).toEqual(['log4j-core@2.14.1'])
+})
+
+test('after name@, ↑ ↓ and Enter pick a package name, then Enter adds the version', async ({
+  page,
+}) => {
+  const box = page.getByLabel('Not in the list? Add anything you run')
+  await box.fill('next@')
+  await expect(page.getByRole('option')).toHaveText([/^next@\s*npm package$/])
+  await box.press('ArrowDown')
+  await box.press('ArrowUp')
+  await expect(page.getByRole('option', { selected: true })).toContainText('next@')
+  await box.press('Enter')
+  await expect(box).toHaveValue('next@')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await box.pressSequentially('15.1.0')
+  await expect(page.getByRole('option')).toHaveText([/^next@15\.1\.0\s*Add as typed$/])
+  await box.press('Enter')
+  expect((await saved(page)).stack).toEqual(['next@15.1.0'])
+
+  await box.fill('nex')
+  await expect(page.getByRole('option')).toHaveText([/^nex\s*Add as typed$/])
+})
+
+test('a version that is not exact gets no suggestion, and Enter says why', async ({ page }) => {
+  const box = page.getByLabel('Not in the list? Add anything you run')
+  await box.fill('next@7.x')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await box.press('Enter')
+  await expect(page.getByRole('alert')).toHaveText(
+    'A version must be exact, like 15.1.0. Ranges and words such as 7.x, ^1.2 or latest can’t be checked.',
+  )
+})

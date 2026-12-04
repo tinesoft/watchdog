@@ -40,7 +40,8 @@ export interface StackMatch {
   cleared: boolean
 }
 
-const REGISTRIES: readonly string[] = [
+/** The ecosystems with a package registry, where a Threat names one exact package. */
+export const REGISTRIES: readonly string[] = [
   'npm',
   'PyPI',
   'Maven',

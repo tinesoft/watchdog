@@ -246,6 +246,25 @@ function download(name: string, mime: string, body: string): void {
 }
 
 const linkFor = (id: string) => `${location.origin}${base}#${id}`
+/** Puts `package@` in the add box to wait for the version the user runs. */
+function fillAc(label: string): void {
+  e.acQuery = label
+  e.acIndex = 0
+  e.acErr = ''
+  render()
+  const box = document.getElementById('wd-stack-add') as HTMLInputElement | null
+  box?.focus()
+  box?.setSelectionRange(label.length, label.length)
+}
+
+/** Enter or Add: the highlighted suggestion (a fill one waits for the version), else what was typed. */
+function pickAc(): void {
+  const m = acMatches(ctx())
+  const x = m[Math.min(e.acIndex, m.length - 1)]
+  if (x?.fill) fillAc(x.label)
+  else addToStack(x ? x.label : e.acQuery)
+}
+
 const selected = () => ctx().rows.find(r => r.id === e.sel)
 
 /**
@@ -632,10 +651,8 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     commit()
   },
   'ac-pick': a => addToStack(a),
-  'ac-add': () => {
-    const m = acMatches(ctx())
-    addToStack(m.length ? m[Math.min(e.acIndex, m.length - 1)]!.label : e.acQuery)
-  },
+  'ac-fill': a => fillAc(a),
+  'ac-add': () => pickAc(),
   'label-remove': a => {
     setLabels(labelList(p.labels).filter(x => x !== a))
     document.getElementById('wd-labels')?.focus()
@@ -825,7 +842,7 @@ root.addEventListener('keydown', ev => {
     render()
   } else if (ev.key === 'Enter') {
     ev.preventDefault()
-    addToStack(m.length ? m[Math.min(e.acIndex, m.length - 1)]!.label : e.acQuery)
+    pickAc()
   } else if (ev.key === 'Escape') {
     e.acQuery = ''
     e.acIndex = 0
