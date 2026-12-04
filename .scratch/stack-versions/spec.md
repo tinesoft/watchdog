@@ -1,6 +1,6 @@
 # Spec: versions in the Stack
 
-Status: ready-for-agent
+Status: done
 
 A Stack entry can carry the exact version the user runs (`next@15.1.0`). A Threat whose affected versions leave out every version the user gave for its exact package is no longer Mine. When a version can't be checked, the Threat stays Mine and is Unconfirmed. Settled with the maintainer by grilling on 2026-12-04. The vocabulary is in `GLOSSARY.md` (Stack, Stack entry, Mine, Unconfirmed), the format and the exact-package rule are in [ADR 0004](../../docs/adr/0004-stack-entries-as-name-at-version-strings.md), and the UI is in the design (`docs/design/Main.dc.html`, synced from the artifact on 2026-12-04).
 

@@ -1,6 +1,6 @@
 # Show what your versions cleared from My stack
 
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 ## Why
