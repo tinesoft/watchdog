@@ -181,11 +181,15 @@ describe('update_stack with versions', () => {
         user({ stack: ['next@15.1.0'] }),
       ),
     )
+    // The plain name comes back by the rules, not by the call: it isn't listed as added.
     expect(last.structured).toEqual({
       stack: ['next'],
-      added: ['next'],
+      added: [],
       removed: ['next@15.1.0'],
     })
+    expect(last.text).toBe(
+      'Removed next@15.1.0 (next now matches every version). Your Stack: next.',
+    )
   })
 
   it('refuses an invalid entry, says which and why, and changes nothing', () => {
@@ -203,10 +207,18 @@ describe('update_stack with versions', () => {
     }
   })
 
-  it('refuses a call that adds an entry and takes it out again', () => {
-    expect(
-      dispatch('update_stack', { add: ['next@15.1.0'], remove: ['next'] }, sweep, user()),
-    ).toEqual({ error: expect.stringContaining('next@15.1.0') })
+  it('replaces next with next@1.0.0 when the call removes next and adds the version', () => {
+    const r = written(
+      dispatch('update_stack', { add: ['next@1.0.0'], remove: ['next'] }, sweep, user()),
+    )
+    expect(r.structured).toEqual({
+      stack: ['xz', 'next@1.0.0'],
+      added: ['next@1.0.0'],
+      removed: ['next'],
+    })
+  })
+
+  it('refuses a call whose adds take each other out', () => {
     expect(dispatch('update_stack', { add: ['xz@5.6.1', 'xz'] }, sweep, user())).toEqual({
       error: expect.stringContaining('xz@5.6.1'),
     })
