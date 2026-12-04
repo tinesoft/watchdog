@@ -363,6 +363,10 @@ a:hover {
     monospace;
   outline: none;
 }
+/* The version field's lime border is its focus ring, as in the design; it needs none of its own. */
+.sver-in:focus-visible {
+  outline: none !important;
+}
 .linkbtn {
   all: unset;
   box-sizing: border-box;
