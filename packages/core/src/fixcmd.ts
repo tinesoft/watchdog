@@ -18,7 +18,8 @@ export function fixVersions(fixed: string | null | undefined): string[] {
     })
 }
 
-const major = (v: string) => v.replace(/^v/i, '').split(/[.\-+_]/)[0]
+/** The major a version runs: "15" for 15.1.0 and v15.1.0. */
+export const versionMajor = (v: string): string => v.replace(/^v/i, '').split(/[.\-+_]/)[0]!
 const lowest = (vs: string[]) => [...vs].sort(compareVersions)[0]
 
 /**
@@ -30,7 +31,9 @@ export function fixTarget(installed: string, threats: Pick<Threat, 'fixed'>[]): 
   const targets = threats.flatMap(t => {
     const above = fixVersions(t.fixed).filter(v => compareVersions(v, installed) > 0)
     const pick =
-      lowest(above.filter(v => major(v) === major(installed))) ?? lowest(above) ?? undefined
+      lowest(above.filter(v => versionMajor(v) === versionMajor(installed))) ??
+      lowest(above) ??
+      undefined
     return pick ? [pick] : []
   })
   return targets.sort(compareVersions).at(-1) ?? ''
@@ -42,7 +45,7 @@ export function fixTarget(installed: string, threats: Pick<Threat, 'fixed'>[]): 
  */
 export function fixOnMajor(installed: string, fixed: string | null | undefined): string {
   const on = fixVersions(fixed).filter(
-    v => major(v) === major(installed) && compareVersions(v, installed) > 0,
+    v => versionMajor(v) === versionMajor(installed) && compareVersions(v, installed) > 0,
   )
   return lowest(on) ?? ''
 }
@@ -103,12 +106,12 @@ export interface FixCommand {
  */
 function fixLines(fixed: string | null | undefined): { line: string; version: string }[] {
   const vs = [...new Set(fixVersions(fixed))].sort(compareVersions)
-  const majors = vs.map(major)
+  const majors = vs.map(versionMajor)
   const byMajor = new Set(majors).size === vs.length
   const lines = new Map<string, string>()
   for (const v of vs) {
     const key = byMajor
-      ? major(v)
+      ? versionMajor(v)
       : v
           .split(/[.\-+_]/)
           .slice(0, 2)

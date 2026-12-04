@@ -1,9 +1,9 @@
 /** A Stack entry as the user's Stack keeps it: trimmed and lowercased. Empty when there is nothing left. */
-export const stackTerm = (term: string): string => term.trim().toLowerCase()
+export const stackEntry = (raw: string): string => raw.trim().toLowerCase()
 
-/** Entries as a Stack: each normalised by `stackTerm`, empty ones dropped, duplicates kept once, in order. */
-export function normalizeStack(terms: readonly string[]): string[] {
-  return [...new Set(terms.map(stackTerm).filter(Boolean))]
+/** Entries as a Stack: each normalised by `stackEntry`, empty ones dropped, duplicates kept once, in order. */
+export function normalizeStack(entries: readonly string[]): string[] {
+  return [...new Set(entries.map(stackEntry).filter(Boolean))]
 }
 
 /**
@@ -22,7 +22,7 @@ export function splitStackEntry(entry: string): { name: string; version: string 
 const exactVersion = (v: string) =>
   /^v?\d[0-9a-z.+_~-]*$/.test(v) && !/(^|[.-])[x*]($|[.-])/.test(v)
 
-/** Why a Stack entry is refused, in the words the add box shows; '' when it is valid. Expects a `stackTerm`. */
+/** Why a Stack entry is refused, in the words the add box shows; '' when it is valid. Expects a `stackEntry`. */
 export function stackEntryError(entry: string): string {
   const { name, version } = splitStackEntry(entry)
   if (!name || name.slice(1).includes('@') || (name.startsWith('@') && !name.includes('/')))
@@ -34,7 +34,8 @@ export function stackEntryError(entry: string): string {
   return ''
 }
 
-const nameOf = (entry: string) => splitStackEntry(entry).name
+/** A Stack entry's name: `next` for `next@15.1.0` and for `next`. */
+export const entryName = (entry: string): string => splitStackEntry(entry).name
 
 /** A Stack edit: the new Stack and the entries a replacement took out, or why the entry was refused. */
 export type StackEdit = { stack: string[]; replaced: string[] } | { error: string }
@@ -45,20 +46,20 @@ export type StackEdit = { stack: string[]; replaced: string[] } | { error: strin
  * An entry already there changes nothing. An invalid entry is refused. A new list.
  */
 export function addStackEntry(stack: readonly string[], raw: string): StackEdit {
-  const entry = stackTerm(raw)
+  const entry = stackEntry(raw)
   if (!entry) return { error: 'Type a name to add.' }
   const error = stackEntryError(entry)
   if (error) return { error }
   if (stack.includes(entry)) return { stack: [...stack], replaced: [] }
   const { name, version } = splitStackEntry(entry)
   const replaced = stack.filter(
-    x => nameOf(x) === name && (!version || !splitStackEntry(x).version),
+    x => entryName(x) === name && (!version || !splitStackEntry(x).version),
   )
   const first = stack.findIndex(x => replaced.includes(x))
   const kept = stack.filter(x => !replaced.includes(x))
   if (first < 0) {
     // A new version of a name already versioned goes after its last version.
-    const last = kept.findLastIndex(x => nameOf(x) === name)
+    const last = kept.findLastIndex(x => entryName(x) === name)
     return { stack: kept.toSpliced(last < 0 ? kept.length : last + 1, 0, entry), replaced }
   }
   return { stack: kept.toSpliced(first, 0, entry), replaced }
@@ -70,12 +71,12 @@ export function addStackEntry(stack: readonly string[], raw: string): StackEdit 
  * place. A new list.
  */
 export function removeStackEntry(stack: readonly string[], raw: string): string[] {
-  const entry = stackTerm(raw)
+  const entry = stackEntry(raw)
   const { name, version } = splitStackEntry(entry)
-  if (!version) return stack.filter(x => nameOf(x) !== name)
+  if (!version) return stack.filter(x => entryName(x) !== name)
   const at = stack.indexOf(entry)
   if (at < 0) return [...stack]
-  const others = stack.some((x, i) => i !== at && nameOf(x) === name)
+  const others = stack.some((x, i) => i !== at && entryName(x) === name)
   return others ? stack.toSpliced(at, 1) : stack.toSpliced(at, 1, name)
 }
 
@@ -101,7 +102,7 @@ export function editStack(
   for (const a of add) {
     const r = addStackEntry(out, a)
     if ('error' in r) continue
-    for (const x of r.replaced) replacedBy.set(x, stackTerm(a))
+    for (const x of r.replaced) replacedBy.set(x, stackEntry(a))
     out = r.stack
   }
   return { stack: out, replacedBy }
@@ -123,6 +124,6 @@ export function withStack(
  */
 export function cleanStack(entries: readonly string[]): string[] {
   const valid = normalizeStack(entries).filter(x => !stackEntryError(x))
-  const versioned = new Set(valid.filter(x => splitStackEntry(x).version).map(nameOf))
+  const versioned = new Set(valid.filter(x => splitStackEntry(x).version).map(entryName))
   return valid.filter(x => splitStackEntry(x).version || !versioned.has(x))
 }

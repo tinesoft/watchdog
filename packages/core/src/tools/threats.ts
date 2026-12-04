@@ -1,5 +1,5 @@
 import * as z from 'zod/v4'
-import { fixCommands } from '../fixcmd.ts'
+import { fixCommands, versionMajor } from '../fixcmd.ts'
 import { isMine, matchStack } from '../match.ts'
 import { risk } from '../risk.ts'
 import { splitStackEntry } from '../stack.ts'
@@ -152,9 +152,7 @@ function stackFields(t: Threat, stack: readonly string[]) {
 /** "next@15.1.0 affected, upgrade to 15.2.3": one version's verdict, as `threatLine` gives it. */
 function versionNote(v: StackVersion, pkg: string): string {
   if (v.verdict === 'affected') {
-    const major = splitStackEntry(v.entry)
-      .version.replace(/^v/i, '')
-      .split(/[.\-+_]/)[0]
+    const major = versionMajor(splitStackEntry(v.entry).version)
     return `${v.entry} affected, ${v.fixTarget ? `upgrade to ${v.fixTarget}` : `no fix on ${major}.x yet`}`
   }
   if (v.verdict === 'not affected') return `${v.entry} not affected`

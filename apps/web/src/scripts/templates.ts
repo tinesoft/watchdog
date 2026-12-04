@@ -3,13 +3,15 @@ import sources from '../data/sources.json'
 import { icons } from '../lib/icons'
 import {
   ago,
+  entryName,
   fixCommands,
   nextSweep,
   REGISTRIES,
   splitStackEntry,
   stackEntryError,
-  stackTerm,
+  stackEntry,
   until,
+  versionMajor,
   versionName,
   type CatalogEntry,
   type EntryVerdict,
@@ -377,14 +379,14 @@ export function listView(c: Ctx): string {
         `<button type="button" class="seg ${c.e.cat === k ? 'seg-on' : ''}" data-act="cat" data-arg="${k}">${catLabel[k]}<span class="mono" style="font-size: 11px; color: var(--dim)">${n}</span></button>`,
     )
     .join('')}</div>
-<button type="button" class="pick ${c.e.exp ? 'pick-on' : ''}" data-act="exploited" aria-pressed="${c.e.exp}" style="gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--crit)"></span>Exploited only</button>${c.e.verOnly ? '<button type="button" class="pick pick-on" data-act="ver-only-clear" aria-label="Not affected by your versions: show all threats again" style="gap: 8px">Not affected by your versions<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>' : ''}<span class="mono" style="margin-left: auto; font-size: 12px; color: var(--dim)">Riskiest first</span></div>
+<button type="button" class="pick ${c.e.exp ? 'pick-on' : ''}" data-act="exploited" aria-pressed="${c.e.exp}" style="gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--crit)"></span>Exploited only</button>${c.e.clearedOnly ? '<button type="button" class="pick pick-on" data-act="cleared-only-off" aria-label="Not affected by your versions: show all threats again" style="gap: 8px">Not affected by your versions<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>' : ''}<span class="mono" style="margin-left: auto; font-size: 12px; color: var(--dim)">Riskiest first</span></div>
 ${paneScroll(c)}${shown.length === 0 ? emptyState(c) : ''}
 <div style="display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface)">${shown
     .slice(0, c.e.limit)
     .map(v => row(v, v.id === c.e.sel, c.p.showDiscussions))
     .join(
       '',
-    )}</div>${showMore(Math.min(c.e.limit, shown.length), shown.length)}${c.e.view === 'stack-feed' ? verCleared(c.rows) : ''}</div>
+    )}</div>${showMore(Math.min(c.e.limit, shown.length), shown.length)}${c.e.view === 'stack-feed' ? clearedLine(c.rows) : ''}</div>
 ${legend()}`
 }
 
@@ -399,10 +401,10 @@ function showMore(drawn: number, total: number): string {
 }
 
 /** Under My stack: how many Threats the user's versions cleared, with a way to see them. */
-function verCleared(rows: Row[]): string {
+function clearedLine(rows: Row[]): string {
   const n = rows.filter(v => v.stackMatch.cleared).length
   if (n === 0) return ''
-  return `<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 4px; padding: 10px 0 4px; font-size: 13px; color: var(--muted)"><span>${count(n)} ${n === 1 ? 'threat matches' : 'threats match'} your stack by name, but not the versions you run.</span><button type="button" class="linkbtn" data-act="show-ver-cleared">${n === 1 ? 'Show it' : 'Show them'}</button></div>`
+  return `<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 4px; padding: 10px 0 4px; font-size: 13px; color: var(--muted)"><span>${count(n)} ${n === 1 ? 'threat matches' : 'threats match'} your stack by name, but not the versions you run.</span><button type="button" class="linkbtn" data-act="show-cleared">${n === 1 ? 'Show it' : 'Show them'}</button></div>`
 }
 
 function emptyState(c: Ctx): string {
@@ -446,9 +448,6 @@ const detailEmpty = `<aside aria-label="Threat details" class="detail-pane detai
 <span class="mono" style="font-size: 12px; color: var(--lime); letter-spacing: .12em; text-transform: uppercase">under the magnifier</span>
 <span style="font-size: 14px; color: var(--muted); max-width: 260px">Pick a threat from the list to see its details, fix and triage here.</span></aside>`
 
-/** The major a version runs, as the "Your version" notes name it: "15" for 15.1.0. */
-const majorOf = (version: string) => version.replace(/^v/i, '').match(/\d+/)?.[0] ?? version
-
 /** What one versioned Stack entry's line says: its verdict, the verdict's colour class, and a note. */
 function yourVersionLine(v: Row, r: EntryVerdict): [string, string, string] | null {
   switch (r.verdict) {
@@ -459,8 +458,8 @@ function yourVersionLine(v: Row, r: EntryVerdict): [string, string, string] | nu
         'affected',
         'you-aff',
         r.fixTarget
-          ? `Upgrade to ${r.fixTarget}, the lowest fix on ${majorOf(r.version)}.x.`
-          : `No fix on ${majorOf(r.version)}.x yet. Fixed in: ${v.fixed ?? 'see the advisory'}.`,
+          ? `Upgrade to ${r.fixTarget}, the lowest fix on ${versionMajor(r.version)}.x.`
+          : `No fix on ${versionMajor(r.version)}.x yet. Fixed in: ${v.fixed ?? 'see the advisory'}.`,
       ]
     case 'not affected':
       return ['not affected', 'you-ok', `Outside ${v.affected}, so this threat is not in My stack.`]
@@ -548,7 +547,7 @@ export function acMatches(c: {
   e: Pick<Ephemeral, 'acQuery'>
   data: Pick<Data, 'threats'>
 }): AcOption[] {
-  const q = stackTerm(c.e.acQuery)
+  const q = stackEntry(c.e.acQuery)
   if (!q) return []
   if (q.lastIndexOf('@') > 0) {
     const { name, version } = splitStackEntry(q)
@@ -561,7 +560,7 @@ export function acMatches(c: {
       }))
     return !stackEntryError(q) && !c.p.stack.includes(q) ? [{ label: q, kind: 'Add as typed' }] : []
   }
-  const names = c.p.stack.map(x => splitStackEntry(x).name)
+  const names = c.p.stack.map(x => entryName(x))
   const all: CatalogEntry[] = [
     ...(catalog as CatalogEntry[]),
     ...presets.map(([, l]) => ({ label: l, kind: 'Quick add' })),
@@ -583,9 +582,9 @@ export function stackView(c: Ctx): string {
   return `<div><h1 style="margin: 0; font-size: 30px; letter-spacing: -0.03em">My stack</h1><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">Tell the dog what you run. Matching threats land in your inbox and raise the alarm.</p></div>
 ${paneScroll(c)}<div style="border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 18px; display: flex; flex-direction: column; gap: 14px"><h2 style="margin: 0; font-size: 18px">Quick add</h2>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">${presets
-    .map(([label, term]) => {
-      const on = c.p.stack.some(x => splitStackEntry(x).name === term)
-      return `<button type="button" class="preset ${on ? 'preset-on' : ''}" data-act="preset" data-arg="${esc(term)}" aria-pressed="${on}">${on ? '✓' : '+'} ${label}</button>`
+    .map(([label, name]) => {
+      const on = c.p.stack.some(x => entryName(x) === name)
+      return `<button type="button" class="preset ${on ? 'preset-on' : ''}" data-act="preset" data-arg="${esc(name)}" aria-pressed="${on}">${on ? '✓' : '+'} ${label}</button>`
     })
     .join('')}</div>
 <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px"><label for="wd-stack-add" style="font-size: 14px; font-weight: 600; color: var(--text)">Not in the list? Add anything you run</label>
@@ -607,7 +606,7 @@ ${c.e.acErr ? `<span class="ac-err" role="alert">${esc(c.e.acErr)}</span>` : ''}
 <div style="display: flex; flex-wrap: wrap; gap: 8px">${stackChips(c.p.stack)
     .map(({ name, versions }) => stackChip(c.e, name, versions))
     .join('')}</div>
-${c.e.verErr ? `<span class="ac-err" role="alert">${esc(c.e.verErr)}</span>` : ''}
+${c.e.versionError ? `<span class="ac-err" role="alert">${esc(c.e.versionError)}</span>` : ''}
 <span style="font-size: 12px; color: var(--dim)">With no version, every version of a name matches. Removing a name's last version keeps the name.</span></div></div></div>`
 }
 
@@ -628,13 +627,13 @@ function stackChip(e: Ephemeral, name: string, versions: string[]): string {
   const pills = versions
     .map(
       v =>
-        `<span class="sver">${esc(v)}<button type="button" class="sbtn sbtn-x" data-act="ver-remove" data-arg="${esc(`${name}@${v}`)}" aria-label="Remove version ${esc(v)} of ${n}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></span>`,
+        `<span class="sver">${esc(v)}<button type="button" class="sbtn sbtn-x" data-act="version-remove" data-arg="${esc(`${name}@${v}`)}" aria-label="Remove version ${esc(v)} of ${n}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></span>`,
     )
     .join('')
   const field =
-    e.verEdit === name
-      ? `<label for="wd-ver" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Version of ${n} you run</label><input id="wd-ver" class="sver-in" data-in="ver" value="${esc(e.verDraft)}" placeholder="15.1.0" autocomplete="off">`
-      : `<button type="button" class="sbtn" data-act="ver-edit" data-arg="${n}" aria-label="Add a version of ${n}">+ version</button>`
+    e.versionEdit === name
+      ? `<label for="wd-ver" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Version of ${n} you run</label><input id="wd-ver" class="sver-in" data-in="ver" value="${esc(e.versionDraft)}" placeholder="15.1.0" autocomplete="off">`
+      : `<button type="button" class="sbtn" data-act="version-edit" data-arg="${n}" aria-label="Add a version of ${n}">+ version</button>`
   return `<span class="schip"><span style="padding-right: 2px">${n}</span>${pills}${field}<button type="button" class="sbtn sbtn-x" data-act="stack-remove" data-arg="${n}" aria-label="Remove ${n}${versions.length ? ' and its versions' : ''}">${closeIcon(14)}</button></span>`
 }
 
