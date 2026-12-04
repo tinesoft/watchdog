@@ -253,15 +253,31 @@ function requirements(text: string): Dep[] {
   return out
 }
 
+/**
+ * A go.mod's modules: a requirement marked `// indirect` is pulled in, the rest are direct. The
+ * Go version it names counts as the `stdlib` module, direct: the project picks it.
+ */
 function goMod(text: string): Dep[] {
   const out: Dep[] = []
   const go = /^go\s+(\d+\.\d+(?:\.\d+)?)/m.exec(text)
   const tc = /^toolchain\s+go(\d+\.\d+(?:\.\d+)?)/m.exec(text)
   const std = tc?.[1] ?? go?.[1]
   if (std)
-    out.push({ name: 'stdlib', version: std.split('.').length === 2 ? `${std}.0` : std, eco: 'Go' })
-  for (const m of text.matchAll(/^\s*(?:require\s+)?([\w.~-]+\.[\w./~-]+)\s+v(\d[\w.+-]*)/gm)) {
-    out.push({ name: m[1]!, version: m[2]!, eco: 'Go' })
+    out.push({
+      name: 'stdlib',
+      version: std.split('.').length === 2 ? `${std}.0` : std,
+      eco: 'Go',
+      direct: true,
+    })
+  for (const m of text.matchAll(
+    /^\s*(?:require\s+)?([\w.~-]+\.[\w./~-]+)\s+v(\d[\w.+-]*)(.*)$/gm,
+  )) {
+    out.push({
+      name: m[1]!,
+      version: m[2]!,
+      eco: 'Go',
+      direct: !/\/\/\s*indirect\b/.test(m[3]!),
+    })
   }
   return out
 }

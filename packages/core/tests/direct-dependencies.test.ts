@@ -172,3 +172,28 @@ describe("SPDX can't tell", () => {
     expect(r.deps.every(d => !('direct' in d))).toBe(true)
   })
 })
+
+describe('go.mod', () => {
+  it('counts a requirement without `// indirect` as direct, and the Go version too', () =>
+    expect(
+      direct(
+        `module example.com/app
+
+go 1.22
+
+require github.com/gin-gonic/gin v1.9.1
+
+require (
+\tgolang.org/x/net v0.24.0
+\tgithub.com/bytedance/sonic v1.11.6 // indirect
+\tgolang.org/x/sys v0.19.0 //indirect
+)
+`,
+        'go.mod',
+      ),
+    ).toEqual({
+      tellsDirect: true,
+      direct: ['stdlib@1.22.0', 'github.com/gin-gonic/gin@1.9.1', 'golang.org/x/net@0.24.0'],
+      pulledIn: ['github.com/bytedance/sonic@1.11.6', 'golang.org/x/sys@0.19.0'],
+    }))
+})
