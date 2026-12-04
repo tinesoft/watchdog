@@ -68,6 +68,221 @@ describe("a format that can't tell marks no package", () => {
   })
 })
 
+describe("package-lock.json v2 and v3 mark the projects' own packages as direct", () => {
+  const lock = (lockfileVersion: number, packages: object) =>
+    JSON.stringify({ lockfileVersion, packages })
+
+  it.each([2, 3])('v%i: every kind of dependency list in the root package', v =>
+    expect(
+      direct(
+        lock(v, {
+          '': {
+            name: 'app',
+            dependencies: { next: '^15.1.0' },
+            devDependencies: { vitest: '^4.0.0' },
+            optionalDependencies: { fsevents: '^2.3.0' },
+            peerDependencies: { react: '^19.0.0' },
+          },
+          'node_modules/next': { version: '15.1.0', dependencies: { 'styled-jsx': '5.1.6' } },
+          'node_modules/styled-jsx': { version: '5.1.6' },
+          'node_modules/vitest': { version: '4.0.0', dev: true },
+          'node_modules/fsevents': { version: '2.3.3', optional: true },
+          'node_modules/react': { version: '19.0.0', peer: true },
+        }),
+        'package-lock.json',
+      ),
+    ).toEqual({
+      tellsDirect: true,
+      direct: ['next@15.1.0', 'vitest@4.0.0', 'fsevents@2.3.3', 'react@19.0.0'],
+      pulledIn: ['styled-jsx@5.1.6'],
+    }),
+  )
+  it('in a workspace, a package is direct when any project lists it, at the version it resolves to', () =>
+    expect(
+      direct(
+        lock(3, {
+          '': {
+            name: 'monorepo',
+            workspaces: ['packages/*'],
+            devDependencies: { lodash: '^4.17.15' },
+          },
+          'packages/web': {
+            name: 'web',
+            version: '1.0.0',
+            dependencies: { lodash: '^4.17.21', next: '^15.1.0' },
+          },
+          'node_modules/web': { resolved: 'packages/web', link: true },
+          'node_modules/lodash': { version: '4.17.20' },
+          'packages/web/node_modules/lodash': { version: '4.17.21' },
+          'node_modules/next': { version: '15.1.0', dependencies: { lodash: '4.17.20' } },
+          'node_modules/next/node_modules/lodash': { version: '4.17.20' },
+          'node_modules/old-lodash': { version: '4.17.19' },
+          'node_modules/next/node_modules/react': { version: '19.0.0' },
+        }),
+        'package-lock.json',
+      ),
+    ).toEqual({
+      tellsDirect: true,
+      direct: ['lodash@4.17.20', 'lodash@4.17.21', 'next@15.1.0'],
+      pulledIn: ['old-lodash@4.17.19', 'react@19.0.0'],
+    }))
+})
+
+describe("pnpm-lock.yaml marks the importers' packages as direct", () => {
+  it('v6, one project: the top-level dependency lists', () =>
+    expect(
+      direct(
+        `lockfileVersion: '6.0'
+
+dependencies:
+  '@babel/traverse':
+    specifier: ^7.20.0
+    version: 7.22.5(supports-color@5.5.0)
+
+devDependencies:
+  vitest:
+    specifier: ^4.0.0
+    version: 4.0.0
+
+packages:
+
+  /@babel/traverse@7.22.5(supports-color@5.5.0):
+    resolution: {integrity: sha512-abc}
+    dependencies:
+      lodash: 4.17.20
+      supports-color: 5.5.0
+    dev: false
+
+  /lodash@4.17.20:
+    resolution: {integrity: sha512-def}
+
+  /supports-color@5.5.0:
+    resolution: {integrity: sha512-ghi}
+
+  /vitest@4.0.0:
+    resolution: {integrity: sha512-jkl}
+    dev: true
+`,
+        'pnpm-lock.yaml',
+      ),
+    ).toEqual({
+      tellsDirect: true,
+      direct: ['@babel/traverse@7.22.5', 'vitest@4.0.0'],
+      pulledIn: ['lodash@4.17.20', 'supports-color@5.5.0'],
+    }))
+
+  it('v9 workspace: a package is direct when any importer lists it, an alias by its real name', () =>
+    expect(
+      direct(
+        `lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    devDependencies:
+      lodash:
+        specifier: ^4.17.15
+        version: 4.17.20
+
+  packages/web:
+    dependencies:
+      next:
+        specifier: ^15.1.0
+        version: 15.1.0(react@19.0.0)
+      string-width-cjs:
+        specifier: npm:string-width@^4.2.0
+        version: string-width@4.2.3
+      ui:
+        specifier: workspace:*
+        version: link:../ui
+    optionalDependencies:
+      fsevents:
+        specifier: ^2.3.0
+        version: 2.3.3
+
+packages:
+
+  fsevents@2.3.3:
+    resolution: {integrity: sha512-a}
+
+  lodash@4.17.20:
+    resolution: {integrity: sha512-b}
+
+  next@15.1.0:
+    resolution: {integrity: sha512-c}
+
+  react@19.0.0:
+    resolution: {integrity: sha512-d}
+
+  string-width@4.2.3:
+    resolution: {integrity: sha512-e}
+
+snapshots:
+
+  next@15.1.0(react@19.0.0):
+    dependencies:
+      lodash: 4.17.20
+      react: 19.0.0
+
+  lodash@4.17.20: {}
+`,
+        'pnpm-lock.yaml',
+      ),
+    ).toEqual({
+      tellsDirect: true,
+      direct: ['fsevents@2.3.3', 'lodash@4.17.20', 'next@15.1.0', 'string-width@4.2.3'],
+      pulledIn: ['react@19.0.0'],
+    }))
+})
+
+describe("bun.lock marks the workspaces' packages as direct", () => {
+  it('a package is direct when any workspace lists it, in any of its dependency lists', () =>
+    expect(
+      direct(
+        `{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "my-app",
+      "dependencies": { "@babel/traverse": "^7.20.0", },
+      "devDependencies": { "lodash": "^4.17.15", },
+    },
+    "packages/lib": {
+      "name": "my-lib",
+      "dependencies": { "string-width-cjs": "npm:string-width@^4.2.0", "lodash": "^4.17.21", },
+      "optionalDependencies": { "fsevents": "^2.3.0", },
+      "peerDependencies": { "react": "^19.0.0", },
+    },
+  },
+  "packages": {
+    "@babel/traverse": ["@babel/traverse@7.22.5", "", { "dependencies": { "lodash": "^4.17.15", "debug": "^4.1.0" } }, "sha512-a"],
+    "lodash": ["lodash@4.17.20", "", {}, "sha512-b"],
+    "@babel/traverse/lodash": ["lodash@4.17.20", "", {}, "sha512-b"],
+    "my-lib/lodash": ["lodash@4.17.21", "", {}, "sha512-c"],
+    "debug": ["debug@4.3.4", "", {}, "sha512-d"],
+    "fsevents": ["fsevents@2.3.3", "", {}, "sha512-e"],
+    "react": ["react@19.0.0", "", {}, "sha512-f"],
+    "my-lib": ["my-lib@workspace:packages/lib"],
+    "string-width-cjs": ["string-width@4.2.3", "", {}, "sha512-g"],
+  }
+}
+`,
+        'bun.lock',
+      ),
+    ).toEqual({
+      tellsDirect: true,
+      direct: [
+        '@babel/traverse@7.22.5',
+        'lodash@4.17.20',
+        'lodash@4.17.21',
+        'fsevents@2.3.3',
+        'react@19.0.0',
+        'string-width@4.2.3',
+      ],
+      pulledIn: ['debug@4.3.4'],
+    }))
+})
+
 describe("CycloneDX: the main component's graph entry lists the Direct dependencies", () => {
   const lib = (name: string, version: string) => ({
     type: 'library',

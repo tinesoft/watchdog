@@ -80,9 +80,12 @@ export function yarnLock(text: string): Dep[] {
 /**
  * The keys of the top-level `packages:` map, two spaces in: `/name@1.2.3(peer@4.5.6):` in v6,
  * `'name@1.2.3':` from v7. Peer suffixes are dropped; a tarball or git key has no version.
+ * A package is direct when a project lists it: the top-level dependency lists of a one-project
+ * lockfile, or any of the `importers:`.
  */
 export function pnpmLock(text: string): Dep[] {
   const out: Dep[] = []
+  const directs = pnpmDirects(text)
   let inPackages = false
   for (const line of text.split(/\r?\n/)) {
     if (/^\S/.test(line)) {
@@ -92,9 +95,48 @@ export function pnpmLock(text: string): Dep[] {
     const m = inPackages && /^ {2}(\S.*):\s*(?:\{\})?\s*$/.exec(line)
     if (!m) continue
     const spec = splitAt(unquote(m[1]!).replace(/^\//, '').replace(/\(.*$/, ''))
-    if (spec && isVersion(spec.rest)) out.push(npm(spec.name, spec.rest))
+    if (spec && isVersion(spec.rest))
+      out.push({ ...npm(spec.name, spec.rest), direct: directs.has(`${spec.name}@${spec.rest}`) })
   }
   return out
+}
+
+const PNPM_DEP_LIST = /^(?:dependencies|devDependencies|optionalDependencies):\s*$/
+
+/**
+ * `name@version` of each package a project lists. An entry is `name: 1.2.3` (v5) or `name:` over an
+ * indented `version: 1.2.3`. The version may carry a peer suffix, name an alias's real package
+ * (`string-width@4.2.3`), or link to a workspace project (`link:../ui`), which is no package.
+ */
+function pnpmDirects(text: string): Set<string> {
+  const directs = new Set<string>()
+  let section = ''
+  let entries = -1
+  let name = ''
+  const add = (value: string) => {
+    const v = unquote(value).replace(/^\//, '').replace(/\(.*$/, '')
+    const alias = isVersion(v) ? null : splitAt(v)
+    if (alias && isVersion(alias.rest)) directs.add(`${alias.name}@${alias.rest}`)
+    else if (isVersion(v)) directs.add(`${name}@${v}`)
+  }
+  for (const line of text.split(/\r?\n/)) {
+    const body = line.trim()
+    if (!body || body.startsWith('#')) continue
+    const indent = line.length - line.trimStart().length
+    if (indent === 0) section = body
+    if (indent < entries) entries = -1
+    if (PNPM_DEP_LIST.test(body) && (indent === 0 || (indent === 4 && section === 'importers:'))) {
+      entries = indent + 2
+      continue
+    }
+    if (entries < 0) continue
+    const m = /^(.+?):(?:\s+(.+))?$/.exec(body)
+    if (indent === entries && m) {
+      name = unquote(m[1]!)
+      if (m[2]) add(m[2])
+    } else if (indent === entries + 2 && m?.[1] === 'version' && m[2]) add(m[2])
+  }
+  return directs
 }
 
 // ---- bun.lock -------------------------------------------------------------
@@ -140,12 +182,35 @@ function isBunLock(j: unknown): j is BunLock {
   )
 }
 
-/** Each package is an array whose first item is `name@version`; a workspace or git one has no version. */
+type BunWorkspace = { name?: string } & Partial<Record<string, Record<string, string>>>
+const BUN_DEP_LISTS = [
+  'dependencies',
+  'devDependencies',
+  'optionalDependencies',
+  'peerDependencies',
+] as const
+
+/**
+ * Each package is an array whose first item is `name@version`; a workspace or git one has no version.
+ * Packages are keyed by the name they're installed under, nested under the package or workspace
+ * that needs a copy of its own: `lodash`, `my-lib/lodash`. A package is direct at the key a
+ * workspace's list resolves it to, its own copy first, then the hoisted one.
+ */
 export function bunLock(text: string): Dep[] {
   const j = lenientJson(text)
   if (!isBunLock(j)) throw new Error('not a bun.lock')
-  return Object.values(j.packages).flatMap(p => {
+  const packages = j.packages
+  const directKeys = new Set(
+    Object.values((j.workspaces ?? {}) as Record<string, BunWorkspace>).flatMap(ws =>
+      BUN_DEP_LISTS.flatMap(list => Object.keys(ws[list] ?? {})).map(name =>
+        ws.name && `${ws.name}/${name}` in packages ? `${ws.name}/${name}` : name,
+      ),
+    ),
+  )
+  return Object.entries(packages).flatMap(([key, p]) => {
     const spec = typeof (p as unknown[])[0] === 'string' ? splitAt((p as string[])[0]!) : null
-    return spec && isVersion(spec.rest) ? [npm(spec.name, spec.rest)] : []
+    return spec && isVersion(spec.rest)
+      ? [{ ...npm(spec.name, spec.rest), direct: directKeys.has(key) }]
+      : []
   })
 }
