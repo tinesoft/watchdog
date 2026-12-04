@@ -6,11 +6,15 @@ import {
   exactNames,
   fixCommands,
   nextSweep,
+  REGISTRIES,
   splitStackEntry,
+  stackEntryError,
+  stackTerm,
   until,
   type CatalogEntry,
   type EntryVerdict,
   type SourceGroup,
+  type Threat,
   type TriageStatus,
 } from '@watchdog-sec/core'
 import { esc, safeUrl } from './dom'
@@ -509,23 +513,58 @@ ${advisoriesBox(v)}${discussionsBox(v, c.p.showDiscussions)}<div style="border: 
 
 // ---- stack --------------------------------------------------------------
 
-export function acMatches(c: Pick<Ctx, 'p' | 'e'>): CatalogEntry[] {
-  const q = c.e.acQuery.trim().toLowerCase()
+/** An add box suggestion. `fill` puts the label in the box to wait for a version instead of adding it. */
+export type AcOption = CatalogEntry & { fill?: boolean }
+
+/** Exact package names in the feed, each in its short form where one counts (Maven artifact id, Go module's last segment). */
+function packagePool(threats: readonly Threat[]): CatalogEntry[] {
+  const pool = new Map<string, string>()
+  for (const t of threats) {
+    if (!REGISTRIES.includes(t.eco ?? '')) continue
+    const ex = exactNames(t)
+    const name = ex[1] ?? ex[0]!
+    if (!pool.has(name)) pool.set(name, `${t.eco} package`)
+  }
+  return [...pool].map(([label, kind]) => ({ label, kind }))
+}
+
+/** Ordered by where `q` appears, then by length, at most 6. */
+const closest = (xs: CatalogEntry[], q: string) =>
+  xs
+    .filter(x => x.label.includes(q))
+    .sort((a, b) => a.label.indexOf(q) - b.label.indexOf(q) || a.label.length - b.label.length)
+    .slice(0, 6)
+
+export function acMatches(c: {
+  p: Pick<Persisted, 'stack'>
+  e: Pick<Ephemeral, 'acQuery'>
+  data: Pick<Data, 'threats'>
+}): AcOption[] {
+  const q = stackTerm(c.e.acQuery)
   if (!q) return []
+  if (q.lastIndexOf('@') > 0) {
+    const { name, version } = splitStackEntry(q)
+    // After `name@`: exact package names containing the name; picking one waits for the version.
+    if (!version)
+      return closest(packagePool(c.data.threats?.items ?? []), name).map(x => ({
+        label: `${x.label}@`,
+        kind: x.kind,
+        fill: true,
+      }))
+    return !stackEntryError(q) && !c.p.stack.includes(q) ? [{ label: q, kind: 'Add as typed' }] : []
+  }
+  const names = c.p.stack.map(x => splitStackEntry(x).name)
   const all: CatalogEntry[] = [
     ...(catalog as CatalogEntry[]),
     ...presets.map(([, l]) => ({ label: l, kind: 'Quick add' })),
   ]
-  const out = all
-    .filter(
-      (x, i, arr) =>
-        x.label.includes(q) &&
-        !c.p.stack.includes(x.label) &&
-        arr.findIndex(d => d.label === x.label) === i,
-    )
-    .sort((a, b) => a.label.indexOf(q) - b.label.indexOf(q) || a.label.length - b.label.length)
-    .slice(0, 6)
-  if (!c.p.stack.includes(q) && !out.some(x => x.label === q))
+  const out = closest(
+    all.filter(
+      (x, i, arr) => !names.includes(x.label) && arr.findIndex(d => d.label === x.label) === i,
+    ),
+    q,
+  )
+  if (!names.includes(q) && !out.some(x => x.label === q))
     out.push({ label: q, kind: 'Add as typed' })
   return out
 }
@@ -549,13 +588,13 @@ ${
     ? `<div id="wd-ac-list" role="listbox" aria-label="Suggestions" class="pop-in" data-enter="ac" style="position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 25; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.55); padding: 6px; display: flex; flex-direction: column">${m
         .map(
           (x, i) =>
-            `<button type="button" role="option" aria-selected="${i === idx}" class="acopt ${i === idx ? 'acopt-on' : ''}" data-act="ac-pick" data-arg="${esc(x.label)}"><span style="flex: 1; min-width: 0; font: 500 14px 'JetBrains Mono', monospace; color: var(--text)">${esc(x.label)}</span><span class="mono" style="flex: none; font-size: 11px; color: var(--dim); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 7px">${esc(x.kind)}</span></button>`,
+            `<button type="button" role="option" aria-selected="${i === idx}" class="acopt ${i === idx ? 'acopt-on' : ''}" data-act="${x.fill ? 'ac-fill' : 'ac-pick'}" data-arg="${esc(x.label)}"><span style="flex: 1; min-width: 0; font: 500 14px 'JetBrains Mono', monospace; color: var(--text)">${esc(x.label)}</span><span class="mono" style="flex: none; font-size: 11px; color: var(--dim); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 7px">${esc(x.kind)}</span></button>`,
         )
         .join('')}</div>`
     : ''
 }</div><button type="button" class="btn btn-p" data-act="ac-add">Add</button></div>
 ${c.e.acErr ? `<span class="ac-err" role="alert">${esc(c.e.acErr)}</span>` : ''}
-<span style="font-size: 12px; color: var(--dim)">Press Enter or Add. ↑ and ↓ pick a suggestion. Anything you type is matched as a whole word in threat titles, products and packages.</span></div>
+<span style="font-size: 12px; color: var(--dim)">Press Enter or Add. ↑ and ↓ pick a suggestion. A name is matched as a whole word in threat titles, products and packages. Add @ and the version you run, like next@15.1.0, and threats that don't affect it leave My stack. After @, suggestions are exact package names: only those get their version checked.</span></div>
 <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px"><span style="font-size: 14px; font-weight: 600; color: var(--text)">In your stack <span class="mono" style="font-weight: 400; color: var(--dim)">${c.p.stack.length}</span></span>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">${stackChips(c.p.stack)
     .map(({ name, versions }) => stackChip(c.e, name, versions))
