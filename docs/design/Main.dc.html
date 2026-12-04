@@ -174,6 +174,20 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 .lchip button{all:unset;box-sizing:border-box;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--dim);cursor:pointer}
 .lchip button:hover{color:var(--crit-t);background:var(--bg)}
 .lchip button:focus-visible{outline:2px solid var(--lime)}
+/* Stack entries: one chip per name, the versions you run as pills inside it, then "+ version". */
+.schip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:38px;padding:3px 4px 3px 12px;border-radius:19px;border:1px solid var(--lime);color:var(--text);font:500 13px 'JetBrains Mono',monospace}
+.sver{display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 2px 0 9px;border-radius:999px;background:var(--sel-bg);color:var(--lime-soft);font:500 12px 'JetBrains Mono',monospace}
+.sbtn{all:unset;box-sizing:border-box;min-width:30px;height:30px;padding:0 8px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:4px;color:var(--dim);cursor:pointer;font:500 12px 'JetBrains Mono',monospace;white-space:nowrap}
+.sbtn:hover{color:var(--text);background:var(--bg)}
+.sbtn-x:hover{color:var(--crit-t)}
+.sbtn:focus-visible{outline:2px solid var(--lime)}
+.sver .sbtn{min-width:24px;height:24px;padding:0}
+.sver-in{width:11ch;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--lime);background:var(--bg);color:var(--text);font:500 12px 'JetBrains Mono',monospace;outline:none}
+.unconf{font:600 11px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--med-t);white-space:nowrap}
+.ac-err{font-size:12px;color:var(--crit-t)}
+.you-aff{color:var(--crit-t)}.you-ok{color:var(--lime)}.you-unc{color:var(--med-t)}
+.linkbtn{all:unset;box-sizing:border-box;min-height:44px;padding:0 6px;display:inline-flex;align-items:center;color:var(--lime);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.linkbtn:focus-visible{outline:2px solid var(--lime);border-radius:6px}
 .detail-empty{display:none}
 /* Large screens: top bar, sidebar and details panel stay in view; only the middle column scrolls with the page. */
 @media (min-width: 1100px){
@@ -376,6 +390,7 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <sc-for list="{{cats}}" as="c" hint-placeholder-count="6"><button type="button" class="seg {{c.cls}}" onClick="{{c.pick}}">{{c.label}}<span class="mono" style="font-size: 11px; color: var(--dim)">{{c.count}}</span></button></sc-for>
 </div>
 <button type="button" class="pick {{expCls}}" onClick="{{toggleExp}}" style="gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--crit)"></span>Exploited only</button>
+<sc-if value="{{verOnly}}" hint-placeholder-val="{{ false }}"><button type="button" class="pick pick-on" onClick="{{clearVerOnly}}" aria-label="Not affected by your versions: show all threats again" style="gap: 8px">Not affected by your versions<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></sc-if>
 <span class="mono" style="margin-left: auto; font-size: 12px; color: var(--dim)">Riskiest first</span>
 </div>
 <div class="pane-scroll">
@@ -400,6 +415,7 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <span class="trow-tags" style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px">
 <sc-if value="{{r.exploited}}" hint-placeholder-val="{{ false }}"><span class="kev">exploited</span></sc-if>
 <sc-if value="{{r.mine}}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--lime)">◆ my stack</span></sc-if>
+<sc-if value="{{r.unconfirmed}}" hint-placeholder-val="{{ false }}"><span class="unconf" title="In your stack, but your version could not be checked against this threat">? unconfirmed</span></sc-if>
 <sc-if value="{{r.status}}" hint-placeholder-val="{{ false }}"><span class="st st-{{r.status}}">{{r.statusLabel}}</span></sc-if>
 <sc-if value="{{r.hnTag}}" hint-placeholder-val="{{ false }}"><span class="mono" title="Discussed on Hacker News: top thread's points" style="font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--dim)">{{r.hnTag}}</span></sc-if>
 </span>
@@ -411,6 +427,9 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <button type="button" class="btn btn-g" onClick="{{showMore}}">Show more</button>
 <span class="mono" style="font-size: 12px; color: var(--dim)">{{moreText}}</span>
 </div>
+</sc-if>
+<sc-if value="{{verClearedOn}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 4px; padding: 10px 0 4px; font-size: 13px; color: var(--muted)"><span>{{verClearedText}}</span><button type="button" class="linkbtn" onClick="{{showVerCleared}}">{{verClearedGo}}</button></div>
 </sc-if>
 </div>
 <section aria-label="What the icons mean" class="legend-pin" style="display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); container-type: inline-size">
@@ -556,7 +575,7 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <div style="position: relative; display: flex; gap: 8px; align-items: flex-start">
 <div style="position: relative; flex: 1; min-width: 0">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="stroke: var(--dim); position: absolute; left: 13px; top: 13px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
-<input id="wd-stack-add" type="text" role="combobox" aria-autocomplete="list" aria-expanded="{{acOpen}}" aria-controls="wd-ac-list" autocomplete="off" value="{{acQuery}}" onChange="{{onAcInput}}" onKeyDown="{{onAcKey}}" placeholder="Package, product, OS or tool, e.g. django, kafka, vmware esxi" style="min-height: 44px; width: 100%; padding: 0 14px 0 40px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); font: 400 14px 'JetBrains Mono', monospace; outline: none">
+<input id="wd-stack-add" type="text" role="combobox" aria-autocomplete="list" aria-expanded="{{acOpen}}" aria-controls="wd-ac-list" autocomplete="off" value="{{acQuery}}" onChange="{{onAcInput}}" onKeyDown="{{onAcKey}}" placeholder="Package, product, OS or tool, e.g. django, kafka, next@15.1.0" style="min-height: 44px; width: 100%; padding: 0 14px 0 40px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); font: 400 14px 'JetBrains Mono', monospace; outline: none">
 <sc-if value="{{acOpen}}" hint-placeholder-val="{{ false }}">
 <div id="wd-ac-list" role="listbox" aria-label="Suggestions" class="pop-in" style="position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 25; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.55); padding: 6px; display: flex; flex-direction: column">
 <sc-for list="{{acItems}}" as="ac" hint-placeholder-count="4">
@@ -570,15 +589,23 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 </div>
 <button type="button" class="btn btn-p" onClick="{{acAdd}}">Add</button>
 </div>
-<span style="font-size: 12px; color: var(--dim)">Press Enter or Add. ↑ and ↓ pick a suggestion. Anything you type is matched as a whole word in threat titles, products and packages.</span>
+<sc-if value="{{acErr}}" hint-placeholder-val="{{ false }}"><span class="ac-err" role="alert">{{acErr}}</span></sc-if>
+<span style="font-size: 12px; color: var(--dim)">Press Enter or Add. ↑ and ↓ pick a suggestion. A name is matched as a whole word in threat titles, products and packages. Add @ and the version you run, like next@15.1.0, and threats that don't affect it leave My stack. After @, suggestions are exact package names: only those get their version checked.</span>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px">
 <span style="font-size: 14px; font-weight: 600; color: var(--text)">In your stack <span class="mono" style="font-weight: 400; color: var(--dim)">{{stackCount}}</span></span>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <sc-for list="{{stackTags}}" as="t" hint-placeholder-count="3">
-<span style="display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 4px 0 12px; border-radius: 999px; border: 1px solid var(--lime); color: var(--text); font: 500 13px 'JetBrains Mono', monospace">{{t.name}}<button type="button" onClick="{{t.remove}}" aria-label="Remove {{t.name}}" style="all: unset; box-sizing: border-box; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--dim); cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></span>
+<span class="schip"><span style="padding-right: 2px">{{t.name}}</span>
+<sc-for list="{{t.vers}}" as="v" hint-placeholder-count="1"><span class="sver">{{v.ver}}<button type="button" class="sbtn sbtn-x" onClick="{{v.remove}}" aria-label="Remove version {{v.ver}} of {{t.name}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></span></sc-for>
+<sc-if value="{{t.editing}}" hint-placeholder-val="{{ false }}"><label for="wd-ver" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Version of {{t.name}} you run</label><input id="wd-ver" class="sver-in" value="{{verDraft}}" onChange="{{onVerDraft}}" onKeyDown="{{t.onVerKey}}" placeholder="15.1.0" autocomplete="off"></sc-if>
+<sc-if value="{{t.notEditing}}" hint-placeholder-val="{{ true }}"><button type="button" class="sbtn" onClick="{{t.editVer}}" aria-label="Add a version of {{t.name}}">+ version</button></sc-if>
+<button type="button" class="sbtn sbtn-x" onClick="{{t.remove}}" aria-label="Remove {{t.name}}{{t.allVers}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
+</span>
 </sc-for>
 </div>
+<sc-if value="{{verErr}}" hint-placeholder-val="{{ false }}"><span class="ac-err" role="alert">{{verErr}}</span></sc-if>
+<span style="font-size: 12px; color: var(--dim)">With no version, every version of a name matches. Removing a name's last version keeps the name.</span>
 </div>
 </div>
 </div>
@@ -604,6 +631,12 @@ a{color:var(--lime)}a:hover{color:var(--lime-soft)}
 <div style="border: 1px solid var(--crit); background: var(--crit-bg); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px"><span class="kev">exploited in the wild</span><span style="font-size: 14px; color: var(--crit-soft)">Listed in CISA’s KEV catalog. Required action: {{sel.kevAction}}</span></div>
 </sc-if>
 <p style="margin: 0; color: var(--text2); line-height: 1.6">{{sel.summary}}</p>
+<sc-if value="{{sel.yoursOn}}" hint-placeholder-val="{{ true }}">
+<div style="border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px">
+<span class="mono" style="font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">Your version</span>
+<sc-for list="{{sel.yours}}" as="y" hint-placeholder-count="1"><div style="display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.5"><span class="mono" style="display: flex; flex-wrap: wrap; gap: 0 8px"><span style="color: var(--text)">{{y.entry}}</span><span class="{{y.cls}}" style="font-weight: 600">{{y.verdict}}</span></span><span style="color: var(--muted)">{{y.note}}</span></div></sc-for>
+</div>
+</sc-if>
 <div style="border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px">
 <span class="mono" style="font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">How to fix</span>
 <dl style="margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 13px">
@@ -747,7 +780,7 @@ class Component extends DCLogic {
   componentWillUnmount() { clearInterval(this.wdTimer); clearTimeout(this.wdCopyTimer); clearTimeout(this.wdToastTimer); }
   constructor(props) {
     super(props);
-    this.state = { setTab: 'appearance', copiedId: null, mobileNav: false, now: Date.now(), lab: 'all', sideCollapsed: false, acQuery: '', acIndex: 0, settingsOpen: false, showDiscussions: true, repo: 'acme/api', labelChips: ['security'], labelDraft: '', theme: null, alertsOpen: false, alertsOn: true, alertLevel: 'stack', view: 'inbox', sel: 'CVE-2025-29927', cat: 'all', exp: false, q: '', triage: { 'CVE-2024-6387': 'patched' }, stack: ['next', 'windows', 'openssh'], cleared: false, limit: WD_PAGE };
+    this.state = { setTab: 'appearance', copiedId: null, mobileNav: false, now: Date.now(), lab: 'all', sideCollapsed: false, acQuery: '', acIndex: 0, settingsOpen: false, showDiscussions: true, repo: 'acme/api', labelChips: ['security'], labelDraft: '', theme: null, alertsOpen: false, alertsOn: true, alertLevel: 'stack', view: 'inbox', sel: 'CVE-2025-29927', cat: 'all', exp: false, q: '', triage: { 'CVE-2024-6387': 'patched' }, stack: ['next@15.1.0', 'windows', 'openssh@9.6p1', 'follow-redirects@1.15.9'], cleared: false, limit: WD_PAGE, verOnly: false, verEdit: null, verDraft: '', verErr: '', acErr: '' };
   }
   renderVals() {
     var self = this, st = this.state;
@@ -765,10 +798,74 @@ class Component extends DCLogic {
     var sevShort = { critical: 'CRIT', high: 'HIGH', medium: 'MED' };
     var statusLabel = { investigating: 'Investigating', patched: 'Patched', not_affected: 'Not affected', ignored: 'Ignored' };
     var catLabel = { all: 'All', packages: 'Packages', languages: 'Languages', os: 'OS', ai: 'AI', tools: 'Tools', supply: 'Supply chain attack' };
-    var isMine = function (v) {
-      var hay = (v.title + ' ' + v.product + ' ' + v.pkg).toLowerCase();
-      return st.stack.some(function (s) { return new RegExp('(^|[^\\w.])' + s + '($|[^\\w])').test(hay); });
+    // A Stack entry is "name" or "name@version": the last @ after the first character splits them, so "@theia/core@1.2.0" works.
+    var splitEntry = function (s) { var i = s.lastIndexOf('@'); return i > 0 ? { name: s.slice(0, i), ver: s.slice(i + 1) } : { name: s, ver: '' }; };
+    var okVer = function (x) { return /^v?\d/.test(x); };
+    var REG = ['npm', 'PyPI', 'Maven', 'Go', 'NuGet', 'crates.io', 'RubyGems', 'Packagist'];
+    // The names a threat's package goes by exactly: the package, a Maven artifact id, a Go module's last segment; with no registry, the product and its last word.
+    var exactNames = function (v) {
+      var p = String(v.pkg || '').toLowerCase(), out = [p];
+      if (v.eco === 'Maven' && p.indexOf(':') !== -1) out.push(p.split(':').pop());
+      if (v.eco === 'Go') out.push(p.replace(/\/v\d+$/, '').split('/').pop());
+      if (REG.indexOf(v.eco) === -1) { var pr = String(v.product || '').toLowerCase(); out.push(pr, pr.split(/\s+/).pop()); }
+      return out;
     };
+    // Versions compare number by number; a word ("beta") ranks below a number, so 2.0-beta9 comes before 2.0.
+    var vtok = function (x) { return String(x).toLowerCase().replace(/^v/, '').match(/\d+|[a-z]+/g) || []; };
+    var vcmp = function (a, b) {
+      var x = vtok(a), y = vtok(b);
+      for (var i = 0; i < Math.max(x.length, y.length); i++) {
+        var p = x[i], q = y[i];
+        if (p === q) continue;
+        var pn = p !== undefined && /^\d/.test(p), qn = q !== undefined && /^\d/.test(q);
+        if (p === undefined) { if (qn && +q === 0) continue; return qn ? -1 : 1; }
+        if (q === undefined) { if (pn && +p === 0) continue; return pn ? 1 : -1; }
+        if (pn && qn) { if (+p !== +q) return +p < +q ? -1 : 1; continue; }
+        if (pn) return 1;
+        if (qn) return -1;
+        return p < q ? -1 : 1;
+      }
+      return 0;
+    };
+    // The affected grammar the collectors write: clauses split by "," or "·"; null when a clause is outside it.
+    var covers = function (v, c) {
+      var m;
+      if ((m = /^(?:<=|≤)\s*(\S+)$/.exec(c))) return vcmp(v, m[1]) <= 0;
+      if ((m = /^(?:>=|≥)\s*(\S+)$/.exec(c))) return vcmp(v, m[1]) >= 0;
+      if ((m = /^>\s*(\S+)$/.exec(c))) return vcmp(v, m[1]) > 0;
+      if ((m = /^<\s*(\S+)$/.exec(c))) return vcmp(v, m[1]) < 0;
+      if ((m = /^(\d\S*)\s*[–-]\s*(\S+)$/.exec(c))) return vcmp(v, m[1]) >= 0 && vcmp(v, m[2]) <= 0;
+      if ((m = /^(\S+)\s*<\s*(\S+)$/.exec(c))) return vcmp(v, m[1]) >= 0 && vcmp(v, m[2]) < 0;
+      if (/^\d\S*$/.test(c)) return vcmp(v, c) === 0;
+      return null;
+    };
+    var verdict = function (ver, aff) {
+      var cl = String(aff || '').split(/\s*[,·]\s*/).map(function (c) { return c.trim(); }).filter(Boolean);
+      if (!cl.length) return 'unknown';
+      var r = cl.map(function (c) { return covers(ver, c); });
+      return r.indexOf(true) !== -1 ? 'affected' : r.indexOf(null) !== -1 ? 'unknown' : 'not affected';
+    };
+    // The lowest fix on the major you run, as Scan picks it.
+    var fixFor = function (ver, fixed) {
+      var maj = function (x) { return vtok(x)[0]; };
+      var fs = (String(fixed || '').match(/\d+(?:\.\d+)+(?:[a-z]+\d*)?/gi) || []).filter(function (f) { return maj(f) === maj(ver) && vcmp(f, ver) > 0; }).sort(vcmp);
+      return fs[0] || '';
+    };
+    var wordRe = function (n) { return new RegExp('(^|[^\\w.])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\w])'); };
+    // How each Stack entry that names a threat reads it: plain (no version), affected, clear (not affected) or unconfirmed.
+    var stackOf = function (v) {
+      var hay = (v.title + ' ' + v.product + ' ' + v.pkg).toLowerCase(), names = exactNames(v);
+      var res = st.stack.map(splitEntry).filter(function (e) { return wordRe(e.name).test(hay); }).map(function (e) {
+        if (!e.ver) return { e: e, k: 'plain' };
+        if (names.indexOf(e.name) === -1) return { e: e, k: 'unconfirmed', why: 'name' };
+        var d = verdict(e.ver, v.affected);
+        return { e: e, k: d === 'affected' ? 'affected' : d === 'unknown' ? 'unconfirmed' : 'clear', why: 'range' };
+      });
+      var has = function (k) { return res.some(function (r) { return r.k === k; }); };
+      var mine = has('plain') || has('affected') || has('unconfirmed');
+      return { mine: mine, unconfirmed: mine && !has('plain') && !has('affected'), cleared: res.length > 0 && !mine, res: res };
+    };
+    var isMine = function (v) { return stackOf(v).mine; };
     // One command for each release line the fix names: the major when majors differ, else the minor.
     var cmdsFor = function (v) {
       var m = String(v.fixed || '').match(/\d+(\.\d+)+/g);
@@ -791,7 +888,8 @@ class Component extends DCLogic {
     var all = WD_ITEMS.map(function (v) {
       var status = st.triage[v.id] || '';
       var disc = st.showDiscussions && v.discussions && v.discussions.length ? v.discussions : null;
-      return Object.assign({}, v, { mine: isMine(v), status: status, isNew: !status && !st.cleared, hnTag: disc ? '▲ HN ' + shortPts(disc[0].points) : '' });
+      var so = stackOf(v);
+      return Object.assign({}, v, { mine: so.mine, unconfirmed: so.unconfirmed, verCleared: so.cleared, yoursRes: so.res, status: status, isNew: !status && !st.cleared, hnTag: disc ? '▲ HN ' + shortPts(disc[0].points) : '' });
     });
     var base = all.filter(function (v) {
       if (st.view === 'inbox') return v.isNew;
@@ -803,7 +901,8 @@ class Component extends DCLogic {
     var shown = base.filter(function (v) {
       if (st.cat !== 'all' && v.category !== st.cat) return false;
       if (st.exp && !v.exploited) return false;
-      if (q && (v.id + ' ' + v.title + ' ' + v.product).toLowerCase().indexOf(q) === -1) return false;
+      if (st.verOnly && !v.verCleared) return false;
+      if (q &&(v.id + ' ' + v.title + ' ' + v.product).toLowerCase().indexOf(q) === -1) return false;
       return true;
     }).sort(function (a, b) { return risk(b) - risk(a); });
     var rows = shown.slice(0, st.limit).map(function (v) {
@@ -817,7 +916,8 @@ class Component extends DCLogic {
     var inbox = all.filter(function (v) { return v.isNew; });
     var stackHot = inbox.filter(function (v) { return v.mine && v.exploited; }).length;
     var hot = inbox.filter(function (v) { return v.exploited; }).length;
-    var go = function (view) { return function () { self.setState({ view: view, cat: 'all', mobileNav: false, limit: WD_PAGE }); }; };
+    var go = function (view) { return function () { self.setState({ view: view, cat: 'all', mobileNav: false, limit: WD_PAGE, verOnly: false }); }; };
+    var verCleared = all.filter(function (v) { return v.verCleared; }).length;
     var nav = [
       { key: 'inbox', label: 'Inbox', count: inbox.length, ncls: hot ? 'n-hot' : 'n-new' },
       { key: 'all', label: 'All threats', count: all.length },
@@ -851,6 +951,23 @@ class Component extends DCLogic {
     var t = titles[st.view] || titles.all;
     var sel = all.filter(function (v) { return v.id === st.sel; })[0];
     var selVals = sel ? Object.assign({}, sel, { cvssText: sel.cvss.toFixed(1), pct: Math.round(sel.cvss * 10), cmds: cmdsFor(sel), affected: sel.affected || 'See advisory', fixed: sel.fixed || 'See advisory', product: (sel.eco ? sel.eco + ' · ' : '') + sel.pkg, advOn: !!(sel.advisories && sel.advisories.length), advList: (sel.advisories || []).slice(0, 6), discOn: !!sel.hnTag, discList: (sel.hnTag ? sel.discussions : []).map(function (d) { return { url: d.url, title: d.title, meta: 'hn · ' + d.points.toLocaleString('en') + ' pts · ' + d.comments.toLocaleString('en') + ' comments' }; }) }) : {};
+    // "Your version": one line per Stack entry with a version that names this threat.
+    if (sel) {
+      selVals.yours = sel.yoursRes.filter(function (r) { return r.k !== 'plain'; }).map(function (r) {
+        var entry = r.e.name + ' ' + r.e.ver;
+        if (r.k === 'affected') {
+          var f = fixFor(r.e.ver, sel.fixed);
+          return { entry: entry, verdict: 'affected', cls: 'you-aff', note: f ? 'Upgrade to ' + f + ', the lowest fix on ' + vtok(r.e.ver)[0] + '.x.' : 'No fix on ' + vtok(r.e.ver)[0] + '.x yet. Fixed in: ' + (sel.fixed || 'see the advisory') + '.' };
+        }
+        if (r.k === 'clear') return { entry: entry, verdict: 'not affected', cls: 'you-ok', note: 'Outside ' + sel.affected + ', so this threat is not in My stack.' };
+        if (r.why === 'name') {
+          var ex = exactNames(sel);
+          return { entry: entry, verdict: 'unconfirmed', cls: 'you-unc', note: 'Matched by name, but the package is ' + sel.pkg + ', so your version was not checked. Add ' + (ex[1] || ex[0]) + '@' + r.e.ver + ' to check it.' };
+        }
+        return { entry: entry, verdict: 'unconfirmed', cls: 'you-unc', note: sel.affected ? 'Its affected versions, ' + sel.affected + ', can’t be compared with yours. Check them against your version.' : 'Its affected versions are unknown. Check the advisory.' };
+      });
+      selVals.yoursOn = selVals.yours.length > 0;
+    }
     var presetsList = [['Next.js', 'next'], ['React', 'react'], ['Django', 'django'], ['Log4j', 'log4j'], ['Go stdlib', 'go standard library'], ['Windows', 'windows'], ['Linux kernel', 'linux kernel'], ['OpenSSH', 'openssh'], ['Docker', 'docker'], ['Kubernetes', 'kubernetes'], ['MCP', 'mcp'], ['Copilot', 'copilot'], ['PHP', 'php'], ['runc', 'runc']];
     var alertList = inbox.filter(function (v) {
       if (!v.mine) return false;
@@ -863,17 +980,60 @@ class Component extends DCLogic {
     });
     var WD_CATALOG = [{"label": "express", "kind": "npm"}, {"label": "lodash", "kind": "npm"}, {"label": "axios", "kind": "npm"}, {"label": "react", "kind": "npm"}, {"label": "vue", "kind": "npm"}, {"label": "angular", "kind": "npm"}, {"label": "svelte", "kind": "npm"}, {"label": "nestjs", "kind": "npm"}, {"label": "webpack", "kind": "npm"}, {"label": "vite", "kind": "npm"}, {"label": "django", "kind": "PyPI"}, {"label": "flask", "kind": "PyPI"}, {"label": "fastapi", "kind": "PyPI"}, {"label": "requests", "kind": "PyPI"}, {"label": "numpy", "kind": "PyPI"}, {"label": "pandas", "kind": "PyPI"}, {"label": "pillow", "kind": "PyPI"}, {"label": "transformers", "kind": "PyPI"}, {"label": "langchain", "kind": "PyPI"}, {"label": "vllm", "kind": "PyPI"}, {"label": "pytorch", "kind": "AI"}, {"label": "tensorflow", "kind": "AI"}, {"label": "llama.cpp", "kind": "AI"}, {"label": "ollama", "kind": "AI"}, {"label": "openai", "kind": "AI"}, {"label": "spring boot", "kind": "Maven"}, {"label": "log4j", "kind": "Maven"}, {"label": "jackson-databind", "kind": "Maven"}, {"label": "netty", "kind": "Maven"}, {"label": "hibernate", "kind": "Maven"}, {"label": "tomcat", "kind": "Maven"}, {"label": "rails", "kind": "RubyGems"}, {"label": "laravel", "kind": "Packagist"}, {"label": "symfony", "kind": "Packagist"}, {"label": "tokio", "kind": "crates.io"}, {"label": "gin", "kind": "Go"}, {"label": "grpc", "kind": "Go"}, {"label": "postgresql", "kind": "Database"}, {"label": "mysql", "kind": "Database"}, {"label": "redis", "kind": "Database"}, {"label": "mongodb", "kind": "Database"}, {"label": "elasticsearch", "kind": "Database"}, {"label": "kafka", "kind": "Tool"}, {"label": "rabbitmq", "kind": "Tool"}, {"label": "terraform", "kind": "Tool"}, {"label": "ansible", "kind": "Tool"}, {"label": "jenkins", "kind": "Tool"}, {"label": "gitlab", "kind": "Tool"}, {"label": "github actions", "kind": "Tool"}, {"label": "argo cd", "kind": "Tool"}, {"label": "helm", "kind": "Tool"}, {"label": "envoy", "kind": "Tool"}, {"label": "haproxy", "kind": "Tool"}, {"label": "apache http server", "kind": "Tool"}, {"label": "openssl", "kind": "Tool"}, {"label": "curl", "kind": "Tool"}, {"label": "git", "kind": "Tool"}, {"label": "visual studio code", "kind": "Tool"}, {"label": "chrome", "kind": "Browser"}, {"label": "firefox", "kind": "Browser"}, {"label": "safari", "kind": "Browser"}, {"label": "ubuntu", "kind": "OS"}, {"label": "debian", "kind": "OS"}, {"label": "red hat enterprise linux", "kind": "OS"}, {"label": "ios", "kind": "OS"}, {"label": "android", "kind": "OS"}, {"label": "vmware esxi", "kind": "Infra"}, {"label": "citrix", "kind": "Infra"}, {"label": "fortinet", "kind": "Infra"}, {"label": "cisco ios xe", "kind": "Infra"}];
     var acQ = (st.acQuery || '').trim().toLowerCase();
-    var acMatches = !acQ ? [] : WD_CATALOG.concat(presetsList.map(function (p) { return { label: p[1], kind: 'Quick add' }; })).filter(function (c, i, arr) {
-      return c.label.indexOf(acQ) !== -1 && st.stack.indexOf(c.label) === -1 && arr.findIndex(function (d) { return d.label === c.label; }) === i;
-    }).sort(function (a, b) { return a.label.indexOf(acQ) - b.label.indexOf(acQ) || a.label.length - b.label.length; }).slice(0, 6);
-    if (acQ && st.stack.indexOf(acQ) === -1 && !acMatches.some(function (c) { return c.label === acQ; })) acMatches.push({ label: acQ, kind: 'Add as typed' });
+    var stackNames = st.stack.map(function (s) { return splitEntry(s).name; });
+    // Exact package names from the feed, the short form where one counts (Maven artifact id, Go module's last segment).
+    var pkgPool = [];
+    WD_ITEMS.forEach(function (v) {
+      if (REG.indexOf(v.eco) === -1) return;
+      var ex = exactNames(v), n = ex[1] || ex[0];
+      if (!pkgPool.some(function (c) { return c.label === n; })) pkgPool.push({ label: n, kind: v.eco + ' package' });
+    });
+    var acAt = acQ.lastIndexOf('@') > 0 ? splitEntry(acQ) : null;
+    var acMatches;
+    if (acAt && !acAt.ver) {
+      // After "name@": exact package names containing the name; picking one fills "package@" for the version.
+      acMatches = pkgPool.filter(function (c) { return c.label.indexOf(acAt.name) !== -1; }).sort(function (a, b) { return a.label.indexOf(acAt.name) - b.label.indexOf(acAt.name) || a.label.length - b.label.length; }).slice(0, 6).map(function (c) { return { label: c.label + '@', kind: c.kind, fill: true }; });
+    } else if (acAt) {
+      acMatches = okVer(acAt.ver) && st.stack.indexOf(acQ) === -1 ? [{ label: acQ, kind: 'Add as typed' }] : [];
+    } else {
+      acMatches = !acQ ? [] : WD_CATALOG.concat(presetsList.map(function (p) { return { label: p[1], kind: 'Quick add' }; })).filter(function (c, i, arr) {
+        return c.label.indexOf(acQ) !== -1 && stackNames.indexOf(c.label) === -1 && arr.findIndex(function (d) { return d.label === c.label; }) === i;
+      }).sort(function (a, b) { return a.label.indexOf(acQ) - b.label.indexOf(acQ) || a.label.length - b.label.length; }).slice(0, 6);
+      if (acQ && stackNames.indexOf(acQ) === -1 && !acMatches.some(function (c) { return c.label === acQ; })) acMatches.push({ label: acQ, kind: 'Add as typed' });
+    }
     var acIdx = Math.min(st.acIndex || 0, Math.max(acMatches.length - 1, 0));
+    // Add one Stack entry. A version replaces the bare name; a bare name replaces its versions. Returns an error, or ''.
+    var addEntry = function (raw) {
+      var s = String(raw || '').trim().toLowerCase();
+      if (!s) return '';
+      var e = splitEntry(s);
+      if (!e.name || e.name.slice(1).indexOf('@') !== -1 || (e.name[0] === '@' && e.name.indexOf('/') === -1)) return 'Type a name before the @, like next@15.1.0.';
+      if (s.lastIndexOf('@') > 0 && !e.ver) return 'Add the version you run after the @, like ' + e.name + '@15.1.0.';
+      if (e.ver && !okVer(e.ver)) return 'A version must be exact, like 15.1.0. Ranges and words such as 7.x, ^1.2 or latest can’t be checked.';
+      var others = st.stack.filter(function (x) { return splitEntry(x).name !== e.name; });
+      var same = st.stack.filter(function (x) { return splitEntry(x).name === e.name; });
+      var next, msg = '';
+      if (e.ver) {
+        next = same.filter(function (x) { return splitEntry(x).ver; });
+        if (next.indexOf(s) === -1) next.push(s);
+        if (same.indexOf(e.name) !== -1) msg = e.name + ' now matches only the versions you run';
+      } else {
+        next = [e.name];
+        if (same.some(function (x) { return splitEntry(x).ver; })) msg = e.name + ' now matches every version';
+      }
+      var at = st.stack.findIndex(function (x) { return splitEntry(x).name === e.name; });
+      var s2 = at === -1 ? others.concat(next) : others.slice(0, at).concat(next, others.slice(at));
+      self.setState({ stack: s2 });
+      if (msg) flash(msg);
+      return '';
+    };
     var addToStack = function (name) {
-      var n = String(name || '').trim().toLowerCase();
-      if (!n) return;
-      var s2 = st.stack.slice();
-      if (s2.indexOf(n) === -1) s2.push(n);
-      self.setState({ stack: s2, acQuery: '', acIndex: 0 });
+      var err = addEntry(name);
+      self.setState(err ? { acErr: err } : { acQuery: '', acIndex: 0, acErr: '' });
+    };
+    var pickAc = function (c) {
+      if (c && c.fill) { self.setState({ acQuery: c.label, acIndex: 0, acErr: '' }); return; }
+      addToStack(c ? c.label : st.acQuery);
     };
     // Sweeps run at 06:00 Europe/Paris. Walk minute by minute to the previous and next 06:00 there.
     var parisHM = (function () {
@@ -947,8 +1107,9 @@ class Component extends DCLogic {
       sourceGroupCount: WD_SOURCES.length,
       acQuery: st.acQuery,
       acOpen: acMatches.length > 0,
-      acItems: acMatches.map(function (c, i) { return { label: c.label, kind: c.kind, active: i === acIdx, cls: i === acIdx ? 'acopt-on' : '', pick: function () { addToStack(c.label); } }; }),
-      onAcInput: function (e) { self.setState({ acQuery: e.target.value, acIndex: 0 }); },
+      acItems: acMatches.map(function (c, i) { return { label: c.label, kind: c.kind, active: i === acIdx, cls: i === acIdx ? 'acopt-on' : '', pick: function () { pickAc(c); } }; }),
+      acErr: st.acErr,
+      onAcInput: function (e) { self.setState({ acQuery: e.target.value, acIndex: 0, acErr: '' }); },
       onAcKey: function (e) {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
           e.preventDefault();
@@ -956,13 +1117,48 @@ class Component extends DCLogic {
           self.setState({ acIndex: (acIdx + (e.key === 'ArrowDown' ? 1 : n - 1)) % n });
         } else if (e.key === 'Enter') {
           e.preventDefault();
-          addToStack(acMatches.length ? acMatches[acIdx].label : st.acQuery);
+          pickAc(acMatches[acIdx]);
         } else if (e.key === 'Escape') {
-          self.setState({ acQuery: '', acIndex: 0 });
+          self.setState({ acQuery: '', acIndex: 0, acErr: '' });
         }
       },
-      acAdd: function () { addToStack(acMatches.length ? acMatches[acIdx].label : st.acQuery); },
-      stackTags: st.stack.map(function (n) { return { name: n, remove: function () { var s2 = st.stack.filter(function (x) { return x !== n; }); self.setState({ stack: s2 }); } }; }),
+      acAdd: function () { pickAc(acMatches[acIdx]); },
+      // One chip per name, its versions inside it, in Stack order.
+      stackTags: stackNames.filter(function (n, i) { return stackNames.indexOf(n) === i; }).map(function (n) {
+        var vers = st.stack.filter(function (x) { return splitEntry(x).name === n && splitEntry(x).ver; }).map(function (x) { return splitEntry(x).ver; });
+        var editing = st.verEdit === n;
+        var commit = function () {
+          var err = addEntry(n + '@' + String(st.verDraft || '').trim());
+          self.setState(err ? { verErr: err } : { verEdit: null, verDraft: '', verErr: '' });
+        };
+        return {
+          name: n,
+          allVers: vers.length ? ' and its versions' : '',
+          vers: vers.map(function (ver) {
+            return { ver: ver, remove: function () {
+              var s2 = st.stack.filter(function (x) { return x !== n + '@' + ver; });
+              if (vers.length === 1) s2.splice(st.stack.indexOf(n + '@' + ver), 0, n);
+              self.setState({ stack: s2 });
+            } };
+          }),
+          editing: editing, notEditing: !editing,
+          editVer: function () { self.setState({ verEdit: n, verDraft: '', verErr: '' }); },
+          onVerKey: function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); if (String(st.verDraft || '').trim()) commit(); else self.setState({ verEdit: null, verErr: '' }); }
+            else if (e.key === 'Escape') self.setState({ verEdit: null, verDraft: '', verErr: '' });
+          },
+          remove: function () { self.setState({ stack: st.stack.filter(function (x) { return splitEntry(x).name !== n; }), verEdit: st.verEdit === n ? null : st.verEdit }); }
+        };
+      }),
+      verDraft: st.verDraft,
+      onVerDraft: function (e) { self.setState({ verDraft: e.target.value, verErr: '' }); },
+      verErr: st.verErr,
+      verOnly: !!st.verOnly,
+      clearVerOnly: function () { self.setState({ verOnly: false, limit: WD_PAGE }); },
+      verClearedOn: st.view === 'stack-feed' && verCleared > 0,
+      verClearedText: verCleared + (verCleared === 1 ? ' threat matches' : ' threats match') + ' your stack by name, but not the versions you run.',
+      verClearedGo: verCleared === 1 ? 'Show it' : 'Show them',
+      showVerCleared: function () { self.setState({ view: 'all', cat: 'all', exp: false, q: '', verOnly: true, limit: WD_PAGE }); },
       sideCls: st.sideCollapsed ? 'side-collapsed' : '',
       sideCollapsed: !!st.sideCollapsed,
       sideExpanded: !st.sideCollapsed,
@@ -1105,8 +1301,8 @@ class Component extends DCLogic {
       scanNotChecked: '450 components not checked: 412 deb · 30 rpm · 8 no version.',
       scanNoneConfirmed: scanMode === 'sbom-unconfirmed',
       presets: presetsList.map(function (p) {
-        var on = st.stack.indexOf(p[1]) !== -1;
-        return { label: p[0], mark: on ? '✓' : '+', cls: on ? 'preset-on' : '', toggle: function () { var s = st.stack.slice(); if (on) s.splice(s.indexOf(p[1]), 1); else s.push(p[1]); self.setState({ stack: s }); } };
+        var on = stackNames.indexOf(p[1]) !== -1;
+        return { label: p[0], mark: on ? '✓' : '+', cls: on ? 'preset-on' : '', toggle: function () { if (on) self.setState({ stack: st.stack.filter(function (x) { return splitEntry(x).name !== p[1]; }) }); else addEntry(p[1]); } };
       })
     };
   }

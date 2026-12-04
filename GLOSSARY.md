@@ -37,11 +37,15 @@ _Avoid_: Sync, crawl, scrape
 ### The user's context
 
 **Stack**:
-The list of products and packages the user says they run.
+The list of products and packages the user says they run: their Stack entries.
 _Avoid_: Tech stack, inventory, watchlist
 
+**Stack entry**:
+One product or package in the Stack, by name, optionally with one exact version the user runs. Running several versions of one name means one Stack entry per version; a name is never both with and without versions.
+_Avoid_: Term, pinned version
+
 **Mine**:
-A Threat is Mine when it matches the Stack.
+A Threat is Mine when a Stack entry matches it. A Stack entry with a version that names the Threat's package exactly matches only if its version is among the Threat's affected versions. A Stack entry with a version that matches some other way, or whose version cannot be checked because the Threat's affected versions are unknown, still matches, and the Threat is Unconfirmed.
 _Avoid_: Relevant, affected
 
 **Triage status**:
@@ -65,7 +69,7 @@ A dependency file, in CycloneDX or SPDX form, that lists every component of a pi
 _Avoid_: Bill of materials, software inventory
 
 **Unconfirmed**:
-A Threat whose package matches a dependency in a Scan, but whose affected versions are unknown, so the dependency's version cannot be checked against it.
+A Threat whose package matches a dependency in a Scan, or a Stack entry with a version, but whose affected versions cannot be checked against those versions: they are unknown, or the Stack entry does not name the Threat's package exactly.
 _Avoid_: Possible match, unchecked match, maybe
 
 **Risk**:
