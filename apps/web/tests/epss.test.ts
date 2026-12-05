@@ -1,6 +1,7 @@
 import { gzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { EPSS_URL, attachEpss, fetchEpss, parseEpss } from '../scripts/collect/epss.ts'
+import { runner } from '../scripts/collect/run.ts'
 
 const FILE = `#model_version:v2026.06.15,score_date:2026-12-04T12:00:22Z
 cve,epss,percentile
@@ -68,5 +69,36 @@ describe('attachEpss', () => {
       { id: 'CVE-2026-1001', epss: { score: 0.2, percentile: 0.95 } },
       { id: 'CVE-2026-1003' },
     ])
+  })
+})
+
+describe('the first-epss Source status', () => {
+  it('counts the scored CVEs after a good download', async () => {
+    const { run, status } = runner(() => {})
+    const fake = (async () =>
+      new Response(gzipSync(FILE), { status: 200 })) as unknown as typeof fetch
+    const scores = await run(
+      'first-epss',
+      () => fetchEpss(fake),
+      r => r.size,
+    )
+    expect(scores?.size).toBe(2)
+    expect(status).toEqual([{ id: 'first-epss', ok: true, count: 2 }])
+  })
+
+  it('records the failure, and gives no scores so the last Sweep is kept', async () => {
+    const logged: string[] = []
+    const { run, status } = runner(m => logged.push(m))
+    const fake = (async () => new Response('', { status: 404 })) as unknown as typeof fetch
+    const scores = await run(
+      'first-epss',
+      () => fetchEpss(fake),
+      r => r.size,
+    )
+    expect(scores).toBeNull()
+    expect(status).toEqual([
+      { id: 'first-epss', ok: false, count: 0, error: `${EPSS_URL} answered 404` },
+    ])
+    expect(logged).toEqual([`first-epss: FAILED ${EPSS_URL} answered 404`])
   })
 })
