@@ -1,6 +1,6 @@
 # Spec: add a Scan's packages to the Stack
 
-Status: ready-for-agent
+Status: done
 
 Settled with the maintainer by grilling on 2026-12-04. It adds one domain term, **Direct dependency** (see `GLOSSARY.md`). Stack, Mine, Scan, Unconfirmed, Dependency file and SBOM keep their meaning. It stays inside ADR 0004: Stack entries are `name@version` strings, and a Scan's package and version map straight onto an entry.
 
