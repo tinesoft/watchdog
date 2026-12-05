@@ -88,6 +88,30 @@ describe('get_threat', () => {
   })
 })
 
+describe('Threat outputs with an Exploit likelihood', () => {
+  const threat = (id: string) => {
+    const r = dispatch('get_threat', { id }, sweep())
+    if ('error' in r) throw new Error(r.error)
+    return { threat: r.structured.threat!, text: r.text }
+  }
+
+  it('gives a scored Threat its estimate, and says it after the CVSS', () => {
+    const r = threat('CVE-2023-4863')
+    expect(r.threat.epss).toEqual({ score: 0.2716, percentile: 0.9655 })
+    expect(r.text).toMatch(/^CVE-2023-4863 · 8\.8 high · exploit likelihood 27% · Exploited · /)
+  })
+
+  it('says under 1% rather than 0% for a tiny estimate', () => {
+    expect(threat('CVE-2024-28849').text).toContain(' · exploit likelihood <1% · ')
+  })
+
+  it('gives an unscored Threat neither the field nor the phrase', () => {
+    const r = threat('CVE-2025-32711')
+    expect(r.threat).not.toHaveProperty('epss')
+    expect(r.text).not.toContain('exploit likelihood')
+  })
+})
+
 describe('Threat outputs with a versioned Stack', () => {
   const threat = (id: string, stack?: string[]) => {
     const r = dispatch('get_threat', { id, ...(stack ? { stack } : {}) }, sweep())
@@ -213,7 +237,7 @@ describe('search_threats', () => {
     expect(r).toMatchObject({ structured: { total: 13, offset: 0, truncated: true } })
     expect('text' in r && r.text.split('\n')).toEqual([
       '13 Threats match; 1–3 in Risk order:',
-      'CVE-2021-44228 · 10.0 critical · Exploited · Maven org.apache.logging.log4j:log4j-core · fixed 2.17.1 (Java 8+) · Log4Shell: JNDI lookup remote code execution',
+      'CVE-2021-44228 · 10.0 critical · exploit likelihood 94% · Exploited · Maven org.apache.logging.log4j:log4j-core · fixed 2.17.1 (Java 8+) · Log4Shell: JNDI lookup remote code execution',
       expect.stringMatching(/^CVE-2024-4577 · /),
       expect.stringMatching(/^CVE-2023-4863 · /),
       '10 more: call again with offset=3.',
