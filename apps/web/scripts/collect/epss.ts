@@ -33,3 +33,22 @@ export function parseEpss(text: string): Map<string, Epss> {
   }
   return out
 }
+
+/** Two numbers on every scored Threat count against the size budget: 4 significant digits do. */
+const round = (n: number) => Number(n.toPrecision(4))
+
+/**
+ * Gives each Threat with a CVE ID that FIRST has scored its Exploit likelihood. With no scores
+ * (today's file could not be read), each Threat keeps the one it had in the last Sweep.
+ */
+export function attachEpss(
+  threats: Pick<Threat, 'id' | 'epss'>[],
+  scores: Map<string, Epss> | null,
+  previous: Pick<Threat, 'id' | 'epss'>[],
+): void {
+  const before = new Map(previous.flatMap(t => (t.epss ? [[t.id, t.epss] as const] : [])))
+  for (const t of threats) {
+    const s = scores ? scores.get(t.id) : before.get(t.id)
+    if (s) t.epss = scores ? { score: round(s.score), percentile: round(s.percentile) } : s
+  }
+}

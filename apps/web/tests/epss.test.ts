@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { EPSS_URL, fetchEpss, parseEpss } from '../scripts/collect/epss.ts'
+import { EPSS_URL, attachEpss, fetchEpss, parseEpss } from '../scripts/collect/epss.ts'
 
 const FILE = `#model_version:v2026.06.15,score_date:2026-12-04T12:00:22Z
 cve,epss,percentile
@@ -34,5 +34,39 @@ describe('fetchEpss', () => {
     const fake = (async () =>
       new Response(gzipSync('<html>moved</html>'), { status: 200 })) as unknown as typeof fetch
     await expect(fetchEpss(fake)).rejects.toThrow(/no scores/)
+  })
+})
+
+describe('attachEpss', () => {
+  const scores = new Map([
+    ['CVE-2026-1001', { score: 0.123456, percentile: 0.987654 }],
+    ['CVE-2026-1002', { score: 0.00041234, percentile: 0.1 }],
+  ])
+
+  it('gives each scored CVE its Exploit likelihood, to 4 significant digits', () => {
+    const threats = [{ id: 'CVE-2026-1001' }, { id: 'CVE-2026-1002' }]
+    attachEpss(threats, scores, [])
+    expect(threats).toEqual([
+      { id: 'CVE-2026-1001', epss: { score: 0.1235, percentile: 0.9877 } },
+      { id: 'CVE-2026-1002', epss: { score: 0.0004123, percentile: 0.1 } },
+    ])
+  })
+
+  it('leaves a GHSA-only Threat and an unscored CVE without one', () => {
+    const threats = [{ id: 'GHSA-abcd-efgh-ijkl' }, { id: 'CVE-2026-9999' }]
+    attachEpss(threats, scores, [])
+    expect(threats).toEqual([{ id: 'GHSA-abcd-efgh-ijkl' }, { id: 'CVE-2026-9999' }])
+  })
+
+  it("keeps the last Sweep's when today's file could not be read", () => {
+    const threats = [{ id: 'CVE-2026-1001' }, { id: 'CVE-2026-1003' }]
+    attachEpss(threats, null, [
+      { id: 'CVE-2026-1001', epss: { score: 0.2, percentile: 0.95 } },
+      { id: 'CVE-2026-1003' },
+    ])
+    expect(threats).toEqual([
+      { id: 'CVE-2026-1001', epss: { score: 0.2, percentile: 0.95 } },
+      { id: 'CVE-2026-1003' },
+    ])
   })
 })
