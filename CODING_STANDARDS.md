@@ -4,7 +4,7 @@ Judgement calls for review. Linting, types, formatting and tests already cover w
 
 ## Tests
 
-- **A fix's test goes red on the parent commit.** Each `fix:` commit carries a regression test that fails without the fix and passes with it. Check it: run the new or changed test against the commit's parent (`git stash`, or a worktree at `HEAD~1`). A test that passes on both proves nothing about the fix, often because its data makes the old and new behaviour agree. Report it with the data that would tell them apart.
+- **A fix's test goes red on the parent commit.** Each `fix:` commit carries a regression test that fails without the fix and passes with it. Check it: run the new or changed test against the commit's parent (`git stash`, or a worktree at `HEAD~1`). A test that passes on both proves nothing about the fix, often because its data makes the old and new behaviour agree. Report it with the data that would tell them apart. The red counts only when it shows the bug's own symptom: failing on the parent because the export, signature or file the fix adds is missing is red for the wrong reason. When the fix adds the seam its test needs, the commit message shows the original symptom going red some other way (the old code run against the failing input, say). Report a fix whose only red is a missing seam.
 
 ## Domain rules
 
