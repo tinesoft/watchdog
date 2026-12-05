@@ -1,6 +1,6 @@
 # Spec: Exploit likelihood (EPSS) in the Risk order
 
-Status: ready-for-agent
+Status: done
 
 Threats gain an **Exploit likelihood**: FIRST's EPSS probability that a Threat is exploited in the next 30 days (see `GLOSSARY.md`). It ranks the long tail: the Sweep brings about 1,600 critical CVEs a month, most of them 9.x and many tied at 9.8, and today those ties fall back to the publish date. Sorting and display only: the Inbox and the Dog are unchanged.
 
