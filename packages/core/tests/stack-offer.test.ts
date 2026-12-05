@@ -107,6 +107,17 @@ describe('rows against the Stack', () => {
       ['vite@6.0.0', 'in your stack', false, []],
     ])
   })
+
+  it("offers another version of a Stack entry as new when the Scan has that entry's version too", () => {
+    const twoNexts = {
+      tellsDirect: true,
+      deps: [npm('next', '15.1.0', true), npm('next', '14.0.0', true)],
+    }
+    expect(rows(offer(twoNexts, [], ['next@15.1.0']))).toEqual([
+      '[x] direct next@14.0.0 new',
+      '[ ] direct next@15.1.0 in your stack',
+    ])
+  })
 })
 
 describe('the entry a row adds', () => {
@@ -192,6 +203,12 @@ describe('the offer of a Scan of several files', () => {
       '[ ] all golang.org/x/sys@0.20.0 new',
       '[ ] all next@15.1.0 new',
     ]))
+
+  it('counts a package direct in one file and pulled in by another as direct', () => {
+    const pulledIn = { tellsDirect: true, deps: [npm('ms', '2.1.3', false)] }
+    const direct = { tellsDirect: true, deps: [npm('ms', '2.1.3', true)] }
+    expect(toRows([pulledIn, direct])).toEqual(['[x] direct ms@2.1.3 new'])
+  })
 
   it('offers nothing for no files', () => expect(toRows([])).toEqual([]))
 })
