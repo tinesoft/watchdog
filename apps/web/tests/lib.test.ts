@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isAffected } from '@watchdog-sec/core'
+import { isAffected, type Threat } from '@watchdog-sec/core'
 import { seedThreats as seed } from '@watchdog-sec/core/testing'
 
 import { csvCell, issueUrl, toCsv } from '../src/lib/export'
@@ -34,6 +34,14 @@ describe('export', () => {
     const u = new URL(issueUrl('acme/api', 'security, vuln', t, 'https://x')!)
     expect(u.pathname).toBe('/acme/api/issues/new')
     expect(u.searchParams.get('labels')).toBe('security,vuln')
+  })
+  it("says the Threat's Exploit likelihood in the issue body, or that there is none", () => {
+    const body = (v: Threat) =>
+      new URL(issueUrl('acme/api', '', v, 'https://x')!).searchParams.get('body')
+    expect(body({ ...t, epss: { score: 0.9204, percentile: 0.9969 } })).toContain(
+      '- **Exploit likelihood:** 92% · top <1%\n',
+    )
+    expect(body(t)).toContain('- **Exploit likelihood:** no estimate\n')
   })
 })
 

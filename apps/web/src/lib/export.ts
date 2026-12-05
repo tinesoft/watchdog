@@ -1,4 +1,4 @@
-import type { Threat } from '@watchdog-sec/core'
+import { exploitLikelihoodText, type Threat } from '@watchdog-sec/core'
 
 /** Cells that start with = + - @ would run as formulas in a spreadsheet: neutralise them. */
 export const csvCell = (v: unknown): string => {
@@ -47,6 +47,7 @@ export function toMarkdown(v: Threat, link: string): string {
     '',
     `- **Severity:** ${v.severity} (CVSS ${v.cvss.toFixed(1)})`,
     `- **Exploited:** ${v.exploited ? 'yes, listed in CISA KEV' : 'no known exploitation'}`,
+    `- **Exploit likelihood:** ${exploitLikelihoodText(v.epss)}`,
     `- **Product:** ${v.product}`,
   ]
   if (v.affected) lines.push(`- **Affected:** ${v.affected}`)
