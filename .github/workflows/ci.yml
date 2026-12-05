@@ -41,6 +41,9 @@ jobs:
           RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
         run: node tools/check-linear.mjs "$RANGE"
 
+      - name: Check UI copy against GLOSSARY.md
+        run: node tools/check-glossary-copy.mjs
+
       - name: Check release tags match nx.json
         run: node tools/check-release-tags.mjs
 

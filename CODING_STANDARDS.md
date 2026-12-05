@@ -9,6 +9,7 @@ Judgement calls for review. Linting, types, formatting and tests already cover w
 ## Domain rules
 
 - **One rule, every entry point.** A domain rule enforced on one input path is enforced on every path that takes the same value: the add box, a chip, a button, loading saved state, an import, a Page tool and an MCP argument. A Stack entry, for one, is validated and replaced by the same core rules on each. Report a hunk that applies a rule on one path and leaves a parallel path reading the raw value, and name the path.
+- **A changed domain rule is restated nowhere stale.** When a change alters a rule `GLOSSARY.md` defines (Risk, Mine, Exploited, …), the docs that state it follow: `README.md`, `apps/mcp/README.md`, `docs/design/plan.md`. Report each doc that still states the old version, and quote it.
 
 ## Naming
 

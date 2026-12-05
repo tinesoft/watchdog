@@ -16,7 +16,7 @@ _Avoid_: Bulletin, notice
 
 **Exploited**:
 A Threat is Exploited when CISA's Known Exploited Vulnerabilities catalog lists it. No other source sets it.
-_Avoid_: Actively exploited, in the wild, KEV (in UI copy)
+_Avoid_: Actively exploited, in the wild
 
 **Exploit likelihood**:
 FIRST's EPSS estimate of how likely a Threat is to be exploited in the next 30 days, as a probability. Only Threats with a CVE ID have one. Unlike Exploited, it is a forecast, not an observation.
