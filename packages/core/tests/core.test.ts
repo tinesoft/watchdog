@@ -292,14 +292,15 @@ describe('scan matching', () => {
       'package.json',
     )
     const found = matchDeps(deps, threats)
+    // next's Exploit likelihood is in the band, so it ranks above the inspector's higher CVSS.
     expect(found.map(f => f.dep.name)).toEqual([
-      '@modelcontextprotocol/inspector',
       'next',
+      '@modelcontextprotocol/inspector',
       'follow-redirects',
     ])
-    expect(found[0]!.cmd).toBe('npm install @modelcontextprotocol/inspector@0.14.1')
     // 14.1.0 stays on its major: 14.2.25, not 15.2.3.
-    expect(found[1]!.cmd).toBe('npm install next@14.2.25')
+    expect(found[0]!.cmd).toBe('npm install next@14.2.25')
+    expect(found[1]!.cmd).toBe('npm install @modelcontextprotocol/inspector@0.14.1')
   })
   it('does not flag a fixed version', () =>
     expect(

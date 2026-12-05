@@ -17,7 +17,11 @@
       "pkg": "@modelcontextprotocol/inspector",
       "affected": "< 0.14.1",
       "fixed": "0.14.1",
-      "kevAction": null
+      "kevAction": null,
+      "epss": {
+        "score": 0.0623,
+        "percentile": 0.9064
+      }
     },
     {
       "id": "CVE-2025-32711",
@@ -51,7 +55,11 @@
       "pkg": "next",
       "affected": "11.1.4 – 15.2.2",
       "fixed": "12.3.5 · 13.5.9 · 14.2.25 · 15.2.3",
-      "kevAction": null
+      "kevAction": null,
+      "epss": {
+        "score": 0.9204,
+        "percentile": 0.9969
+      }
     },
     {
       "id": "CVE-2024-38063",
@@ -68,7 +76,11 @@
       "pkg": "Windows TCP/IP",
       "affected": "Windows 10, 11, Server 2008–2022 with IPv6",
       "fixed": "August 2024 security update",
-      "kevAction": null
+      "kevAction": null,
+      "epss": {
+        "score": 0.0087,
+        "percentile": 0.8211
+      }
     },
     {
       "id": "CVE-2024-6387",
@@ -85,7 +97,11 @@
       "pkg": "OpenSSH",
       "affected": "8.5p1 – 9.7p1 (glibc Linux)",
       "fixed": "9.8p1",
-      "kevAction": null
+      "kevAction": null,
+      "epss": {
+        "score": 0.4085,
+        "percentile": 0.9738
+      }
     },
     {
       "id": "CVE-2024-24790",
@@ -102,7 +118,11 @@
       "pkg": "stdlib",
       "affected": "< 1.21.11, 1.22.0 – 1.22.3",
       "fixed": "1.21.11 · 1.22.4",
-      "kevAction": null
+      "kevAction": null,
+      "epss": {
+        "score": 0.0213,
+        "percentile": 0.8834
+      }
     },
     {
       "id": "CVE-2024-4577",
@@ -119,7 +139,11 @@
       "pkg": "PHP",
       "affected": "8.1 < 8.1.29 · 8.2 < 8.2.20 · 8.3 < 8.3.8",
       "fixed": "8.1.29 · 8.2.20 · 8.3.8",
-      "kevAction": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable."
+      "kevAction": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.",
+      "epss": {
+        "score": 0.944,
+        "percentile": 0.9998
+      }
     },
     {
       "id": "CVE-2024-3094",
@@ -136,7 +160,11 @@
       "pkg": "xz-utils",
       "affected": "5.6.0, 5.6.1",
       "fixed": "Revert to 5.4.6, or 5.6.2+",
-      "kevAction": null
+      "kevAction": null,
+      "epss": {
+        "score": 0.8412,
+        "percentile": 0.9932
+      }
     },
     {
       "id": "CVE-2024-28849",
@@ -153,7 +181,11 @@
       "pkg": "follow-redirects",
       "affected": "< 1.15.6",
       "fixed": "1.15.6",
-      "kevAction": null
+      "kevAction": null,
+      "epss": {
+        "score": 0.0021,
+        "percentile": 0.5911
+      }
     },
     {
       "id": "CVE-2024-21626",
@@ -170,7 +202,11 @@
       "pkg": "runc",
       "affected": "≤ 1.1.11",
       "fixed": "1.1.12",
-      "kevAction": null
+      "kevAction": null,
+      "epss": {
+        "score": 0.0204,
+        "percentile": 0.8796
+      }
     },
     {
       "id": "CVE-2023-44487",
@@ -187,7 +223,11 @@
       "pkg": "HTTP/2 servers",
       "affected": "Most HTTP/2 implementations",
       "fixed": "Vendor-specific patches",
-      "kevAction": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable."
+      "kevAction": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.",
+      "epss": {
+        "score": 0.8131,
+        "percentile": 0.9917
+      }
     },
     {
       "id": "CVE-2023-4863",
@@ -204,7 +244,11 @@
       "pkg": "libwebp",
       "affected": "< 1.3.2",
       "fixed": "1.3.2",
-      "kevAction": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable."
+      "kevAction": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.",
+      "epss": {
+        "score": 0.2716,
+        "percentile": 0.9655
+      }
     },
     {
       "id": "CVE-2021-44228",
@@ -221,7 +265,11 @@
       "pkg": "org.apache.logging.log4j:log4j-core",
       "affected": "2.0-beta9 – 2.14.1",
       "fixed": "2.17.1 (Java 8+)",
-      "kevAction": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable."
+      "kevAction": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.",
+      "epss": {
+        "score": 0.9447,
+        "percentile": 0.9999
+      }
     }
   ]
 }
