@@ -174,7 +174,7 @@ The sweep (`pnpm nx collect web`) merges these into one list of threats, and eac
 | ------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | Governments / CERTs | CISA KEV, NIST NVD, CERT-FR                                                     | CERT-EU, CSSF, CIRCL                                    |
 | Vendor              | Microsoft MSRC, Spring, Jenkins, Node.js                                        | Oracle, OpenJDK, NGINX, Palo Alto Networks, Sonar       |
-| Advisory database   | GitHub Advisory Database, FIRST EPSS (Exploit likelihood)                       | OSV.dev (used live by Scan), Snyk, Docker Scout, GitLab |
+| Advisory database   | GitHub Advisory Database, FIRST Exploit Prediction Scoring System               | OSV.dev (used live by Scan), Snyk, Docker Scout, GitLab |
 | Security vendor     | Kaspersky, ESET, Sophos, Sonatype, Microsoft Security Blog, Google Project Zero |                                                         |
 | Security news       | BleepingComputer, The Hacker News, SecurityWeek                                 |                                                         |
 

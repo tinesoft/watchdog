@@ -58,7 +58,7 @@ test('sources and field reports pages render', async ({ page }) => {
   await expect(
     page
       .getByRole('region', { name: 'Advisory databases', exact: true })
-      .getByRole('link', { name: /FIRST EPSS .*collected/ }),
+      .getByRole('link', { name: /FIRST Exploit Prediction Scoring System .*collected/ }),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Field reports' }).click()
   await expect(page.getByText('sample reports')).toBeVisible()
