@@ -526,6 +526,12 @@ a:hover {
 .ofname span {
   color: var(--dim);
 }
+/* A long name wraps after its ':' or '/' before it breaks inside a part. */
+.ofname .ofseg {
+  display: inline-block;
+  max-width: 100%;
+  color: inherit;
+}
 .ofmeta {
   flex: none;
   display: flex;
@@ -595,6 +601,10 @@ a:hover {
   .ofrow {
     flex-wrap: wrap;
     row-gap: 2px;
+  }
+  /* The name keeps its line beside the box and wraps there. */
+  .ofname {
+    flex-basis: 0;
   }
   .ofmeta {
     flex: 1 1 100%;

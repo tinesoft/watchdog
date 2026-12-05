@@ -787,10 +787,24 @@ interface OfferMarks {
   unconfirmed: Set<OfferRow['dep']>
 }
 
+/**
+ * A package name and its `version` for a checklist row. A Maven `group:artifact`, a Go module path or
+ * a scoped npm name wraps after its `:` or `/` first, so a narrow row reads `log4j-core` whole rather
+ * than breaking it at its hyphen. A part too long for the row still wraps anywhere.
+ */
+function offerName(name: string, version: string): string {
+  const parts = name.split(/(?<=[:/])(?=.)/)
+  if (parts.length === 1) return esc(name) + version
+  const last = parts.pop()!
+  return [...parts.map(esc), esc(last) + version]
+    .map(p => `<span class="ofseg">${p}</span>`)
+    .join('')
+}
+
 /** One checklist row: a box to tick, or for an entry already in the Stack, no box. Its state is a word. */
 function offerRow(r: OfferRow, i: number, o: OfferView, marks: OfferMarks): string {
   const at = r.entry.lastIndexOf('@')
-  const name = `${esc(r.entry.slice(0, at))}<span>${esc(r.entry.slice(at))}</span>`
+  const name = offerName(r.entry.slice(0, at), `<span>${esc(r.entry.slice(at))}</span>`)
   const severity = marks.severity.get(r.dep)
   const state =
     r.state === 'in your stack'
