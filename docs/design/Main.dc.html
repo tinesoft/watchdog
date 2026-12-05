@@ -1214,7 +1214,7 @@ class Component extends DCLogic {
       toggleOffer: function () { self.setState(ofOpen ? ofClose : { ofOpen: true }); },
       ofFile: ofData.file,
       ofWhy: ofData.tells
-        ? (ofData.pulled ? 'Your Direct dependencies are ticked. The packages they pull in are not, until you tick them.' : 'Every package in a manifest is a Direct dependency, so all are ticked.') + ' A row that replaces a version in your stack starts unticked.'
+        ? (ofData.pulled ? 'Your Direct dependencies are ticked. The packages they pull in are not, until you tick them.' : 'Every package in ' + ofData.file + ' is a Direct dependency, so all are ticked.') + ' A row that replaces a version in your stack starts unticked.'
         : ofData.file + ' doesn’t say which packages are direct, so the vulnerable and Unconfirmed ones are ticked and listed first. A row that replaces a version in your stack starts unticked.',
       ofQ: st.ofQ || '',
       onOfQ: function (e) { self.setState({ ofQ: e.target.value }); },
