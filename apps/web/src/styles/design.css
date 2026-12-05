@@ -384,6 +384,170 @@ a:hover {
   outline: 2px solid var(--lime);
   border-radius: 6px;
 }
+/* Scan to Stack: the checklist opens in place under the Scan's summary line. Each row's state is a word, never colour alone. */
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.btn-g[aria-expanded='true'] {
+  border-color: var(--lime);
+  color: var(--lime);
+  background: var(--sel-bg);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.scan-sum {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px 16px;
+  container-type: inline-size;
+}
+.addstack {
+  position: relative;
+}
+.add-tip {
+  display: none;
+}
+/* A narrow summary keeps one row: the button becomes an icon, its name in a tooltip. */
+@container (max-width: 540px) {
+  .addstack {
+    width: 44px;
+    padding: 0 !important;
+    justify-content: center;
+  }
+  .add-label {
+    display: none;
+  }
+  .addstack .add-tip {
+    display: block;
+    left: auto;
+    right: 0;
+    width: 220px;
+    text-align: left;
+  }
+  .addstack:hover .add-tip,
+  .addstack:focus-visible .add-tip {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+}
+.offer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--lime);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.ofgroup {
+  display: flex;
+  flex-direction: column;
+}
+.ofgh {
+  margin: 0 0 2px;
+  padding: 0 8px;
+  font:
+    600 12px 'JetBrains Mono',
+    monospace;
+  color: var(--muted);
+}
+.ofrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ofrow:hover {
+  background: var(--surface2);
+}
+.ofrow input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--lime);
+  cursor: pointer;
+}
+.ofrow input:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.ofrow-in {
+  cursor: default;
+}
+.ofrow-in:hover {
+  background: none;
+}
+.ofgap {
+  flex: none;
+  width: 18px;
+}
+.ofname {
+  flex: 1 1 auto;
+  min-width: 0;
+  font:
+    500 13px 'JetBrains Mono',
+    monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.ofname span {
+  color: var(--dim);
+}
+.ofmeta {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  font:
+    600 11px 'JetBrains Mono',
+    monospace;
+  white-space: nowrap;
+}
+.of-new {
+  color: var(--dim);
+}
+.of-in {
+  color: var(--lime);
+}
+.of-rep {
+  color: var(--blue);
+}
+.offoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 760px) {
+  .ofrow {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .ofmeta {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    padding-left: 30px;
+    white-space: normal;
+  }
+  .offoot .btn {
+    flex: 1 1 auto;
+  }
+}
 .cmd {
   display: flex;
   align-items: stretch;

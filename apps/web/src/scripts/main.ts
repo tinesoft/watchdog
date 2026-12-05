@@ -6,6 +6,7 @@ import {
   pendingAlerts,
   type Dataset,
   type FieldReport,
+  type OfferRow,
   type SweepStatus,
   type Threat,
   type TriageStatus,
@@ -39,7 +40,9 @@ import {
   labelList,
   load,
   clearedSeen,
+  closedOffer,
   firstSeen,
+  isTicked,
   migrateSeen,
   PAGE,
   rowsCache,
@@ -49,7 +52,9 @@ import {
   type AlertLevel,
   type Data,
   type Ephemeral,
+  type OfferInput,
   type Persisted,
+  type ScanOffer,
   type SettingsTab,
   type Theme,
   type View,
@@ -89,6 +94,7 @@ const e: Ephemeral = {
   scanOsv: false,
   scanBusy: false,
   scan: null,
+  offer: closedOffer(),
   limit: PAGE,
   copiedId: null,
 }
@@ -107,6 +113,7 @@ function ctx(): Ctx {
     e,
     data,
     rows: rows(data.threats?.items ?? noThreats, p),
+    offer: e.offer.open && e.scan?.offer ? e.scan.offer.rows(p.stack) : null,
     now: new Date(),
     theme: theme(),
     version: pkg.version,
@@ -212,9 +219,10 @@ function toast(msg: string): void {
 }
 
 /**
- * The agent's last write, while it can still be undone: `after` is the `Persisted` it left. Persisted
- * is replaced, never mutated, so once `p` is anything else, something else has changed it (the user,
- * another tab, the Inbox settling) and the Undo goes: restoring `before` would roll that back too.
+ * The last undoable write (an agent's, or a Scan's packages added to the Stack), while it can still
+ * be undone: `after` is the `Persisted` it left. Persisted is replaced, never mutated, so once `p`
+ * is anything else, something else has changed it (the user, another tab, the Inbox settling) and
+ * the Undo goes: restoring `before` would roll that back too.
  */
 let undo: { before: Persisted; after: Persisted } | null = null
 let undoTimer = 0
@@ -345,13 +353,21 @@ function setTriage(status: TriageStatus): void {
   if (v) setTriageOf([v.id], p.triage[v.id] === status ? null : status)
 }
 
-/**
- * An agent changed the user's state through a Page tool: save it, and offer an Undo for 8 seconds,
- * or until anything else changes the state. A later write's toast replaces this one, and its Undo.
- */
+/** An agent changed the user's state through a Page tool: save it, with an Undo. */
 function agentWrite(next: UserContext, change: string): void {
+  undoableWrite(
+    { ...p, stack: [...next.stack], triage: { ...next.triage }, notes: { ...next.notes } },
+    `Agent ${change}`,
+  )
+}
+
+/**
+ * Saves `next` and offers an Undo of it for 8 seconds, or until anything else changes the state. A
+ * later undoable write's toast replaces this one, and its Undo.
+ */
+function undoableWrite(next: Persisted, message: string): void {
   const before = p
-  p = { ...p, stack: [...next.stack], triage: { ...next.triage }, notes: { ...next.notes } }
+  p = next
   undo = { before, after: p }
   commit()
   const btn = Object.assign(document.createElement('button'), {
@@ -365,7 +381,7 @@ function agentWrite(next: UserContext, change: string): void {
     commit()
     toast('Undone')
   })
-  undoEl.replaceChildren(`Agent ${change}`, btn)
+  undoEl.replaceChildren(message, btn)
   undoEl.classList.add('on')
   clearTimeout(undoTimer)
   undoTimer = window.setTimeout(dropUndo, 8000)
@@ -410,8 +426,10 @@ async function runScan(): Promise<void> {
   }
   const contents = [{ ...(e.scanFile ? { fileName: e.scanFile } : {}), text: e.scanText }]
   const r = core.dispatch('scan_dependencies', { contents }, sweepData())
+  e.offer = closedOffer()
   const none = () => {
     e.scan = {
+      offer: null,
       deps: 0,
       findings: [],
       unconfirmed: [],
@@ -429,6 +447,7 @@ async function runScan(): Promise<void> {
   if (!deps && !notChecked) return none()
   const threats = data.threats?.items ?? []
   e.scan = {
+    offer: deps ? scanOffer(core, contents, threats, s.files[0]?.format ?? '') : null,
     deps,
     findings: s.findings,
     unconfirmed: s.unconfirmed,
@@ -451,6 +470,56 @@ async function runScan(): Promise<void> {
     e.scanBusy = false
   }
   render()
+}
+
+/**
+ * What a Scan of `contents` offers the Stack. The files are read again only when the checklist first
+ * opens, against the Threats the Scan used.
+ */
+function scanOffer(
+  core: typeof import('@watchdog-sec/core/tools'),
+  contents: { fileName?: string; text: string }[],
+  threats: Threat[],
+  format: string,
+): ScanOffer {
+  let input: OfferInput | null = null
+  let rows: { stack: string[]; rows: OfferRow[] } | null = null
+  const pasted = format.startsWith('*')
+    ? `your ${format.slice(1)} file`
+    : /^(CycloneDX|SPDX)$/.test(format)
+      ? `your ${format} SBOM`
+      : format || 'your file'
+  return {
+    file: e.scanFile || pasted,
+    input: () => (input ??= core.offerOfFiles(core.readContents(contents).read, threats)),
+    rows(stack) {
+      if (rows?.stack !== stack) rows = { stack, rows: core.stackOffer({ ...this.input(), stack }) }
+      return rows.rows
+    },
+    add: (stack, ticked) => core.addOfferToStack(stack, ticked).stack,
+  }
+}
+
+/** The checklist behind "Add to my stack" closes, and forgets its ticks. */
+function closeOffer(): void {
+  e.offer = closedOffer()
+  render()
+}
+
+/**
+ * Adds the ticked rows to the Stack: out go the entries the ticked "replaces" rows replace, in go
+ * the ticked entries. The checklist closes, the user stays on the Scan, and the toast offers Undo.
+ */
+function addOffer(): void {
+  const offer = e.scan?.offer
+  const ticked = ctx().offer?.filter(r => isTicked(r, e.offer)) ?? []
+  if (!offer || !ticked.length) return
+  e.offer = closedOffer()
+  undoableWrite(
+    { ...p, stack: offer.add(p.stack, ticked) },
+    `Added ${ticked.length.toLocaleString('en-US')} to your stack`,
+  )
+  document.getElementById('wd-addstack')?.focus()
 }
 
 /** The largest file the Scan view reads. */
@@ -479,6 +548,7 @@ async function readScanFile(file: File): Promise<void> {
   e.scanFile = file.name
   e.scanHeld = held
   e.scan = null
+  e.offer = closedOffer()
   render()
 }
 
@@ -487,6 +557,7 @@ function clearScanFile(): void {
   e.scanFile = ''
   e.scanHeld = null
   e.scan = null
+  e.offer = closedOffer()
   render()
 }
 
@@ -703,6 +774,18 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
   'alerts-on': () => void toggleAlertsOn(),
   'scan-run': () => void runScan(),
   'scan-clear': clearScanFile,
+  'offer-toggle': () => {
+    if (e.offer.open) closeOffer()
+    else {
+      e.offer = { ...closedOffer(), open: true }
+      render()
+    }
+  },
+  'offer-cancel': () => {
+    closeOffer()
+    document.getElementById('wd-addstack')?.focus()
+  },
+  'offer-add': addOffer,
   'alert-level': a => {
     p = { ...p, alertLevel: a as AlertLevel }
     commit()
@@ -868,6 +951,13 @@ root.addEventListener('keydown', ev => {
 root.addEventListener('change', ev => {
   const el = ev.target as HTMLInputElement
   if (el.dataset.in === 'scan-file' && el.files?.[0]) void readScanFile(el.files[0])
+  if (el.dataset.in === 'offer-tick') {
+    const flipped = new Set(e.offer.flipped)
+    const entry = el.dataset.arg!
+    if (!flipped.delete(entry)) flipped.add(entry)
+    e.offer = { ...e.offer, flipped }
+    render()
+  }
   if (el.dataset.in === 'scan-osv') {
     e.scanOsv = el.checked
     render()

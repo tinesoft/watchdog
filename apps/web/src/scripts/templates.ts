@@ -15,6 +15,7 @@ import {
   versionName,
   type CatalogEntry,
   type EntryVerdict,
+  type OfferRow,
   type SourceGroup,
   type Threat,
   type TriageStatus,
@@ -29,6 +30,8 @@ import {
   type AlertLevel,
   type Data,
   type Ephemeral,
+  isTicked,
+  type OfferView,
   type Persisted,
   type Row,
   type ScanOutcome,
@@ -46,6 +49,8 @@ export interface Ctx {
   version: string
   /** The browser has WebMCP (`document.modelContext`), so this tab offers Page tools. */
   webMcp: boolean
+  /** The Scan's offer to the Stack against the Stack, while its checklist is open; else null. */
+  offer: OfferRow[] | null
 }
 
 const REPO_URL = 'https://github.com/tinesoft/watchdog'
@@ -767,6 +772,77 @@ function scanIntake(c: Ctx): string {
 <textarea id="wd-scan-text" data-in="scan-text" rows="8" spellcheck="false" placeholder="${esc(SAMPLE_SCAN)}" style="width: 100%; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text2); padding: 12px; font: 400 13px 'JetBrains Mono', monospace; resize: vertical">${esc(c.e.scanText)}</textarea>`
 }
 
+const plus =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>'
+
+/** The summary's "Add to my stack" button: it opens and closes the checklist below it. */
+const addStackButton = (open: boolean) =>
+  `<button type="button" id="wd-addstack" class="btn btn-g addstack" data-act="offer-toggle" style="margin-left: auto; flex: none" aria-label="Add to my stack" aria-expanded="${open}" aria-controls="wd-offer">${plus}<span class="add-label">Add to my stack</span><span class="lg-tip add-tip" role="tooltip" aria-hidden="true">Add to my stack: pick which scanned packages the dog should watch.</span></button>`
+
+/** What the checklist's rows say beside each package: its severity, and whether it is Unconfirmed. */
+interface OfferMarks {
+  severity: Map<OfferRow['dep'], string>
+  unconfirmed: Set<OfferRow['dep']>
+}
+
+/** One checklist row: a box to tick, or for an entry already in the Stack, no box. Its state is a word. */
+function offerRow(r: OfferRow, i: number, o: OfferView, marks: OfferMarks): string {
+  const at = r.entry.lastIndexOf('@')
+  const name = `${esc(r.entry.slice(0, at))}<span>${esc(r.entry.slice(at))}</span>`
+  const severity = marks.severity.get(r.dep)
+  const state =
+    r.state === 'in your stack'
+      ? '<span class="of-in">in your stack</span>'
+      : r.state === 'replaces'
+        ? `<span class="of-rep">replaces ${esc(r.replaces.join(', '))}</span>`
+        : '<span class="of-new">new</span>'
+  const meta = `<span class="ofmeta">${severity ? `<span class="ic-${severity}">${severity}</span>` : ''}${marks.unconfirmed.has(r.dep) ? '<span class="unconf">Unconfirmed</span>' : ''}${state}</span>`
+  if (r.state === 'in your stack')
+    return `<div class="ofrow ofrow-in"><span class="ofgap"></span><span class="ofname">${name}</span>${meta}</div>`
+  return `<label class="ofrow"><input type="checkbox" id="wd-of-${i}" data-in="offer-tick" data-arg="${esc(r.entry)}"${isTicked(r, o) ? ' checked' : ''}><span class="ofname">${name}</span>${meta}</label>`
+}
+
+const fmt = (n: number) => n.toLocaleString('en-US')
+
+/**
+ * The checklist behind "Add to my stack", in place under the Scan's summary: the offer's rows as one
+ * list, and the add with its live count.
+ */
+function offerSection(c: Ctx, s: ScanOutcome, rows: OfferRow[]): string {
+  const input = s.offer!.input()
+  const marks: OfferMarks = {
+    severity: new Map(input.findings.map(f => [f.dep, f.threats[0]!.severity] as const)),
+    unconfirmed: new Set(input.unconfirmed.map(u => u.dep)),
+  }
+  const file = s.offer!.file
+  const why = input.tellsDirect
+    ? rows.some(r => r.group === 'pulled in')
+      ? 'Your Direct dependencies are ticked. The packages they pull in are not, until you tick them.'
+      : 'Every package in a manifest is a Direct dependency, so all are ticked.'
+    : `${file.replace(/^your /, 'Your ')} doesn’t say which packages are direct, so the vulnerable and Unconfirmed ones are ticked and listed first.`
+  const count = rows.filter(r => isTicked(r, c.e.offer)).length
+  const groups = [
+    {
+      id: 'wd-offer-all',
+      label:
+        input.tellsDirect && rows.every(r => r.group === 'direct')
+          ? 'Direct dependencies'
+          : 'Packages checked',
+      rows: rows.map((r, i) => [r, i] as const),
+    },
+  ]
+  return `<section id="wd-offer" class="offer" aria-labelledby="wd-offer-h">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 id="wd-offer-h" class="mono" style="margin: 0; font-size: 14px; overflow-wrap: anywhere">Add packages from ${esc(file)} to my stack</h2><span style="font-size: 13px; color: var(--muted)">${esc(why)} A row that replaces a version in your stack starts unticked.</span></div>
+${groups
+  .map(
+    g =>
+      `<div class="ofgroup" role="group" aria-labelledby="${g.id}"><h3 id="${g.id}" class="ofgh">${g.label} · ${fmt(g.rows.length)}</h3><div style="display: flex; flex-direction: column">${g.rows.map(([r, i]) => offerRow(r, i, c.e.offer, marks)).join('')}</div></div>`,
+  )
+  .join('')}
+<div class="offoot"><button type="button" id="wd-offer-cancel" class="btn btn-g" data-act="offer-cancel">Cancel</button><button type="button" id="wd-offer-add" class="btn btn-p" data-act="offer-add"${count ? '' : ' disabled'}>Add ${fmt(count)} to my stack</button></div>
+</section>`
+}
+
 export function scanView(c: Ctx): string {
   const s = c.e.scan
   const critical = s
@@ -778,7 +854,8 @@ export function scanView(c: Ctx): string {
     `<div class="cmd"><code>${esc(text)}</code><button type="button" data-act="copy" data-arg="${esc(text)}" class="mono" style="all: unset; cursor: pointer; border-left: 1px solid var(--line2); background: var(--surface); color: var(--text2); padding: 10px 12px; font: 600 12px 'JetBrains Mono', monospace">Copy</button></div>`
   const results = !s
     ? '<span style="color: var(--muted); font-size: 14px">Results show up here. Drop a file or paste its contents, then press <b>Sniff it</b>.</span>'
-    : `<div class="mono" style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; font-weight: 600"><span>${s.deps} deps scanned</span><span class="${vulnerable ? 'ic-high' : ''}">${vulnerable} vulnerable</span><span class="${critical ? 'ic-critical' : ''}">${critical} critical</span></div>
+    : `<div class="scan-sum"><div class="mono" style="flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; font-weight: 600"><span>${s.deps} deps scanned</span><span class="${vulnerable ? 'ic-high' : ''}">${vulnerable} vulnerable</span><span class="${critical ? 'ic-critical' : ''}">${critical} critical</span></div>${s.offer ? addStackButton(c.e.offer.open) : ''}</div>
+${c.offer ? offerSection(c, s, c.offer) : ''}
 ${s.note ? `<span style="font-size: 13px; color: var(--muted)">${esc(s.note)}</span>` : ''}
 ${s.findings
   .map(
