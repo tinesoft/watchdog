@@ -138,6 +138,39 @@ describe('the OSV.dev opt-in', () => {
   })
 })
 
+describe('a Scan still waiting on OSV.dev', () => {
+  /** A session whose OSV.dev answer waits until `answer()`. */
+  async function waiting() {
+    let answer = () => {}
+    const s = setup({
+      askOsvAbout: () => new Promise(resolve => (answer = () => resolve({ osv: [] }))),
+    })
+    s.scan.setOsv(true)
+    await s.scan.readFile(file('package.json', PACKAGE_JSON))
+    const running = s.scan.run()
+    await Promise.resolve()
+    return { ...s, running, answer: () => answer() }
+  }
+
+  it('is forgotten when a new file arrives, and its answer draws nothing', async () => {
+    const { scan, running, answer } = await waiting()
+    await scan.readFile(file('other.json', '{}'))
+    answer()
+    await running
+    expect(scan.outcome).toBeNull()
+    expect(scan.busy).toBe(false)
+  })
+
+  it('is forgotten on Clear', async () => {
+    const { scan, running, answer } = await waiting()
+    scan.clear()
+    answer()
+    await running
+    expect(scan.outcome).toBeNull()
+    expect(scan.busy).toBe(false)
+  })
+})
+
 describe('the Scan view’s file', () => {
   it('refuses a file too large to scan', async () => {
     const { scan, toasts } = setup()
