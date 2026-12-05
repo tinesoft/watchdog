@@ -34,7 +34,8 @@ export function createUserState(storage: Storage, onChange: () => void): UserSta
   let firstVisit = !storage.getItem(KEY)
   let p = load(storage)
   let threats: Threat[] = []
-  let undo: { p: Persisted; firstVisit: boolean } | null = null
+  /** What an Undo puts back; `saved` is false when storage held no state, as on a first visit. */
+  let undo: { p: Persisted; firstVisit: boolean; saved: boolean } | null = null
 
   /** `next` with the Inbox settled against the known Threats. */
   function settled(next: Persisted): Persisted {
@@ -44,6 +45,14 @@ export function createUserState(storage: Storage, onChange: () => void): UserSta
       return { ...next, ...firstSeen(threats) }
     }
     return migrateSeen(next, threats)
+  }
+
+  /** Settles the Inbox against the known Threats, saving when that changed anything. */
+  function settle(): boolean {
+    const next = settled(p)
+    if (next === p) return false
+    save(storage, (p = next))
+    return true
   }
 
   function change(patch: Partial<Persisted>): void {
@@ -65,16 +74,20 @@ export function createUserState(storage: Storage, onChange: () => void): UserSta
       if (!opts?.quiet) onChange()
     },
     updateUndoable(patch) {
-      const before = { p, firstVisit }
+      const before = { p, firstVisit, saved: storage.getItem(KEY) !== null }
       change(patch)
       undo = before
       onChange()
     },
     undo() {
       if (!undo) return
+      const { saved } = undo
       ;({ p, firstVisit } = undo)
       undo = null
-      save(storage, p)
+      // Nothing was saved before: leave nothing, so a reload is still a first visit.
+      if (saved) save(storage, p)
+      else storage.removeItem(KEY)
+      settle()
       onChange()
     },
     forgetUndo() {
@@ -85,8 +98,7 @@ export function createUserState(storage: Storage, onChange: () => void): UserSta
       firstVisit = true
       storage.removeItem(KEY)
       p = defaults()
-      const next = settled(p)
-      if (next !== p) save(storage, (p = next))
+      settle()
       onChange()
     },
     reloadFromStorage() {
@@ -95,17 +107,12 @@ export function createUserState(storage: Storage, onChange: () => void): UserSta
       // written back (devtools, or a Reset with no data loaded) starts one afresh, as on boot.
       firstVisit = !storage.getItem(KEY)
       p = load(storage)
-      const next = settled(p)
-      if (next !== p) save(storage, (p = next))
+      settle()
       onChange()
     },
     threatsArrived(items) {
       threats = items
-      const next = settled(p)
-      if (next === p) return
-      undo = null
-      p = next
-      save(storage, p)
+      if (settle()) undo = null
     },
   }
 }

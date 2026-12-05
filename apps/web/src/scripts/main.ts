@@ -63,7 +63,7 @@ const toastEl = document.getElementById('wd-toast')!
 const undoEl = document.getElementById('wd-undo')!
 const base = import.meta.env.BASE_URL
 
-const us = createUserState(localStorage, () => render())
+const user = createUserState(localStorage, () => render())
 const e: Ephemeral = {
   view: 'inbox',
   sel: null,
@@ -98,18 +98,18 @@ const data: Data = { threats: null, reports: null, status: null }
 
 const systemTheme = (): Theme =>
   matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
-const theme = (): Theme => us.current.theme ?? systemTheme()
+const theme = (): Theme => user.current.theme ?? systemTheme()
 
 const rows = rowsCache()
 const noThreats: Threat[] = []
 
 function ctx(): Ctx {
   return {
-    p: us.current,
+    p: user.current,
     e,
     data,
-    rows: rows(data.threats?.items ?? noThreats, us.current),
-    offer: e.offer.open && e.scan?.offer ? e.scan.offer.rows(us.current.stack) : null,
+    rows: rows(data.threats?.items ?? noThreats, user.current),
+    offer: e.offer.open && e.scan?.offer ? e.scan.offer.rows(user.current.stack) : null,
     now: new Date(),
     theme: theme(),
     version: pkg.version,
@@ -191,13 +191,13 @@ function render(): void {
 }
 
 /** Saves a change without drawing it, so a text box being typed in keeps its focus. */
-function quietly(patch: Partial<Persisted>): void {
-  us.update(patch, { quiet: true })
+function saveQuietly(patch: Partial<Persisted>): void {
+  user.update(patch, { quiet: true })
   syncUndo()
 }
 
 function setLabels(labels: string[]): void {
-  us.update({ labels: labelList(labels.join(',')).join(',') })
+  user.update({ labels: labelList(labels.join(',')).join(',') })
 }
 
 let toastTimer = 0
@@ -220,7 +220,7 @@ function hideUndo(): void {
 
 /** Hides the Undo toast once another change has dropped its Undo (every render and quiet save). */
 function syncUndo(): void {
-  if (!us.canUndo && undoEl.classList.contains('on')) hideUndo()
+  if (!user.canUndo && undoEl.classList.contains('on')) hideUndo()
 }
 
 async function copy(text: string, what = 'Copied'): Promise<void> {
@@ -268,7 +268,7 @@ const selected = () => ctx().rows.find(r => r.id === e.sel)
  */
 function addToStack(entry: string, from: 'ac' | 'ver' = 'ac'): boolean {
   if (!stackEntry(entry)) return false
-  const r = addStackEntry(us.current.stack, entry)
+  const r = addStackEntry(user.current.stack, entry)
   if ('error' in r) {
     if (from === 'ver') e.versionError = r.error
     else e.acErr = r.error
@@ -282,7 +282,7 @@ function addToStack(entry: string, from: 'ac' | 'ver' = 'ac'): boolean {
     e.acIndex = 0
     e.acErr = ''
   }
-  us.update({ stack: r.stack })
+  user.update({ stack: r.stack })
   if (r.replaced.length)
     toast(
       version
@@ -308,7 +308,7 @@ function focusAct(act: string, arg: string): void {
 /** Commits a Stack edit made by a chip button, keeping keyboard focus in the chips. */
 function chipEdit(stack: string[], name: string): void {
   if (e.versionEdit && !stack.some(x => entryName(x) === e.versionEdit)) closeVersionField()
-  us.update({ stack })
+  user.update({ stack })
   if (stack.some(x => entryName(x) === name)) focusAct('version-edit', name)
   else document.getElementById('wd-stack-add')?.focus()
 }
@@ -325,45 +325,44 @@ function go(view: View): void {
 
 /** Sets the Triage status of the Threats `ids`, or clears it with `null`. */
 function setTriageOf(ids: readonly string[], status: TriageStatus | null): void {
-  us.update({ triage: withTriage(us.current.triage, ids, status) })
+  user.update({ triage: withTriage(user.current.triage, ids, status) })
 }
 
 /** The Triage buttons: a status on the selected Threat, or off when it already has it. */
 function setTriage(status: TriageStatus): void {
   const v = selected()
-  if (v) setTriageOf([v.id], us.current.triage[v.id] === status ? null : status)
+  if (v) setTriageOf([v.id], user.current.triage[v.id] === status ? null : status)
 }
 
 /** An agent changed the user's state through a Page tool: save it, with an Undo. */
 function agentWrite(next: UserContext, change: string): void {
-  us.updateUndoable({
-    stack: [...next.stack],
-    triage: { ...next.triage },
-    notes: { ...next.notes },
-  })
-  offerUndo(`Agent ${change}`)
+  undoable(
+    { stack: [...next.stack], triage: { ...next.triage }, notes: { ...next.notes } },
+    `Agent ${change}`,
+  )
 }
 
 /**
- * Shows the Undo toast for the change just made with `us.updateUndoable`: for 8 seconds, or until
- * another change drops its Undo. A later undoable change's toast replaces this one.
+ * Saves the change with an Undo, and shows `message` with the Undo button: for 8 seconds, or until
+ * another change drops the Undo. A later undoable change's toast replaces this one.
  */
-function offerUndo(message: string): void {
+function undoable(patch: Partial<Persisted>, message: string): void {
+  user.updateUndoable(patch)
   const btn = Object.assign(document.createElement('button'), {
     type: 'button',
     textContent: 'Undo',
   })
   btn.addEventListener('click', () => {
     hideUndo()
-    if (!us.canUndo) return
-    us.undo()
+    if (!user.canUndo) return
+    user.undo()
     toast('Undone')
   })
   undoEl.replaceChildren(message, btn)
   undoEl.classList.add('on')
   clearTimeout(undoTimer)
   undoTimer = window.setTimeout(() => {
-    us.forgetUndo()
+    user.forgetUndo()
     hideUndo()
   }, 8000)
 }
@@ -385,7 +384,7 @@ function importJson(): void {
       toast('That file could not be read')
       return
     }
-    const r = readExport(text, us.current)
+    const r = readExport(text, user.current)
     if (!r.ok) {
       toast(
         r.reason === 'newer'
@@ -395,8 +394,8 @@ function importJson(): void {
       return
     }
     const { stack, triage, notes } = r.counts
-    us.updateUndoable(r.next)
-    offerUndo(
+    undoable(
+      r.next,
       `Imported ${plural(stack, 'Stack entry', 'Stack entries')}, ${plural(triage, 'Triage status', 'Triage statuses')}, ${plural(notes, 'Note')}`,
     )
   }
@@ -511,8 +510,10 @@ function addOffer(): void {
   const ticked = ctx().offer?.filter(r => isTicked(r, e.offer)) ?? []
   if (!offer || !ticked.length) return
   e.offer = closedOffer()
-  us.updateUndoable({ stack: offer.add(us.current.stack, ticked) })
-  offerUndo(`Added ${ticked.length.toLocaleString('en-US')} to your stack`)
+  undoable(
+    { stack: offer.add(user.current.stack, ticked) },
+    `Added ${ticked.length.toLocaleString('en-US')} to your stack`,
+  )
   document.getElementById('wd-addstack')?.focus()
 }
 
@@ -562,10 +563,17 @@ function forgetScan(): void {
 
 /** One notification per new Mine Threat at the user's alert level, never repeated. */
 function notifyNew(): void {
-  if (!us.current.alertsOn || !('Notification' in window) || Notification.permission !== 'granted')
+  if (
+    !user.current.alertsOn ||
+    !('Notification' in window) ||
+    Notification.permission !== 'granted'
+  )
     return
   const c = ctx()
-  const fresh = pendingAlerts(alertList(inbox(c.rows), us.current.alertLevel), us.current.notified)
+  const fresh = pendingAlerts(
+    alertList(inbox(c.rows), user.current.alertLevel),
+    user.current.notified,
+  )
   if (!fresh.length) return
   const top = fresh
     .slice(0, 3)
@@ -580,12 +588,12 @@ function notifyNew(): void {
     e.view = 'stack-feed'
     render()
   }
-  quietly({ notified: [...new Set([...us.current.notified, ...fresh.map(v => v.id)])] })
+  saveQuietly({ notified: [...new Set([...user.current.notified, ...fresh.map(v => v.id)])] })
 }
 
 async function toggleAlertsOn(): Promise<void> {
-  if (us.current.alertsOn) {
-    us.update({ alertsOn: false })
+  if (user.current.alertsOn) {
+    user.update({ alertsOn: false })
     return
   }
   if (!('Notification' in window)) {
@@ -600,7 +608,7 @@ async function toggleAlertsOn(): Promise<void> {
     toast('Notifications are blocked for this site')
     return
   }
-  us.update({ alertsOn: true })
+  user.update({ alertsOn: true })
   notifyNew()
 }
 
@@ -646,7 +654,7 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
   },
   'clear-inbox': () => {
     e.alertsOpen = false
-    us.update(clearedSeen(data.threats?.items ?? []))
+    user.update(clearedSeen(data.threats?.items ?? []))
   },
   triage: a => setTriage(a as TriageStatus),
   copy: a => void copy(a, 'Command copied'),
@@ -679,7 +687,7 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
   issue: () => {
     const v = selected()
     if (!v) return
-    const url = issueUrl(us.current.repo, us.current.labels, v, linkFor(v.id))
+    const url = issueUrl(user.current.repo, user.current.labels, v, linkFor(v.id))
     if (!url) {
       toast('Set a repository (owner/repo) in Settings first')
       e.settingsOpen = true
@@ -694,22 +702,22 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     download('watchdog-threats.csv', 'text/csv', toCsv(filtered(inView(c.rows, e.view), e)))
   },
   'export-json': () => {
-    const { name, text } = writeExport(us.current, new Date())
+    const { name, text } = writeExport(user.current, new Date())
     download(name, 'application/json', text)
   },
   'import-json': importJson,
   reset: () => {
     if (!confirm('Erase your stack, triage statuses, notes and settings from this browser?')) return
-    us.reset()
+    user.reset()
   },
   theme: () => {
-    us.update({ theme: theme() === 'dark' ? 'light' : 'dark' })
+    user.update({ theme: theme() === 'dark' ? 'light' : 'dark' })
   },
   'set-discussions': a => {
-    us.update({ showDiscussions: a === 'on' })
+    user.update({ showDiscussions: a === 'on' })
   },
   'set-theme': a => {
-    us.update({ theme: a as Theme })
+    user.update({ theme: a as Theme })
   },
   'toggle-nav': () => {
     e.mobileNav = !e.mobileNav
@@ -717,23 +725,23 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     render()
   },
   side: () => {
-    us.update({ sideCollapsed: !us.current.sideCollapsed })
+    user.update({ sideCollapsed: !user.current.sideCollapsed })
   },
   preset: a => {
     // A preset is on while its name is in the Stack, with or without versions; off removes them all.
-    const on = us.current.stack.some(x => entryName(x) === a)
-    const { stack } = us.current
-    us.update({ stack: on ? removeStackEntry(stack, a) : withStack(stack, [a]) })
+    const { stack } = user.current
+    const on = stack.some(x => entryName(x) === a)
+    user.update({ stack: on ? removeStackEntry(stack, a) : withStack(stack, [a]) })
   },
   'ac-pick': a => addToStack(a),
   'ac-fill': a => fillAc(a),
   'ac-add': () => pickAc(),
   'label-remove': a => {
-    setLabels(labelList(us.current.labels).filter(x => x !== a))
+    setLabels(labelList(user.current.labels).filter(x => x !== a))
     document.getElementById('wd-labels')?.focus()
   },
-  'stack-remove': a => chipEdit(removeStackEntry(us.current.stack, a), a),
-  'version-remove': a => chipEdit(removeStackEntry(us.current.stack, a), entryName(a)),
+  'stack-remove': a => chipEdit(removeStackEntry(user.current.stack, a), a),
+  'version-remove': a => chipEdit(removeStackEntry(user.current.stack, a), entryName(a)),
   'version-edit': a => {
     closeVersionField()
     e.versionEdit = a
@@ -781,11 +789,11 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     render()
   },
   'offer-select': a => {
-    e.offer = selectOffer(e.scan?.offer?.rows(us.current.stack) ?? [], e.offer, a === 'all')
+    e.offer = selectOffer(e.scan?.offer?.rows(user.current.stack) ?? [], e.offer, a === 'all')
     render()
   },
   'alert-level': a => {
-    us.update({ alertLevel: a as AlertLevel })
+    user.update({ alertLevel: a as AlertLevel })
     notifyNew()
   },
   'open-mcp': () => {
@@ -860,7 +868,7 @@ root.addEventListener('input', ev => {
     case 'note': {
       const v = selected()
       if (v) {
-        quietly({ notes: withNote(us.current.notes, v.id, el.value) })
+        saveQuietly({ notes: withNote(user.current.notes, v.id, el.value) })
       }
       break
     }
@@ -873,13 +881,13 @@ root.addEventListener('input', ev => {
       e.scanFile = ''
       break
     case 'repo':
-      quietly({ repo: el.value })
+      saveQuietly({ repo: el.value })
       break
     case 'label-draft': {
       // A comma ends a label, so pasting "a, b, c" makes three chips.
       const parts = el.value.split(',')
       e.labelDraft = parts.pop()!
-      if (parts.length) setLabels([...labelList(us.current.labels), ...parts])
+      if (parts.length) setLabels([...labelList(user.current.labels), ...parts])
       break
     }
   }
@@ -904,7 +912,7 @@ root.addEventListener('keydown', ev => {
     return
   }
   if (el.dataset.in === 'label-draft') {
-    const labels = labelList(us.current.labels)
+    const labels = labelList(user.current.labels)
     if (ev.key === 'Enter') {
       ev.preventDefault()
       e.labelDraft = ''
@@ -1008,7 +1016,7 @@ addEventListener('hashchange', () => {
 // writes over it on the user's next click.
 addEventListener('storage', ev => {
   if (ev.storageArea !== localStorage || (ev.key !== null && ev.key !== KEY)) return
-  us.reloadFromStorage()
+  user.reloadFromStorage()
 })
 
 /** The Sweep data in memory, as the shared tools answer from it. */
@@ -1035,7 +1043,7 @@ function offerPageTools(): void {
   import('./page-tools')
     .then(m =>
       m.registerPageTools({
-        user: () => us.current,
+        user: () => user.current,
         write: agentWrite,
         data: sweepData,
       }),
@@ -1089,7 +1097,7 @@ async function refresh(): Promise<void> {
   data.reports = reports ?? data.reports ?? { sample: false, collectedAt: null, items: [] }
   data.status = (await fetchStatus()) ?? data.status
   lastFetch = Date.now()
-  us.threatsArrived(data.threats.items)
+  user.threatsArrived(data.threats.items)
   render()
   notifyNew()
   // Cached or fresh, a dataset arrived: the tools can answer now.

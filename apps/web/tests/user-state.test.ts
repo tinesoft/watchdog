@@ -136,6 +136,21 @@ describe('an undoable change', () => {
     expect(saved()).toMatchObject({ seen: ['CVE-2', 'CVE-3'], seenExploited: [] })
   })
 
+  it('undone after the Threats arrived, settles the first visit it puts back', () => {
+    const { us, saved } = setup()
+    us.updateUndoable(imported)
+    us.threatsArrived(THREATS)
+    us.undo()
+    expect(saved()).toMatchObject({ seen: ['CVE-2', 'CVE-3'], seenExploited: [] })
+  })
+
+  it('undone on a first visit before the Threats arrive, leaves nothing saved, so a reload is still one', () => {
+    const { us, storage } = setup()
+    us.updateUndoable(imported)
+    us.undo()
+    expect(storage.getItem(KEY)).toBeNull()
+  })
+
   it('is settled against the Threats already here', () => {
     const { us } = setup({ seen: [], seenExploited: [], stack: [] })
     us.threatsArrived(THREATS)
