@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isMine } from '../src/match.ts'
-import { byRiskOrder, EPSS_BAND, riskOrderText } from '../src/risk.ts'
+import { byRiskOrder, EPSS_BAND, exploitLikelihoodText, riskOrderText } from '../src/risk.ts'
 import type { Threat } from '../src/types.ts'
 
 type Ranked = Pick<Threat, 'id' | 'exploited' | 'cvss' | 'epss' | 'published'> & { mine?: boolean }
@@ -91,6 +91,22 @@ describe('riskOrderText', () => {
     expect(riskOrderText({ mine: false })).toBe(
       'Exploited, then an Exploit likelihood of at least 10%, then CVSS, then Exploit likelihood',
     ))
+})
+
+describe('exploitLikelihoodText', () => {
+  it('gives the score, then the share of scored CVEs at or above it', () => {
+    expect(exploitLikelihoodText({ score: 0.2716, percentile: 0.9655 })).toBe('27% · top 3%')
+  })
+
+  it('says <1% for either figure when it rounds below 1%', () => {
+    expect(exploitLikelihoodText({ score: 0.9204, percentile: 0.9969 })).toBe('92% · top <1%')
+    expect(exploitLikelihoodText({ score: 0.0021, percentile: 0.5911 })).toBe('<1% · top 41%')
+    expect(exploitLikelihoodText({ score: 0.5, percentile: 1 })).toBe('50% · top <1%')
+  })
+
+  it('says there is no estimate when FIRST gives none', () => {
+    expect(exploitLikelihoodText(undefined)).toBe('no estimate')
+  })
 })
 
 describe('isMine', () => {
