@@ -1,4 +1,4 @@
-import type { Threat } from './types.ts'
+import type { ExploitLikelihood, Threat } from './types.ts'
 
 /** The Exploit likelihood (a probability, not a percentile) from which a Threat ranks above CVSS. */
 export const EPSS_BAND = 0.1
@@ -38,4 +38,20 @@ export function riskOrderText({ mine = true }: { mine?: boolean } = {}): string 
     'CVSS',
     'Exploit likelihood',
   ].join(', then ')
+}
+
+/** A share as a whole percentage: "12%", or "<1%" for one that rounds below 1%. */
+export function percentText(share: number): string {
+  const pct = Math.round(share * 100)
+  return pct < 1 ? '<1%' : `${pct}%`
+}
+
+/**
+ * Exploit likelihood for people: "12% · top 5%", the score then the share of scored CVEs at or
+ * above it (`1 − percentile`), or "no estimate" when FIRST gives none.
+ */
+export function exploitLikelihoodText(epss: ExploitLikelihood | undefined): string {
+  return epss
+    ? `${percentText(epss.score)} · top ${percentText(1 - epss.percentile)}`
+    : 'no estimate'
 }

@@ -1,7 +1,7 @@
 import * as z from 'zod/v4'
 import { fixCommands, versionMajor } from '../fixcmd.ts'
 import { isMine, matchStack } from '../match.ts'
-import { byRiskOrder } from '../risk.ts'
+import { byRiskOrder, percentText } from '../risk.ts'
 import { splitStackEntry } from '../stack.ts'
 import type { ExploitLikelihood, FieldReport, Threat } from '../types.ts'
 import { threatUrl } from './site.ts'
@@ -223,18 +223,12 @@ export function byRisk(stack?: readonly string[]) {
   return byRiskOrder<Threat>(stack ? t => isMine(t, stack) : undefined)
 }
 
-/** "12%", or "<1%" for an estimate that would round to nothing. */
-function likelihood(score: number): string {
-  const pct = Math.round(score * 100)
-  return pct === 0 && score > 0 ? '<1%' : `${pct}%`
-}
-
 /** "CVE-… · 9.8 critical · exploit likelihood 12% · Exploited · npm lodash · fixed 4.17.21 · <title>" */
 export function threatLine(t: CompactThreat): string {
   return [
     t.id,
     `${t.cvss.toFixed(1)} ${t.severity}`,
-    ...(t.epss ? [`exploit likelihood ${likelihood(t.epss.score)}`] : []),
+    ...(t.epss ? [`exploit likelihood ${percentText(t.epss.score)}`] : []),
     ...(t.exploited ? ['Exploited'] : []),
     ...(t.mine ? ['Mine'] : []),
     ...(t.unconfirmed ? ['Unconfirmed'] : []),
