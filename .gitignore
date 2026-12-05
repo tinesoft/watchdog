@@ -1,18 +1,29 @@
 .claude/worktrees/
+
 .craftory/state.json
 .craftory/features/
 .craftory/spend/
+
 node_modules
+.pnpm-store/
 dist/
 .astro/
-.nx/
+tmp/
+
+.nx/cache
+.nx/workspace-data
+.nx/migrate-runs
+
 *.tsbuildinfo
+
 test-results/
 playwright-report/
-.pnpm-store/
+
 
 # Written by a Sweep or the seed script
 apps/web/public/data/
 apps/web/public/feed.xml
 
+# System Files
 .DS_Store
+Thumbs.db
