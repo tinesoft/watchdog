@@ -845,7 +845,7 @@ function offerSection(c: Ctx, s: ScanOutcome, rows: OfferRow[]): string {
   const why = input.tellsDirect
     ? rows.some(r => r.group === 'pulled in')
       ? 'Your Direct dependencies are ticked. The packages they pull in are not, until you tick them.'
-      : 'Every package in a manifest is a Direct dependency, so all are ticked.'
+      : `Every package in ${file} is a Direct dependency, so all are ticked.`
     : `${file.replace(/^your /, 'Your ')} doesn’t say which packages are direct, so the vulnerable and Unconfirmed ones are ticked and listed first.`
   const o = c.e.offer
   const count = rows.filter(r => isTicked(r, o)).length

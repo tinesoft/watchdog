@@ -155,6 +155,25 @@ test("a lockfile's Direct dependencies go into the Stack, and Undo takes them ba
   await expect(page.locator('.trow', { hasText: 'CVE-2024-28849' })).toHaveCount(0)
 })
 
+test('a file whose every package is a Direct dependency ticks them all', async ({ page }) => {
+  await page.getByRole('button', { name: 'Scan dependencies' }).click()
+  await drop(
+    page,
+    'go.mod',
+    'module example.com/app\n\ngo 1.22\n\nrequire (\n\tgithub.com/spf13/cobra v1.8.0\n\tgithub.com/gin-gonic/gin v1.9.1\n)\n',
+  )
+  await page.getByRole('button', { name: 'Sniff it' }).click()
+  await page.getByRole('button', { name: 'Add to my stack' }).click()
+
+  const offer = page.getByRole('region', { name: 'Add packages from go.mod to my stack' })
+  await expect(offer).toContainText(
+    'Every package in go.mod is a Direct dependency, so all are ticked.',
+  )
+  // The Go toolchain the go directive names is a Direct dependency too.
+  await expect(offer.getByRole('checkbox', { checked: true })).toHaveCount(3)
+  await expect(offer.getByRole('button', { name: /^Pulled in/ })).toHaveCount(0)
+})
+
 test('Cancel, a new Scan and Clear each close the checklist and drop its ticks', async ({
   page,
 }) => {
