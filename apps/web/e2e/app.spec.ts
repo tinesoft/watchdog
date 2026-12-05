@@ -118,6 +118,35 @@ test('the tab icon turns to the alarm colour while the dog barks, and back', asy
   expect(await icon()).toBe('/watchdog/favicon.svg')
 })
 
+test('the seed data lists in Risk order, tier by tier', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('watchdog:v1', JSON.stringify({ seen: [], stack: ['next'] })),
+  )
+  await page.goto('./')
+  await page.getByRole('button', { name: /^All threats/ }).click()
+  await expect(page.locator('.trow')).toHaveCount(13)
+  expect(await page.locator('.trow').evaluateAll(rows => rows.map(r => r.dataset.arg))).toEqual([
+    // Exploited, by CVSS
+    'CVE-2021-44228',
+    'CVE-2024-4577',
+    'CVE-2023-4863',
+    'CVE-2023-44487',
+    // Mine
+    'CVE-2025-29927',
+    // An Exploit likelihood of at least 10%, above a higher CVSS
+    'CVE-2024-3094',
+    'CVE-2024-6387',
+    // CVSS; the 9.8 tie goes to the higher Exploit likelihood
+    'CVE-2024-24790',
+    'CVE-2024-38063',
+    'CVE-2025-49596',
+    // CVSS 9.3 with no Exploit likelihood still ranks by its CVSS
+    'CVE-2025-32711',
+    'CVE-2024-21626',
+    'CVE-2024-28849',
+  ])
+})
+
 test("a row's accessible name says what each of its tags shows", async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem(
