@@ -85,14 +85,20 @@ export function componentDep(c: SbomComponent): Dep | string {
   return { name: known.name(segments, name), version: version.trim(), eco: known.eco }
 }
 
-/** The Deps of a list of components, with the rest counted as not checked. */
-export function sbomDeps(components: SbomComponent[]): SbomRead {
+/**
+ * The Deps of a list of components, with the rest counted as not checked. With `direct`, each Dep
+ * says whether its component is a Direct dependency.
+ */
+export function sbomDeps<C extends SbomComponent>(
+  components: C[],
+  direct?: (c: C) => boolean,
+): SbomRead {
   const deps: Dep[] = []
   const notChecked: NotChecked = {}
   for (const c of components) {
     const d = componentDep(c)
     if (typeof d === 'string') notChecked[d] = (notChecked[d] ?? 0) + 1
-    else deps.push(d)
+    else deps.push(direct ? { ...d, direct: direct(c) } : d)
   }
   return { deps, notChecked }
 }
@@ -123,18 +129,9 @@ function cycloneDx(text: string): SbomRead {
     components?: CdxComponent[]
   }
   const direct = cdxDirectRefs(j)
-  const deps: Dep[] = []
-  const notChecked: NotChecked = {}
-  const walk = (cs: CdxComponent[] | undefined) => {
-    for (const c of Array.isArray(cs) ? cs : []) {
-      const d = componentDep(c)
-      if (typeof d === 'string') notChecked[d] = (notChecked[d] ?? 0) + 1
-      else deps.push(direct ? { ...d, direct: direct.has(c['bom-ref'] ?? '') } : d)
-      walk(c.components)
-    }
-  }
-  walk(j.components)
-  return { deps, notChecked }
+  const flatten = (cs: CdxComponent[] | undefined): CdxComponent[] =>
+    (Array.isArray(cs) ? cs : []).flatMap(c => [c, ...flatten(c.components)])
+  return sbomDeps(flatten(j.components), direct ? c => direct.has(c['bom-ref'] ?? '') : undefined)
 }
 
 interface SpdxPackage {
