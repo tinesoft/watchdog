@@ -365,9 +365,10 @@ function agentWrite(next: UserContext, change: string): void {
 
 /**
  * Saves `next` and offers an Undo of it for 8 seconds, or until anything else changes the state. A
- * later undoable write's toast replaces this one, and its Undo.
+ * later undoable write's toast replaces this one, and its Undo. `onUndo` puts back anything outside
+ * the state that the write changed.
  */
-function undoableWrite(next: Persisted, message: string): void {
+function undoableWrite(next: Persisted, message: string, onUndo?: () => void): void {
   const before = p
   p = next
   undo = { before, after: p }
@@ -380,6 +381,7 @@ function undoableWrite(next: Persisted, message: string): void {
     if (!undo) return
     p = undo.before
     dropUndo()
+    onUndo?.()
     commit()
     toast('Undone')
   })
@@ -399,22 +401,32 @@ function importJson(): void {
   input.onchange = async () => {
     const file = input.files?.[0]
     if (!file) return
-    const r = readExport(await file.text(), p)
+    let text: string
+    try {
+      text = await file.text()
+    } catch {
+      toast('That file could not be read')
+      return
+    }
+    const r = readExport(text, p)
     if (!r.ok) {
       toast(
         r.reason === 'newer'
-          ? 'This file is from a newer watchdog. Reload the page and try again'
+          ? 'This file is from a newer version of watchdog'
           : 'That file is not a watchdog export',
       )
       return
     }
     // Settle the Inbox cursor first: a later change to the state would drop the Undo.
     const items = data.threats?.items
+    const wasFirstVisit = firstVisit
     firstVisit = false
     const { stack, triage, notes } = r.counts
     undoableWrite(
       items?.length ? migrateSeen(r.next, items) : r.next,
       `Imported ${plural(stack, 'Stack entry', 'Stack entries')}, ${plural(triage, 'Triage status', 'Triage statuses')}, ${plural(notes, 'Note')}`,
+      // Undone before the data arrived: the first visit's Inbox settling must still run.
+      () => (firstVisit = wasFirstVisit),
     )
   }
   input.click()

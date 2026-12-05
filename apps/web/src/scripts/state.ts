@@ -324,8 +324,8 @@ export function readExport(text: string, here: Persisted): ReadExport {
     if (o.format !== 'watchdog') return { ok: false, reason: 'not-export' }
     if (typeof o.version !== 'number') return { ok: false, reason: 'not-export' }
     if (o.version > EXPORT_VERSION) return { ok: false, reason: 'newer' }
-  } else if (!Object.keys(defaults()).some(k => k in o)) {
-    // An export from before the marker: it has at least one field of the stored state.
+  } else if (!('stack' in o)) {
+    // An export from before the marker always holds the Stack, even when it is empty.
     return { ok: false, reason: 'not-export' }
   }
   const read = sanitize(o)
@@ -339,7 +339,7 @@ export function readExport(text: string, here: Persisted): ReadExport {
   const counts = {
     stack: next.stack.length,
     triage: Object.keys(next.triage).length,
-    notes: Object.keys(next.notes).length,
+    notes: Object.values(next.notes).filter(n => n.trim()).length,
   }
   return { ok: true, next, counts }
 }

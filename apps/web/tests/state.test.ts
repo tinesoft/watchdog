@@ -292,6 +292,7 @@ describe('a file that is not an export', () => {
     ['a number', '42'],
     ['text that is not JSON', 'name,version\nreact,19.0.0'],
     ['a file marked as something else', JSON.stringify({ format: 'other', stack: ['x'] })],
+    ['a config file that shares a field name', JSON.stringify({ repo: 'acme/app', labels: 'bug' })],
   ])('is refused: %s', (_, text) =>
     expect(readExport(text, here)).toEqual({ ok: false, reason: 'not-export' }),
   )
@@ -307,3 +308,11 @@ describe('a file that is not an export', () => {
       counts: { stack: 1 },
     }))
 })
+
+it('counts only the Notes that have text', () =>
+  expect(
+    readExport(
+      JSON.stringify({ stack: [], notes: { 'CVE-1': 'Ask ops', 'CVE-2': '' } }),
+      defaults(),
+    ),
+  ).toMatchObject({ ok: true, counts: { notes: 1 } }))

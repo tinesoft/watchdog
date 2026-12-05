@@ -93,7 +93,7 @@ test('an old export imports with the same Stack and Mine', async ({ page }) => {
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(old)),
   })
-  await expect(page.getByText('Imported')).toBeVisible()
+  await expect(page.getByText('Imported 2 Stack entries, 0 Triage statuses, 0 Notes')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(await myStack(page)).toHaveCount(3)
   expect((await saved(page)).stack).toEqual(['log4j', 'windows'])
