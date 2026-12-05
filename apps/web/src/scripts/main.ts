@@ -6,7 +6,6 @@ import {
   pendingAlerts,
   type Dataset,
   type FieldReport,
-  type OfferRow,
   type SweepStatus,
   type Threat,
   type TriageStatus,
@@ -21,6 +20,7 @@ import {
 } from '@watchdog-sec/core'
 import type { SweepData, UserContext } from '@watchdog-sec/core/tools'
 import { registerServiceWorker } from './pwa'
+import { createScanSession } from './scan-session'
 import { createUserState } from './user-state'
 import {
   acMatches,
@@ -39,9 +39,6 @@ import {
   KEY,
   labelList,
   clearedSeen,
-  closedOffer,
-  isTicked,
-  selectOffer,
   PAGE,
   readExport,
   rowsCache,
@@ -50,9 +47,7 @@ import {
   type AlertLevel,
   type Data,
   type Ephemeral,
-  type OfferInput,
   type Persisted,
-  type ScanOffer,
   type SettingsTab,
   type Theme,
   type View,
@@ -84,17 +79,16 @@ const e: Ephemeral = {
   settingsTab: 'appearance',
   mobileNav: false,
   offline: false,
-  scanText: '',
-  scanFile: '',
-  scanHeld: null,
-  scanOsv: false,
-  scanBusy: false,
-  scan: null,
-  offer: closedOffer(),
   limit: PAGE,
   copiedId: null,
 }
 const data: Data = { threats: null, reports: null, status: null }
+const scan = createScanSession({
+  tools: () => import('@watchdog-sec/core/tools'),
+  data: sweepData,
+  toast,
+  onChange: () => render(),
+})
 
 const systemTheme = (): Theme =>
   matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
@@ -109,7 +103,7 @@ function ctx(): Ctx {
     e,
     data,
     rows: rows(data.threats?.items ?? noThreats, user.current),
-    offer: e.offer.open && e.scan?.offer ? e.scan.offer.rows(user.current.stack) : null,
+    scan,
     now: new Date(),
     theme: theme(),
     version: pkg.version,
@@ -402,165 +396,6 @@ function importJson(): void {
   input.click()
 }
 
-/**
- * Scans the dropped or pasted file with the shared Scan, then, when ticked, asks OSV.dev: the page's
- * own request (ADR 0001). The Scan is loaded on first use, so other visitors never download it.
- */
-async function runScan(): Promise<void> {
-  if (!e.scanText.trim()) {
-    toast('Drop a file or paste its contents first')
-    return
-  }
-  let core: typeof import('@watchdog-sec/core/tools')
-  try {
-    core = await import('@watchdog-sec/core/tools')
-  } catch (err) {
-    console.warn('watchdog: could not load the Scan', err)
-    toast('The Scan could not load. Reload the page and try again')
-    return
-  }
-  const contents = [{ ...(e.scanFile ? { fileName: e.scanFile } : {}), text: e.scanText }]
-  const r = core.dispatch('scan_dependencies', { contents }, sweepData())
-  forgetScan()
-  const none = () => {
-    e.scan = {
-      offer: null,
-      deps: 0,
-      findings: [],
-      unconfirmed: [],
-      unconfirmedTotal: 0,
-      osv: null,
-      note: 'No dependencies found. Is this one of the supported files?',
-      notChecked: '',
-    }
-    render()
-  }
-  if ('error' in r) return none()
-  const s = r.structured
-  const deps = s.files.reduce((n, f) => n + f.deps, 0)
-  const notChecked = core.notCheckedLine(s.notChecked.map(f => f.reasons))
-  if (!deps && !notChecked) return none()
-  const threats = data.threats?.items ?? []
-  e.scan = {
-    offer: deps ? scanOffer(core, contents, threats, s.files[0]?.format ?? '') : null,
-    deps,
-    findings: s.findings,
-    unconfirmed: s.unconfirmed,
-    unconfirmedTotal: s.unconfirmedTotal,
-    osv: null,
-    note: `Checked against ${threats.length} threats in today’s feed.`,
-    notChecked,
-  }
-  if (e.scanOsv) {
-    e.scanBusy = true
-    render()
-    const { osv, osvError } = await core.askOsvAbout(contents, threats)
-    e.scan = osvError
-      ? { ...e.scan, note: 'OSV.dev could not be reached, so this is today’s feed only.' }
-      : {
-          ...e.scan,
-          osv,
-          note: `Checked against ${threats.length} threats in today’s feed and OSV.dev.`,
-        }
-    e.scanBusy = false
-  }
-  render()
-}
-
-/**
- * What a Scan of `contents` offers the Stack. The files are read again only when the checklist first
- * opens, against the Threats the Scan used.
- */
-function scanOffer(
-  core: typeof import('@watchdog-sec/core/tools'),
-  contents: { fileName?: string; text: string }[],
-  threats: Threat[],
-  format: string,
-): ScanOffer {
-  let input: OfferInput | null = null
-  let rows: { stack: string[]; rows: OfferRow[] } | null = null
-  const fileLabel = format.startsWith('*')
-    ? `your ${format.slice(1)} file`
-    : /^(CycloneDX|SPDX)$/.test(format)
-      ? `your ${format} SBOM`
-      : format || 'your file'
-  return {
-    file: e.scanFile || fileLabel,
-    input: () => (input ??= core.offerOfFiles(core.readContents(contents).read, threats)),
-    rows(stack) {
-      if (rows?.stack !== stack) rows = { stack, rows: core.stackOffer({ ...this.input(), stack }) }
-      return rows.rows
-    },
-    add: (stack, ticked) => core.addOfferToStack(stack, ticked).stack,
-  }
-}
-
-/** The checklist behind "Add to my stack" closes, and forgets its ticks. */
-function closeOffer(): void {
-  e.offer = closedOffer()
-  render()
-}
-
-/**
- * Adds the ticked rows to the Stack: out go the entries the ticked "replaces" rows replace, in go
- * the ticked entries. The checklist closes, the user stays on the Scan, and the toast offers Undo.
- */
-function addOffer(): void {
-  const offer = e.scan?.offer
-  const ticked = ctx().offer?.filter(r => isTicked(r, e.offer)) ?? []
-  if (!offer || !ticked.length) return
-  e.offer = closedOffer()
-  undoable(
-    { stack: offer.add(user.current.stack, ticked) },
-    `Added ${ticked.length.toLocaleString('en-US')} to your stack`,
-  )
-  document.getElementById('wd-addstack')?.focus()
-}
-
-/** The largest file the Scan view reads. */
-const MAX_SCAN_FILE = 50_000_000
-/** A dropped file over this is kept out of the paste box, which would freeze the tab drawing it. */
-const HOLD_SCAN_FILE = 200_000
-
-async function readScanFile(file: File): Promise<void> {
-  if (file.size > MAX_SCAN_FILE) {
-    toast('That file is too large to scan')
-    return
-  }
-  const text = await file.text()
-  let held: number | null = null
-  if (file.size > HOLD_SCAN_FILE) {
-    try {
-      const { componentCount, readContents } = await import('@watchdog-sec/core/tools')
-      held = componentCount(readContents([{ fileName: file.name, text }]).read)
-    } catch (err) {
-      console.warn('watchdog: could not load the Scan', err)
-      toast('The Scan could not load. Reload the page and try again')
-      return
-    }
-  }
-  setScanFile(text, file.name, held)
-}
-
-function clearScanFile(): void {
-  setScanFile('', '', null)
-}
-
-/** The Scan view's file, in place of the last one, whose Scan it forgets. */
-function setScanFile(text: string, name: string, held: number | null): void {
-  e.scanText = text
-  e.scanFile = name
-  e.scanHeld = held
-  forgetScan()
-  render()
-}
-
-/** The last Scan's results go, and its checklist closes and forgets its ticks. */
-function forgetScan(): void {
-  e.scan = null
-  e.offer = closedOffer()
-}
-
 /** One notification per new Mine Threat at the user's alert level, never repeated. */
 function notifyNew(): void {
   if (
@@ -770,28 +605,21 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     render()
   },
   'alerts-on': () => void toggleAlertsOn(),
-  'scan-run': () => void runScan(),
-  'scan-clear': clearScanFile,
-  'offer-toggle': () => {
-    if (e.offer.open) closeOffer()
-    else {
-      e.offer = { ...closedOffer(), open: true }
-      render()
-    }
-  },
+  'scan-run': () => void scan.run(),
+  'scan-clear': () => scan.clear(),
+  'offer-toggle': () => scan.toggleOffer(),
   'offer-cancel': () => {
-    closeOffer()
+    scan.closeOffer()
     document.getElementById('wd-addstack')?.focus()
   },
-  'offer-add': addOffer,
-  'offer-more': () => {
-    e.offer = { ...e.offer, expanded: !e.offer.expanded }
-    render()
+  'offer-add': () => {
+    const r = scan.add(user.current.stack)
+    if (!r) return
+    undoable({ stack: r.stack }, `Added ${r.added.toLocaleString('en-US')} to your stack`)
+    document.getElementById('wd-addstack')?.focus()
   },
-  'offer-select': a => {
-    e.offer = selectOffer(e.scan?.offer?.rows(user.current.stack) ?? [], e.offer, a === 'all')
-    render()
-  },
+  'offer-more': () => scan.toggleMore(),
+  'offer-select': a => scan.select(a === 'all', user.current.stack),
   'alert-level': a => {
     user.update({ alertLevel: a as AlertLevel })
     notifyNew()
@@ -873,12 +701,10 @@ root.addEventListener('input', ev => {
       break
     }
     case 'offer-q':
-      e.offer = { ...e.offer, q: el.value }
-      render()
+      scan.filterOffer(el.value)
       break
     case 'scan-text':
-      e.scanText = el.value
-      e.scanFile = ''
+      scan.type(el.value)
       break
     case 'repo':
       saveQuietly({ repo: el.value })
@@ -957,18 +783,9 @@ root.addEventListener('keydown', ev => {
 
 root.addEventListener('change', ev => {
   const el = ev.target as HTMLInputElement
-  if (el.dataset.in === 'scan-file' && el.files?.[0]) void readScanFile(el.files[0])
-  if (el.dataset.in === 'offer-tick') {
-    const flipped = new Set(e.offer.flipped)
-    const entry = el.dataset.arg!
-    if (!flipped.delete(entry)) flipped.add(entry)
-    e.offer = { ...e.offer, flipped }
-    render()
-  }
-  if (el.dataset.in === 'scan-osv') {
-    e.scanOsv = el.checked
-    render()
-  }
+  if (el.dataset.in === 'scan-file' && el.files?.[0]) void scan.readFile(el.files[0])
+  if (el.dataset.in === 'offer-tick') scan.tick(el.dataset.arg!)
+  if (el.dataset.in === 'scan-osv') scan.setOsv(el.checked)
 })
 
 root.addEventListener('dragover', ev => {
@@ -978,7 +795,7 @@ root.addEventListener('drop', ev => {
   if (!(ev.target as HTMLElement).closest('[data-drop]')) return
   ev.preventDefault()
   const f = ev.dataTransfer?.files[0]
-  if (f) void readScanFile(f)
+  if (f) void scan.readFile(f)
 })
 
 document.addEventListener('keydown', ev => {

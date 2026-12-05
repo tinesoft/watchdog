@@ -21,6 +21,7 @@ import {
   type TriageStatus,
 } from '@watchdog-sec/core'
 import { esc, safeUrl } from './dom'
+import type { ScanView } from './scan-session'
 import {
   alertList,
   byRisk,
@@ -51,8 +52,8 @@ export interface Ctx {
   version: string
   /** The browser has WebMCP (`document.modelContext`), so this tab offers Page tools. */
   webMcp: boolean
-  /** The Scan's offer to the Stack against the Stack, while its checklist is open; else null. */
-  offer: OfferRow[] | null
+  /** The Scan view's file, run and checklist. */
+  scan: ScanView
 }
 
 const REPO_URL = 'https://github.com/tinesoft/watchdog'
@@ -757,21 +758,21 @@ function dropZone(tag: 'div' | 'label', attrs: string, body: string): string {
 }
 
 /**
- * The Scan view's drop area and paste box. A dropped file too large to draw (`scanHeld`) shows only
+ * The Scan view's drop area and paste box. A dropped file too large to draw (`held`) shows only
  * its name and component count, with a way back to pasting.
  */
 function scanIntake(c: Ctx): string {
-  const held = c.e.scanHeld
+  const held = c.scan.held
   if (held !== null)
     return dropZone(
       'div',
       '',
-      `<b style="color: var(--text)">${esc(c.e.scanFile)}</b><span class="mono" style="font-size: 12px">${held ? `${held.toLocaleString('en-US')} ${held === 1 ? 'component' : 'components'}` : 'No components found'}</span><button type="button" class="btn" data-act="scan-clear">Clear file</button>`,
+      `<b style="color: var(--text)">${esc(c.scan.file)}</b><span class="mono" style="font-size: 12px">${held ? `${held.toLocaleString('en-US')} ${held === 1 ? 'component' : 'components'}` : 'No components found'}</span><button type="button" class="btn" data-act="scan-clear">Clear file</button>`,
     )
-  return `${dropZone('label', ' for="wd-scan-file"', `<b style="color: var(--text)">${c.e.scanFile ? esc(c.e.scanFile) : 'package.json'}</b><span class="mono" style="font-size: 11px; line-height: 1.6">package-lock.json · yarn.lock · pnpm-lock.yaml · bun.lock · requirements.txt · go.mod · Cargo.lock · Gemfile.lock · composer.lock · pom.xml · gradle.lockfile · packages.lock.json · *.csproj · poetry.lock · uv.lock · Pipfile.lock · CycloneDX or SPDX JSON SBOM (bom.json, *.cdx.json, *.spdx.json)</span>`)}
+  return `${dropZone('label', ' for="wd-scan-file"', `<b style="color: var(--text)">${c.scan.file ? esc(c.scan.file) : 'package.json'}</b><span class="mono" style="font-size: 11px; line-height: 1.6">package-lock.json · yarn.lock · pnpm-lock.yaml · bun.lock · requirements.txt · go.mod · Cargo.lock · Gemfile.lock · composer.lock · pom.xml · gradle.lockfile · packages.lock.json · *.csproj · poetry.lock · uv.lock · Pipfile.lock · CycloneDX or SPDX JSON SBOM (bom.json, *.cdx.json, *.spdx.json)</span>`)}
 <input id="wd-scan-file" data-in="scan-file" type="file" style="position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none">
 <label for="wd-scan-text" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Dependency file contents</label>
-<textarea id="wd-scan-text" data-in="scan-text" rows="8" spellcheck="false" placeholder="${esc(SAMPLE_SCAN)}" style="width: 100%; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text2); padding: 12px; font: 400 13px 'JetBrains Mono', monospace; resize: vertical">${esc(c.e.scanText)}</textarea>`
+<textarea id="wd-scan-text" data-in="scan-text" rows="8" spellcheck="false" placeholder="${esc(SAMPLE_SCAN)}" style="width: 100%; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text2); padding: 12px; font: 400 13px 'JetBrains Mono', monospace; resize: vertical">${esc(c.scan.text)}</textarea>`
 }
 
 const plus =
@@ -833,9 +834,11 @@ const OFFER_GROUPS: Record<OfferListGroup['group'], { id: string; label: string 
 /**
  * The checklist behind "Add to my stack", in place under the Scan's summary: a filter, Select all
  * and Select none, the offer's groups (Direct dependencies and the collapsed Pulled in group, or one
- * list), each drawn up to `OFFER_DRAWN` rows, and the add with its live count.
+ * list), each drawn up to `OFFER_DRAWN` rows, and the add with its live count. Nothing while it is closed.
  */
-function offerSection(c: Ctx, s: ScanOutcome, rows: OfferRow[]): string {
+function offerSection(c: Ctx, s: ScanOutcome): string {
+  const rows = c.scan.offerRows(c.p.stack)
+  if (!rows) return ''
   const input = s.offer!.input()
   const marks: OfferMarks = {
     severity: new Map(input.findings.map(f => [f.dep, f.threats[0]!.severity] as const)),
@@ -847,7 +850,7 @@ function offerSection(c: Ctx, s: ScanOutcome, rows: OfferRow[]): string {
       ? 'Your Direct dependencies are ticked. The packages they pull in are not, until you tick them.'
       : `Every package in ${file} is a Direct dependency, so all are ticked.`
     : `${file.replace(/^your /, 'Your ')} doesn’t say which packages are direct, so the vulnerable and Unconfirmed ones are ticked and listed first.`
-  const o = c.e.offer
+  const o = c.scan.offer
   const count = rows.filter(r => isTicked(r, o)).length
   const groups = offerGroups(rows, o)
   const filtered = !!o.q.trim()
@@ -878,7 +881,7 @@ ${groups.map(group).join('')}${none}
 }
 
 export function scanView(c: Ctx): string {
-  const s = c.e.scan
+  const s = c.scan.outcome
   const critical = s
     ? s.findings.filter(f => f.threats.some(t => t.severity === 'critical')).length
     : 0
@@ -888,8 +891,8 @@ export function scanView(c: Ctx): string {
     `<div class="cmd"><code>${esc(text)}</code><button type="button" data-act="copy" data-arg="${esc(text)}" class="mono" style="all: unset; cursor: pointer; border-left: 1px solid var(--line2); background: var(--surface); color: var(--text2); padding: 10px 12px; font: 600 12px 'JetBrains Mono', monospace">Copy</button></div>`
   const results = !s
     ? '<span style="color: var(--muted); font-size: 14px">Results show up here. Drop a file or paste its contents, then press <b>Sniff it</b>.</span>'
-    : `<div class="scan-sum"><div class="mono" style="flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; font-weight: 600"><span>${s.deps} deps scanned</span><span class="${vulnerable ? 'ic-high' : ''}">${vulnerable} vulnerable</span><span class="${critical ? 'ic-critical' : ''}">${critical} critical</span></div>${s.offer ? addStackButton(c.e.offer.open) : ''}</div>
-${c.offer ? offerSection(c, s, c.offer) : ''}
+    : `<div class="scan-sum"><div class="mono" style="flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; font-weight: 600"><span>${s.deps} deps scanned</span><span class="${vulnerable ? 'ic-high' : ''}">${vulnerable} vulnerable</span><span class="${critical ? 'ic-critical' : ''}">${critical} critical</span></div>${s.offer ? addStackButton(c.scan.offer.open) : ''}</div>
+${offerSection(c, s)}
 ${s.note ? `<span style="font-size: 13px; color: var(--muted)">${esc(s.note)}</span>` : ''}
 ${s.findings
   .map(
@@ -916,7 +919,7 @@ ${vulnerable === 0 ? `<div style="border: 1px dashed var(--line2); border-radius
 ${paneScroll(c)}<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; align-items: start">
 <div style="border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 18px; display: flex; flex-direction: column; gap: 14px">
 ${scanIntake(c)}
-<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><label style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text2); min-height: 44px; cursor: pointer"><input type="checkbox" data-in="scan-osv" ${c.e.scanOsv ? 'checked' : ''} style="width: 18px; height: 18px; accent-color: var(--lime)">Check with OSV.dev</label><button type="button" class="btn btn-p" data-act="scan-run" style="margin-left: auto" ${c.e.scanBusy ? 'disabled' : ''}>${c.e.scanBusy ? 'Sniffing…' : 'Sniff it'}</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><label style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text2); min-height: 44px; cursor: pointer"><input type="checkbox" data-in="scan-osv" ${c.scan.osv ? 'checked' : ''} style="width: 18px; height: 18px; accent-color: var(--lime)">Check with OSV.dev</label><button type="button" class="btn btn-p" data-act="scan-run" style="margin-left: auto" ${c.scan.busy ? 'disabled' : ''}>${c.scan.busy ? 'Sniffing…' : 'Sniff it'}</button></div>
 <span style="font-size: 12px; color: var(--dim)">Files are read in your browser. Without the OSV box ticked nothing leaves it. With it, only package names, ecosystems and versions go to api.osv.dev.</span></div>
 <div style="border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 18px; display: flex; flex-direction: column; gap: 12px" aria-live="polite">${results}</div></div></div>`
 }

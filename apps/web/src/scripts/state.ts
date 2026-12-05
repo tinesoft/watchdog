@@ -190,17 +190,6 @@ export interface Ephemeral {
   settingsTab: SettingsTab
   mobileNav: boolean
   offline: boolean
-  scanText: string
-  scanFile: string
-  /**
-   * The component count of a dropped file too large for the paste box: its text stays in
-   * `scanText` but is never drawn. Null when the paste box shows the text.
-   */
-  scanHeld: number | null
-  scanOsv: boolean
-  scanBusy: boolean
-  scan: ScanOutcome | null
-  offer: OfferView
   /** How many rows a Threat list draws; "Show more" raises it by PAGE. */
   limit: number
   /** The Threat ID just copied from the detail pane; its button shows a tick until it clears. */
