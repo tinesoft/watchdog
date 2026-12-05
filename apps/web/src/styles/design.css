@@ -1783,6 +1783,10 @@ a:hover {
   .lg {
     position: static;
   }
+  /* Static, its tip would anchor to the detail pane and open above it, off screen. */
+  .lg.likely-help {
+    position: relative;
+  }
   .lg-tip {
     left: 0;
     right: auto;
