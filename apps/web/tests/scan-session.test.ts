@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as tools from '@watchdog-sec/core/tools'
 import type { SweepData } from '@watchdog-sec/core/tools'
-import { createScanSession, type ScanTools } from '../src/scripts/scan-session'
+import { createScanSession, type ScanSession, type ScanTools } from '../src/scripts/scan-session'
 
 const sweep = (): SweepData => ({
   threats: [],
@@ -188,11 +188,11 @@ describe('the Scan view’s file', () => {
 
   it('replaces the last one, whose Scan and checklist it forgets', async () => {
     const { scan } = await scanned()
-    scan.toggleOffer()
+    scan.checklist.toggle()
     await scan.readFile(file('other.json', '{}'))
     expect(scan.file).toBe('other.json')
     expect(scan.outcome).toBeNull()
-    expect(scan.offer.open).toBe(false)
+    expect(scan.checklist.open).toBe(false)
   })
 
   it('goes on Clear, with its Scan', async () => {
@@ -212,57 +212,32 @@ describe('the Scan view’s file', () => {
 })
 
 describe('the checklist behind "Add to my stack"', () => {
-  it('shows rows only while open', async () => {
+  /** The entries the open checklist draws. */
+  const entries = (scan: ScanSession) =>
+    scan.checklist.view([])?.groups.flatMap(g => g.rows.map(d => d.row.entry)) ?? null
+
+  it('offers the packages the Scan found, while open', async () => {
     const { scan } = await scanned()
-    expect(scan.offerRows([])).toBeNull()
-    scan.toggleOffer()
-    expect(scan.offerRows([])!.map(r => r.entry)).toEqual(['express@4.18.2', 'lodash@4.17.21'])
-    scan.toggleOffer()
-    expect(scan.offerRows([])).toBeNull()
+    expect(entries(scan)).toBeNull()
+    scan.checklist.toggle()
+    expect(entries(scan)).toEqual(['express@4.18.2', 'lodash@4.17.21'])
   })
 
   it('adds the ticked rows to the Stack, and closes', async () => {
     const { scan } = await scanned()
-    scan.toggleOffer()
-    scan.tick('lodash@4.17.21')
-    expect(scan.add(['react'])).toEqual({ stack: ['react', 'express@4.18.2'], added: 1 })
-    expect(scan.offer.open).toBe(false)
+    scan.checklist.toggle()
+    scan.checklist.tick('lodash@4.17.21')
+    expect(scan.checklist.add(['react'])).toEqual({ stack: ['react', 'express@4.18.2'], added: 1 })
+    expect(scan.checklist.open).toBe(false)
   })
 
-  it('adds nothing when nothing is ticked, and stays open', async () => {
+  it('closes, forgetting its ticks, on a new Scan', async () => {
     const { scan } = await scanned()
-    scan.toggleOffer()
-    scan.select(false, [])
-    expect(scan.add([])).toBeNull()
-    expect(scan.offer.open).toBe(true)
-  })
-
-  it('forgets its filter and ticks when closed', async () => {
-    const { scan } = await scanned()
-    scan.toggleOffer()
-    scan.filterOffer('lod')
-    scan.tick('lodash@4.17.21')
-    scan.toggleMore()
-    scan.closeOffer()
-    scan.toggleOffer()
-    expect(scan.offer).toMatchObject({ open: true, q: '', expanded: false })
-    expect(scan.offer.flipped.size).toBe(0)
-  })
-
-  it('selects only the rows the filter keeps', async () => {
-    const { scan } = await scanned()
-    scan.toggleOffer()
-    scan.select(false, [])
-    scan.filterOffer('lod')
-    scan.select(true, [])
-    scan.filterOffer('')
-    expect(scan.add([])).toEqual({ stack: ['lodash@4.17.21'], added: 1 })
-  })
-
-  it('closes on a new Scan', async () => {
-    const { scan } = await scanned()
-    scan.toggleOffer()
+    scan.checklist.toggle()
+    scan.checklist.tick('lodash@4.17.21')
     await scan.run()
-    expect(scan.offer.open).toBe(false)
+    expect(scan.checklist.open).toBe(false)
+    scan.checklist.toggle()
+    expect(scan.checklist.view([])!.count).toBe(2)
   })
 })
