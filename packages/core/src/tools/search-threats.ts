@@ -50,7 +50,11 @@ export const searchThreatsOutput = z.object({
   total: z.number().describe('How many Threats match, over all pages'),
   offset: z.number(),
   truncated: z.boolean().describe('More match than this page holds'),
-  threats: z.array(compactThreatSchema).describe('In Risk order: Exploited, then Mine, then CVSS'),
+  threats: z
+    .array(compactThreatSchema)
+    .describe(
+      'In Risk order: Exploited, then Mine, then an Exploit likelihood of at least 10%, then CVSS, then Exploit likelihood',
+    ),
 })
 
 export const pageSearchThreatsInput = searchThreatsInput.extend({
@@ -68,7 +72,9 @@ export const pageSearchThreatsInput = searchThreatsInput.extend({
 export const pageSearchThreatsOutput = searchThreatsOutput.extend({
   threats: z
     .array(pageCompactThreatSchema)
-    .describe('In Risk order: Exploited, then Mine, then CVSS'),
+    .describe(
+      'In Risk order: Exploited, then Mine, then an Exploit likelihood of at least 10%, then CVSS, then Exploit likelihood',
+    ),
 })
 
 type PageArgs = z.infer<typeof pageSearchThreatsInput>
