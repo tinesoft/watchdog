@@ -41,4 +41,20 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Reading `localStorage` itself throws when the browser blocks storage, and a throw at load
+    // stops the app before it draws. state.ts guards it once, in `browserStorage()`.
+    files: ['apps/web/src/**/*.{ts,astro}'],
+    ignores: ['apps/web/src/scripts/state.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...['localStorage', 'sessionStorage'].map(name => ({
+          name,
+          message:
+            'Use `browserStorage()` from state.ts: reading it throws when the browser blocks storage.',
+        })),
+      ],
+    },
+  },
 )

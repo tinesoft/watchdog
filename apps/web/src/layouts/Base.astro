@@ -34,6 +34,8 @@ const originTrialTokens = (import.meta.env.PUBLIC_ORIGIN_TRIAL_TOKENS ?? '')
     <script is:inline>
       // Set the theme before first paint so a light-theme user never sees a dark flash.
       try {
+        // An inline script imports nothing, and this `try` already catches blocked storage.
+        // eslint-disable-next-line no-restricted-globals
         const s = JSON.parse(localStorage.getItem('watchdog:v1') || '{}')
         const t =
           s.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
