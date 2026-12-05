@@ -141,7 +141,7 @@
         "mode": "collected"
       },
       {
-        "name": "FIRST EPSS (Exploit likelihood)",
+        "name": "FIRST Exploit Prediction Scoring System",
         "url": "https://www.first.org/epss/",
         "host": "first.org",
         "id": "first-epss",
