@@ -18,6 +18,10 @@ _Avoid_: Bulletin, notice
 A Threat is Exploited when CISA's Known Exploited Vulnerabilities catalog lists it. No other source sets it.
 _Avoid_: Actively exploited, in the wild, KEV (in UI copy)
 
+**Exploit likelihood**:
+FIRST's EPSS estimate of how likely a Threat is to be exploited in the next 30 days, as a probability. Only Threats with a CVE ID have one. Unlike Exploited, it is a forecast, not an observation.
+_Avoid_: EPSS (in UI copy), exploitability, likely exploited
+
 **Field report**:
 A security lab's or news outlet's article about a campaign or research. It is not a Threat, but can name the Threats it covers.
 _Avoid_: Blog post, intel, article
@@ -81,7 +85,7 @@ A Threat whose package matches a dependency in a Scan, or a Stack entry with a v
 _Avoid_: Possible match, unchecked match, maybe
 
 **Risk**:
-The order Threats are ranked in: Exploited first, then Mine, then CVSS score.
+The order Threats are ranked in: Exploited first, then Mine, then an Exploit likelihood of at least 10%, then CVSS score, then Exploit likelihood. Threats with no Exploit likelihood come after those with one.
 _Avoid_: Priority, score
 
 ### Agents
