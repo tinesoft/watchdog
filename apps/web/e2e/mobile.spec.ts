@@ -31,6 +31,29 @@ test('the page never scrolls sideways on a phone', async ({ page }) => {
   expect(await overflow()).toBe(0)
 })
 
+test("the Scan's checklist fits a phone: the add button an icon, no sideways scroll", async ({
+  page,
+}) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Open navigation' }).click()
+  await page.getByRole('button', { name: /^Scan dependencies/ }).click()
+  await page
+    .locator('#wd-scan-text')
+    .fill(
+      '{"dependencies":{"org.apache.logging.log4j:log4j-core":"2.14.1","follow-redirects":"1.15.5","next":"15.1.0"}}',
+    )
+  await page.getByRole('button', { name: 'Sniff it' }).click()
+  const open = page.getByRole('button', { name: 'Add to my stack' })
+  await expect(open.locator('.add-label')).toBeHidden()
+  await open.click()
+  await expect(page.getByRole('region', { name: /^Add packages from/ })).toBeVisible()
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0)
+})
+
 test('a Threat row fits a phone: the ID on one line, a readable title, and all three tags', async ({
   page,
 }) => {

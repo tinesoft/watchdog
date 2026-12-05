@@ -6,6 +6,8 @@ import {
   type Category,
   type Dataset,
   type FieldReport,
+  type OfferRow,
+  type StackOfferInput,
   type Severity,
   type SweepStatus,
   type Threat,
@@ -56,7 +58,40 @@ export interface ScanOutcome {
   note: string
   /** The line on the SBOM components the Scan could not check, or '' when there are none. */
   notChecked: string
+  /** What the Scan offers the Stack, or null when it found no packages to offer. */
+  offer: ScanOffer | null
 }
+
+/** The offer's input, less the Stack: see `offerOfFiles`. */
+export type OfferInput = Omit<StackOfferInput, 'stack'>
+
+/** What a Scan offers the Stack behind "Add to my stack". */
+export interface ScanOffer {
+  /** The file's name as the checklist names it. */
+  file: string
+  /** Read on first ask and kept, so a Scan nobody adds from costs nothing more. */
+  input: () => OfferInput
+  /** The checklist's rows against `stack`, worked out again only when the Stack changes. */
+  rows: (stack: string[]) => OfferRow[]
+  /** The Stack with the ticked rows added: see `addOfferToStack`. */
+  add: (stack: string[], ticked: OfferRow[]) => string[]
+}
+
+/**
+ * The checklist behind "Add to my stack", while the Scan is on show. Never persisted: closing it,
+ * a new Scan or Clear puts it back to `closedOffer()`.
+ */
+export interface OfferView {
+  open: boolean
+  /** The entries the user ticked or unticked away from their starting tick. */
+  flipped: ReadonlySet<string>
+}
+
+export const closedOffer = (): OfferView => ({ open: false, flipped: new Set() })
+
+/** Whether a row is ticked now: its starting tick, flipped if the user flipped it. Never "in your stack". */
+export const isTicked = (r: OfferRow, o: OfferView): boolean =>
+  r.state !== 'in your stack' && r.ticked !== o.flipped.has(r.entry)
 
 export interface Ephemeral {
   view: View
@@ -95,6 +130,7 @@ export interface Ephemeral {
   scanOsv: boolean
   scanBusy: boolean
   scan: ScanOutcome | null
+  offer: OfferView
   /** How many rows a Threat list draws; "Show more" raises it by PAGE. */
   limit: number
   /** The Threat ID just copied from the detail pane; its button shows a tick until it clears. */
