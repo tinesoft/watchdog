@@ -182,7 +182,7 @@ export function readScan(text: string, fileName = ''): ScanRead | null {
 const lock =
   (parse: (text: string) => Dep[]) =>
   (text: string): SbomRead => ({ deps: parse(text), notChecked: {} })
-/** A manifest parser: a manifest lists only its project's own packages, so each is direct. */
+/** A manifest parser: a manifest lists only its project's Direct dependencies. */
 const manifest = (parse: (text: string) => Dep[]) =>
   lock(text => parse(text).map(d => ({ ...d, direct: true })))
 
