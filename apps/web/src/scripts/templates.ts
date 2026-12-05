@@ -39,6 +39,68 @@ import {
   type View,
 } from './state'
 
+/**
+ * Every click action a template can name. The `actions` table in main.ts handles exactly these, so a
+ * mistyped name in markup, or a handler no markup names, fails typecheck.
+ */
+export type ActionName =
+  | 'ac-add'
+  | 'ac-fill'
+  | 'ac-pick'
+  | 'add-stack'
+  | 'alert-level'
+  | 'alerts-on'
+  | 'cat'
+  | 'clear-inbox'
+  | 'cleared-only-off'
+  | 'close-detail'
+  | 'close-settings'
+  | 'copy'
+  | 'copy-id'
+  | 'copy-link'
+  | 'copy-md'
+  | 'exploited'
+  | 'export-csv'
+  | 'export-json'
+  | 'go'
+  | 'import-json'
+  | 'issue'
+  | 'lab'
+  | 'label-remove'
+  | 'offer-add'
+  | 'offer-cancel'
+  | 'offer-more'
+  | 'offer-select'
+  | 'offer-toggle'
+  | 'open-alert'
+  | 'open-cve'
+  | 'open-mcp'
+  | 'open-settings'
+  | 'open-webmcp'
+  | 'pick'
+  | 'preset'
+  | 'reset'
+  | 'scan-clear'
+  | 'scan-run'
+  | 'scrim'
+  | 'set-discussions'
+  | 'set-theme'
+  | 'settings-tab'
+  | 'show-cleared'
+  | 'show-more'
+  | 'side'
+  | 'stack-remove'
+  | 'theme'
+  | 'toggle-alerts'
+  | 'toggle-nav'
+  | 'triage'
+  | 'version-edit'
+  | 'version-remove'
+
+/** The `data-act` attribute naming a click action: the only way markup names one. */
+// eslint-disable-next-line no-restricted-syntax -- the one place the attribute is spelled out
+export const act = (name: ActionName): string => `data-act="${name}"`
+
 export interface Ctx {
   p: Persisted
   e: Ephemeral
@@ -60,7 +122,7 @@ export const MCP_README_URL = `${REPO_URL}/blob/develop/apps/mcp/README.md`
  * beside it the 🧪 button opening Settings on the WebMCP tab (`open-webmcp`).
  */
 const mcpLink = `<div class="mcp-row">
-<button type="button" class="mcp-link" data-act="open-mcp" aria-label="Connect Watchdog to your AI Agent (opens the MCP README in a new tab)">
+<button type="button" class="mcp-link" ${act('open-mcp')} aria-label="Connect Watchdog to your AI Agent (opens the MCP README in a new tab)">
 <span class="mcp-scene" aria-hidden="true">
 <svg class="mcp-dog" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 26 L6 15 L7 6 L11 13 L14 7 L16 14 L24 17 Q25.5 18 24.5 19.5 L19 21.5 L12 25 Z"></path><circle class="eye" cx="14.5" cy="16.5" r="1.8" fill="currentColor" stroke="none"></circle><circle cx="25" cy="18.2" r="1.3" fill="currentColor" stroke="none"></circle></svg>
 <svg class="mcp-cord" width="58" height="22" viewBox="0 0 58 22" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="cord-base" d="M3 11 h4 C 14 3, 20 19, 29 11 S 44 3, 51 11 h4" stroke-width="2.2"></path><path class="cord-flow" d="M3 11 h4 C 14 3, 20 19, 29 11 S 44 3, 51 11 h4" stroke-width="2.2"></path><path class="cord-plug" d="M1 8 v6 M57 8 v6" stroke-width="2.4"></path></svg>
@@ -69,7 +131,7 @@ const mcpLink = `<div class="mcp-row">
 <span class="lg-tip mcp-tip" role="tooltip" aria-hidden="true">Connect Watchdog to your AI&nbsp;Agent&nbsp;↗</span>
 </button>
 <span class="mcp-sep" aria-hidden="true"></span>
-<button type="button" class="lab-btn" data-act="open-webmcp" aria-label="Support for experimental WebMCP (opens WebMCP settings)"><span aria-hidden="true">🧪</span><span class="lg-tip lab-tip" role="tooltip" aria-hidden="true">Support for experimental WebMCP</span></button>
+<button type="button" class="lab-btn" ${act('open-webmcp')} aria-label="Support for experimental WebMCP (opens WebMCP settings)"><span aria-hidden="true">🧪</span><span class="lg-tip lab-tip" role="tooltip" aria-hidden="true">Support for experimental WebMCP</span></button>
 </div>`
 const sevShort = { critical: 'CRIT', high: 'HIGH', medium: 'MED' } as const
 const statusLabel: Record<TriageStatus, string> = {
@@ -119,7 +181,7 @@ const copyIdButton = (id: string, done: boolean) => {
   const icon = done
     ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>'
     : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>'
-  return `<button type="button" class="copybtn ${done ? 'copybtn-done' : ''}" data-act="copy-id" aria-label="${esc(label)}" title="${esc(label)}">${icon}</button>`
+  return `<button type="button" class="copybtn ${done ? 'copybtn-done' : ''}" ${act('copy-id')} aria-label="${esc(label)}" title="${esc(label)}">${icon}</button>`
 }
 
 export function inboxOf(rows: Row[]): Row[] {
@@ -160,16 +222,16 @@ function alertsPanel(c: Ctx, items: Row[]): string {
     ? 'On. You hear about new threats in your stack when you open watchdog.'
     : 'Off. Turn on to get a browser notification for new threats in your stack.'
   return `<div role="dialog" aria-label="Alerts" class="pop-in" data-enter="alerts" style="position: absolute; top: calc(100% + 10px); right: 0; width: 380px; max-width: calc(100vw - 24px); background: var(--bg2); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 24px 60px -20px rgba(0,0,0,.55); display: flex; flex-direction: column; overflow: hidden; z-index: 40">
-<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line)"><b style="font-size: 16px">Alerts</b><button type="button" class="btn" data-act="toggle-alerts" aria-label="Close alerts" style="width: 36px; min-height: 36px; padding: 0; color: var(--text2)">${closeIcon(18)}</button></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line)"><b style="font-size: 16px">Alerts</b><button type="button" class="btn" ${act('toggle-alerts')} aria-label="Close alerts" style="width: 36px; min-height: 36px; padding: 0; color: var(--text2)">${closeIcon(18)}</button></div>
 <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--line)">
-<button type="button" role="switch" aria-checked="${c.p.alertsOn}" data-act="alerts-on" style="all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; cursor: pointer; min-height: 44px">
+<button type="button" role="switch" aria-checked="${c.p.alertsOn}" ${act('alerts-on')} style="all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; cursor: pointer; min-height: 44px">
 <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600; color: var(--text)">Browser alerts</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--muted)">${hint}</span></span>
 <span class="sw ${c.p.alertsOn ? 'sw-on' : ''}"><span class="sw-knob"></span></span></button>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: var(--dim)">Alert me about</span>
 <div style="display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg)">${levels
     .map(
       ([k, l]) =>
-        `<button type="button" class="seg ${c.p.alertLevel === k ? 'seg-on' : ''}" data-act="alert-level" data-arg="${k}">${l}</button>`,
+        `<button type="button" class="seg ${c.p.alertLevel === k ? 'seg-on' : ''}" ${act('alert-level')} data-arg="${k}">${l}</button>`,
     )
     .join('')}</div></div></div>
 <div style="display: flex; flex-direction: column; max-height: 300px; overflow-y: auto"><span class="mono" style="padding: 12px 16px 6px; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">New in your stack</span>
@@ -177,10 +239,10 @@ ${items.length === 0 ? '<span style="padding: 10px 16px 18px; font-size: 13px; c
 ${items
   .map(
     v =>
-      `<button type="button" class="alrow" data-act="open-alert" data-arg="${esc(v.id)}"><span class="sev sev-${v.severity}" style="flex: none">${sevShort[v.severity]} ${v.cvss.toFixed(1)}</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span class="mono" style="font-size: 12.5px; font-weight: 600; color: var(--text)">${esc(v.id)}</span><span style="font-size: 13px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${esc(v.title)}</span></span>${v.exploited ? '<span class="kev" style="flex: none">exploited</span>' : ''}</button>`,
+      `<button type="button" class="alrow" ${act('open-alert')} data-arg="${esc(v.id)}"><span class="sev sev-${v.severity}" style="flex: none">${sevShort[v.severity]} ${v.cvss.toFixed(1)}</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span class="mono" style="font-size: 12.5px; font-weight: 600; color: var(--text)">${esc(v.id)}</span><span style="font-size: 13px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${esc(v.title)}</span></span>${v.exploited ? '<span class="kev" style="flex: none">exploited</span>' : ''}</button>`,
   )
   .join('')}</div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line)"><button type="button" class="btn btn-g" data-act="clear-inbox" style="min-height: 38px; font-size: 13px">Mark all as read</button><a href="feed.xml" class="mono" style="font-size: 12.5px">RSS feed ↗</a></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line)"><button type="button" class="btn btn-g" ${act('clear-inbox')} style="min-height: 38px; font-size: 13px">Mark all as read</button><a href="feed.xml" class="mono" style="font-size: 12.5px">RSS feed ↗</a></div>
 <span style="padding: 0 16px 14px; font-size: 12px; line-height: 1.45; color: var(--dim)">Alerts appear when watchdog is open. For alerts while it’s closed, subscribe to the RSS feed.</span></div>`
 }
 
@@ -191,17 +253,17 @@ export function header(c: Ctx): string {
   const icon = (n: 'sun' | 'moon') => icons[n]
   const nav = c.e.mobileNav
   return `<header class="topbar" style="position: relative; z-index: 30; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--glass)">
-<button type="button" class="btn only-mobile" data-act="toggle-nav" aria-label="${nav ? 'Close navigation' : 'Open navigation'}" aria-expanded="${nav}" aria-controls="wd-side" style="width: 44px; padding: 0; color: var(--text2)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${nav ? 'M18 6L6 18M6 6l12 12' : 'M4 6h16M4 12h16M4 18h16'}"></path></svg></button>
-<a href="./" class="brand" data-act="go" data-arg="inbox" style="flex: 0 0 216px; display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text)">${dogMark(hot ? 'mascot-alarm' : '', hot ? 'var(--crit)' : 'var(--lime)')}<span class="mono brand-text" style="font-size: 19px; font-weight: 700; letter-spacing: -0.02em">watchdog</span></a>
+<button type="button" class="btn only-mobile" ${act('toggle-nav')} aria-label="${nav ? 'Close navigation' : 'Open navigation'}" aria-expanded="${nav}" aria-controls="wd-side" style="width: 44px; padding: 0; color: var(--text2)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${nav ? 'M18 6L6 18M6 6l12 12' : 'M4 6h16M4 12h16M4 18h16'}"></path></svg></button>
+<a href="./" class="brand" ${act('go')} data-arg="inbox" style="flex: 0 0 216px; display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text)">${dogMark(hot ? 'mascot-alarm' : '', hot ? 'var(--crit)' : 'var(--lime)')}<span class="mono brand-text" style="font-size: 19px; font-weight: 700; letter-spacing: -0.02em">watchdog</span></a>
 <div class="topsearch" style="position: relative; flex: 1 1 280px; max-width: 560px"><label for="wd-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search CVE, package or product</label>
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="stroke: var(--dim); position: absolute; left: 13px; top: 13px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
 <input id="wd-q" type="search" data-in="q" value="${esc(c.e.q)}" placeholder="Search CVE, package, product…  ( / )" style="min-height: 44px; width: 100%; padding: 0 14px 0 40px; border-radius: 10px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font: 400 14px 'JetBrains Mono', monospace; outline: none"></div>
 <div class="topactions" style="display: flex; align-items: center; gap: 8px; margin-left: auto">${sweepPill(c)}
-<button type="button" class="btn hide-mobile" data-act="theme" aria-label="${c.theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}" title="${c.theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}" style="width: 44px; padding: 0; color: var(--text2)">${c.theme === 'dark' ? icon('sun') : icon('moon')}</button>
-<span style="position: relative; display: inline-flex"><button type="button" class="btn ${c.e.alertsOpen ? 'bell-on' : ''}" data-act="toggle-alerts" aria-label="Alerts" aria-expanded="${c.e.alertsOpen}" title="Alerts" style="width: 44px; padding: 0; color: var(--text2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></button>
+<button type="button" class="btn hide-mobile" ${act('theme')} aria-label="${c.theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}" title="${c.theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}" style="width: 44px; padding: 0; color: var(--text2)">${c.theme === 'dark' ? icon('sun') : icon('moon')}</button>
+<span style="position: relative; display: inline-flex"><button type="button" class="btn ${c.e.alertsOpen ? 'bell-on' : ''}" ${act('toggle-alerts')} aria-label="Alerts" aria-expanded="${c.e.alertsOpen}" title="Alerts" style="width: 44px; padding: 0; color: var(--text2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></button>
 ${count ? `<span class="mono" aria-hidden="true" style="position: absolute; top: 4px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--crit); color: var(--on-accent); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; pointer-events: none">${count}</span>` : ''}
 ${c.e.alertsOpen ? alertsPanel(c, items) : ''}</span>
-<button type="button" class="btn hide-mobile ${c.e.settingsOpen ? 'bell-on' : ''}" data-act="open-settings" aria-label="Settings" aria-haspopup="dialog" title="Settings" style="width: 44px; padding: 0; color: var(--text2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button></div></header>`
+<button type="button" class="btn hide-mobile ${c.e.settingsOpen ? 'bell-on' : ''}" ${act('open-settings')} aria-label="Settings" aria-haspopup="dialog" title="Settings" style="width: 44px; padding: 0; color: var(--text2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button></div></header>`
 }
 
 // ---- sidebar ------------------------------------------------------------
@@ -264,8 +326,8 @@ export function sidebar(c: Ctx): string {
   const barkTitle = hot
     ? `Woof! ${hot} new exploited ${hot === 1 ? 'threat' : 'threats'} in your stack`
     : 'Patrolling. Nothing new in your stack is being exploited'
-  return `${c.e.mobileNav ? '<button type="button" class="nav-backdrop" data-act="toggle-nav" aria-label="Close navigation"></button>' : ''}<nav id="wd-side" data-scroll="side" aria-label="Views" class="side ${collapsed ? 'side-collapsed' : ''} ${c.e.mobileNav ? 'side-open' : ''}" style="border-right: 1px solid var(--line); padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 2px; background: var(--glass2)">
-<div style="display: flex; justify-content: flex-end; padding-bottom: 6px" class="side-top"><button type="button" class="nav side-toggle" data-act="side" aria-label="${collapsed ? 'Expand sidebar' : 'Collapse sidebar'}" aria-expanded="${!collapsed}" title="${collapsed ? 'Expand sidebar' : 'Collapse sidebar'}" style="width: 40px; min-height: 40px; padding: 0; justify-content: center">${collapsed ? icons.sideExpand : icons.sideCollapse}</button></div>
+  return `${c.e.mobileNav ? `<button type="button" class="nav-backdrop" ${act('toggle-nav')} aria-label="Close navigation"></button>` : ''}<nav id="wd-side" data-scroll="side" aria-label="Views" class="side ${collapsed ? 'side-collapsed' : ''} ${c.e.mobileNav ? 'side-open' : ''}" style="border-right: 1px solid var(--line); padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 2px; background: var(--glass2)">
+<div style="display: flex; justify-content: flex-end; padding-bottom: 6px" class="side-top"><button type="button" class="nav side-toggle" ${act('side')} aria-label="${collapsed ? 'Expand sidebar' : 'Collapse sidebar'}" aria-expanded="${!collapsed}" title="${collapsed ? 'Expand sidebar' : 'Collapse sidebar'}" style="width: 40px; min-height: 40px; padding: 0; justify-content: center">${collapsed ? icons.sideExpand : icons.sideCollapse}</button></div>
 ${nav
   .map(n => {
     // With no stack yet, Edit my stack swaps its pencil for the lime dog and shows "!".
@@ -276,12 +338,12 @@ ${nav
     const count = attn
       ? `<span class="n n-new n-attn">!<span class="lg-tip attn-tip" role="tooltip">Set up your stack so the dog can warn you when vulnerabilities targeting what you run are exploited in the wild.</span></span>`
       : `<span class="n ${n.count ? n.ncls : ''}">${n.count}</span>`
-    return `${n.section ? `<div class="mono sec-label" style="font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); padding: 14px 12px 6px">${n.section}</div><div class="sec-div" aria-hidden="true"></div>` : ''}<button type="button" class="nav ${c.e.view === n.key ? 'nav-on' : ''}${attn ? ' nav-attn' : ''}" data-act="go" data-arg="${n.key}" title="${n.label}" aria-label="${aria}"${c.e.view === n.key ? ' aria-current="page"' : ''}><span class="nav-ic">${attn ? icons.attnDog : icons[n.icon]}<span class="nav-dot"></span></span><span class="nav-text">${n.label}</span>${count}</button>`
+    return `${n.section ? `<div class="mono sec-label" style="font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); padding: 14px 12px 6px">${n.section}</div><div class="sec-div" aria-hidden="true"></div>` : ''}<button type="button" class="nav ${c.e.view === n.key ? 'nav-on' : ''}${attn ? ' nav-attn' : ''}" ${act('go')} data-arg="${n.key}" title="${n.label}" aria-label="${aria}"${c.e.view === n.key ? ' aria-current="page"' : ''}><span class="nav-ic">${attn ? icons.attnDog : icons[n.icon]}<span class="nav-dot"></span></span><span class="nav-text">${n.label}</span>${count}</button>`
   })
   .join('')}
-<button type="button" class="side-mini ${hot ? 'barking' : 'calm'}" data-act="go" data-arg="stack-feed" title="${barkTitle}" aria-label="${barkTitle}" style="color: ${dogColor}">${dogFace(30)}${hot ? `<span class="mono bark-count">${hot}</span><span class="mono bark-word">woof!</span>` : ''}</button>
+<button type="button" class="side-mini ${hot ? 'barking' : 'calm'}" ${act('go')} data-arg="stack-feed" title="${barkTitle}" aria-label="${barkTitle}" style="color: ${dogColor}">${dogFace(30)}${hot ? `<span class="mono bark-count">${hot}</span><span class="mono bark-word">woof!</span>` : ''}</button>
 <div class="side-card" style="margin-top: 16px; border: 1px solid ${hot ? 'var(--crit)' : 'var(--line)'}; border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--text2)"><b class="mono" style="font-size: 13px; color: ${hot ? 'var(--crit-t)' : 'var(--lime)'}">${hot ? `// woof! ${hot} exploited` : '// patrolling'}</b><span>${hot ? 'New threats in your stack are being exploited in the wild.' : 'Nothing new in your stack is being exploited.'}</span></div>
-<div class="drawer-extra" style="flex-direction: column; gap: 2px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line)"><button type="button" class="nav" data-act="theme"><span class="nav-ic">${c.theme === 'dark' ? icons.sun : icons.moon}</span><span>${c.theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}</span></button><button type="button" class="nav" data-act="open-settings"><span class="nav-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg></span><span>Settings</span></button><span class="mono wd-sweep-text" style="padding: 10px 12px 0; font-size: 11.5px; color: var(--dim)">${sweepText(c)}</span></div>
+<div class="drawer-extra" style="flex-direction: column; gap: 2px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line)"><button type="button" class="nav" ${act('theme')}><span class="nav-ic">${c.theme === 'dark' ? icons.sun : icons.moon}</span><span>${c.theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}</span></button><button type="button" class="nav" ${act('open-settings')}><span class="nav-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg></span><span>Settings</span></button><span class="mono wd-sweep-text" style="padding: 10px 12px 0; font-size: 11.5px; color: var(--dim)">${sweepText(c)}</span></div>
 ${mcpLink}
 </nav>`
 }
@@ -359,7 +421,7 @@ function rowLabel(v: Row, showDiscussions: boolean): string {
 
 function row(v: Row, selected: boolean, showDiscussions: boolean): string {
   const done = v.status === 'patched' || v.status === 'ignored' || v.status === 'not_affected'
-  return `<button type="button" data-enter="row:${esc(v.id)}" class="trow ${selected ? 'trow-sel' : ''} ${done ? 'trow-done' : ''}" data-act="pick" data-arg="${esc(v.id)}" aria-label="${esc(rowLabel(v, showDiscussions))}">
+  return `<button type="button" data-enter="row:${esc(v.id)}" class="trow ${selected ? 'trow-sel' : ''} ${done ? 'trow-done' : ''}" ${act('pick')} data-arg="${esc(v.id)}" aria-label="${esc(rowLabel(v, showDiscussions))}">
 <span class="trow-ic ic-${v.severity}" style="display: inline-flex; width: 36px; height: 36px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); align-items: center; justify-content: center">${icons[v.threat]}</span>
 <span class="trow-main" style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span class="mono" style="font-size: 13px; font-weight: 600; display: flex; gap: 8px; align-items: center">${esc(v.id)}${v.isNew ? '<span class="newtag">NEW</span>' : ''}</span><span class="trow-title" style="font-size: 15px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${esc(v.title)}</span></span>
 <span class="sev sev-${v.severity}">${sevShort[v.severity]} ${v.cvss.toFixed(1)}</span>
@@ -377,14 +439,14 @@ export function listView(c: Ctx): string {
     }),
   )
   return `<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px"><div><h1 style="margin: 0; font-size: 30px; letter-spacing: -0.03em; line-height: 1.1">${title}</h1><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">${sub}</p></div>
-<div style="display: flex; gap: 8px">${c.e.view === 'inbox' ? '<button type="button" class="btn btn-g" data-act="clear-inbox">Mark all as read</button>' : ''}<button type="button" class="btn btn-g" data-act="export-csv">Export CSV</button></div></div>
+<div style="display: flex; gap: 8px">${c.e.view === 'inbox' ? `<button type="button" class="btn btn-g" ${act('clear-inbox')}>Mark all as read</button>` : ''}<button type="button" class="btn btn-g" ${act('export-csv')}>Export CSV</button></div></div>
 <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><div style="display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2)">${cats
     .map(
       ({ k, n }) =>
-        `<button type="button" class="seg ${c.e.cat === k ? 'seg-on' : ''}" data-act="cat" data-arg="${k}">${catLabel[k]}<span class="mono" style="font-size: 11px; color: var(--dim)">${n}</span></button>`,
+        `<button type="button" class="seg ${c.e.cat === k ? 'seg-on' : ''}" ${act('cat')} data-arg="${k}">${catLabel[k]}<span class="mono" style="font-size: 11px; color: var(--dim)">${n}</span></button>`,
     )
     .join('')}</div>
-<button type="button" class="pick ${c.e.exp ? 'pick-on' : ''}" data-act="exploited" aria-pressed="${c.e.exp}" style="gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--crit)"></span>Exploited only</button>${c.e.clearedOnly ? '<button type="button" class="pick pick-on" data-act="cleared-only-off" aria-label="Not affected by your versions: show all threats again" style="gap: 8px">Not affected by your versions<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>' : ''}<span class="mono" style="margin-left: auto; font-size: 12px; color: var(--dim)">Riskiest first</span></div>
+<button type="button" class="pick ${c.e.exp ? 'pick-on' : ''}" ${act('exploited')} aria-pressed="${c.e.exp}" style="gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--crit)"></span>Exploited only</button>${c.e.clearedOnly ? `<button type="button" class="pick pick-on" ${act('cleared-only-off')} aria-label="Not affected by your versions: show all threats again" style="gap: 8px">Not affected by your versions<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>` : ''}<span class="mono" style="margin-left: auto; font-size: 12px; color: var(--dim)">Riskiest first</span></div>
 ${paneScroll(c)}${shown.length === 0 ? emptyState(c) : ''}
 <div style="display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface)">${shown
     .slice(0, c.e.limit)
@@ -402,20 +464,20 @@ const count = (n: number) => n.toLocaleString('en-US')
 
 function showMore(drawn: number, total: number): string {
   if (drawn >= total) return ''
-  return `<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 0 4px"><button type="button" id="wd-more" class="btn btn-g" data-act="show-more">Show more</button><span class="mono" style="font-size: 12px; color: var(--dim)">Showing ${count(drawn)} of ${count(total)}</span></div>`
+  return `<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 0 4px"><button type="button" id="wd-more" class="btn btn-g" ${act('show-more')}>Show more</button><span class="mono" style="font-size: 12px; color: var(--dim)">Showing ${count(drawn)} of ${count(total)}</span></div>`
 }
 
 /** Under My stack: how many Threats the user's versions cleared, with a way to see them. */
 function clearedLine(rows: Row[]): string {
   const n = rows.filter(v => v.stackMatch.cleared).length
   if (n === 0) return ''
-  return `<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 4px; padding: 10px 0 4px; font-size: 13px; color: var(--muted)"><span>${count(n)} ${n === 1 ? 'threat matches' : 'threats match'} your stack by name, but not the versions you run.</span><button type="button" class="linkbtn" data-act="show-cleared">${n === 1 ? 'Show it' : 'Show them'}</button></div>`
+  return `<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 4px; padding: 10px 0 4px; font-size: 13px; color: var(--muted)"><span>${count(n)} ${n === 1 ? 'threat matches' : 'threats match'} your stack by name, but not the versions you run.</span><button type="button" class="linkbtn" ${act('show-cleared')}>${n === 1 ? 'Show it' : 'Show them'}</button></div>`
 }
 
 function emptyState(c: Ctx): string {
   const msg =
     c.e.view === 'inbox'
-      ? '<b style="color: var(--text)">Inbox zero.</b> Nothing new since you last cleared it. The dog keeps patrolling.<div style="margin-top: 14px"><button type="button" class="btn btn-g" data-act="go" data-arg="all">See all threats</button></div>'
+      ? `<b style="color: var(--text)">Inbox zero.</b> Nothing new since you last cleared it. The dog keeps patrolling.<div style="margin-top: 14px"><button type="button" class="btn btn-g" ${act('go')} data-arg="all">See all threats</button></div>`
       : c.e.view === 'stack-feed' && c.p.stack.length === 0
         ? '<b style="color: var(--text)">Your stack is empty.</b> Tell the dog what you run in <b>Edit my stack</b>.'
         : '<b style="color: var(--text)">Nothing here.</b> No threats match these filters.'
@@ -506,13 +568,13 @@ export function detail(c: Ctx): string {
   const picks = (Object.keys(statusLabel) as TriageStatus[])
     .map(
       k =>
-        `<button type="button" class="pick ${v.status === k ? 'pick-on' : ''}" data-act="triage" data-arg="${k}" aria-pressed="${v.status === k}">${statusLabel[k]}</button>`,
+        `<button type="button" class="pick ${v.status === k ? 'pick-on' : ''}" ${act('triage')} data-arg="${k}" aria-pressed="${v.status === k}">${statusLabel[k]}</button>`,
     )
     .join('')
   const cmdBox = (text: string) =>
-    `<div class="cmd"><code>${esc(text)}</code><button type="button" data-act="copy" data-arg="${esc(text)}" class="mono" style="all: unset; cursor: pointer; border-left: 1px solid var(--line2); background: var(--surface); color: var(--text2); padding: 10px 12px; font: 600 12px 'JetBrains Mono', monospace">Copy</button></div>`
+    `<div class="cmd"><code>${esc(text)}</code><button type="button" ${act('copy')} data-arg="${esc(text)}" class="mono" style="all: unset; cursor: pointer; border-left: 1px solid var(--line2); background: var(--surface); color: var(--text2); padding: 10px 12px; font: 600 12px 'JetBrains Mono', monospace">Copy</button></div>`
   return `<aside aria-label="Threat details" class="panel-in detail-pane" data-enter="detail" data-scroll="detail-${esc(v.id)}" style="flex: 1 1 380px; max-width: 460px; min-width: 0; border-left: 1px solid var(--line); background: var(--bg2); padding: 20px 22px 40px; display: flex; flex-direction: column; gap: 18px">
-<div style="display: flex; justify-content: space-between; align-items: center"><span class="mono" style="font-size: 12px; color: var(--lime); letter-spacing: .12em; text-transform: uppercase">under the magnifier</span><button type="button" class="btn" data-act="close-detail" aria-label="Close details" style="width: 44px; padding: 0; color: var(--text2)">${closeIcon()}</button></div>
+<div style="display: flex; justify-content: space-between; align-items: center"><span class="mono" style="font-size: 12px; color: var(--lime); letter-spacing: .12em; text-transform: uppercase">under the magnifier</span><button type="button" class="btn" ${act('close-detail')} aria-label="Close details" style="width: 44px; padding: 0; color: var(--text2)">${closeIcon()}</button></div>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span class="mono" style="font-size: 21px; font-weight: 700; min-width: 0; overflow-wrap: anywhere">${esc(v.id)}</span>${copyIdButton(v.id, c.e.copiedId === v.id)}</span><h2 style="margin: 0; font-size: 19px; line-height: 1.3">${esc(v.title)}</h2></div>
 <div style="display: flex; flex-direction: column; gap: 8px" class="ic-${v.severity}"><div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted)"><span>CVSS base score · ${esc(v.published)}</span><b class="mono ic-${v.severity}" style="font-size: 26px">${v.cvss.toFixed(1)}</b></div><div style="height: 8px; border-radius: 4px; background: var(--line); overflow: hidden"><div style="height: 100%; width: ${Math.round(v.cvss * 10)}%; background: currentColor; border-radius: 4px"></div></div></div>
 ${v.exploited ? `<div style="border: 1px solid var(--crit); background: var(--crit-bg); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px"><span class="kev">exploited in the wild</span><span style="font-size: 14px; color: var(--crit-soft)">Listed in CISA’s KEV catalog. Required action: ${esc(v.kevAction ?? 'See the KEV entry.')}</span></div>` : ''}
@@ -521,7 +583,7 @@ ${yourVersionBox(v)}<div style="border: 1px solid var(--line); border-radius: 12
 <dl style="margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 13px"><dt style="color: var(--dim)">Package</dt><dd class="mono" style="margin: 0">${esc(product)}</dd><dt style="color: var(--dim)">Affected</dt><dd class="mono" style="margin: 0; color: var(--high-t)">${esc(v.affected ?? 'See advisory')}</dd><dt style="color: var(--dim)">Fixed in</dt><dd class="mono" style="margin: 0; color: var(--lime)">${esc(v.fixed ?? 'See advisory')}</dd></dl>${cmds.map(c => `<span class="mono" style="font-size: 12px; color: var(--dim)">${esc(c.label)}</span>${cmdBox(c.cmd)}`).join('')}</div>
 ${advisoriesBox(v)}${discussionsBox(v, c.p.showDiscussions)}<div style="border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px"><span class="mono" style="font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim)">Your triage</span><div style="display: flex; flex-wrap: wrap; gap: 6px">${picks}</div>
 <label for="wd-note" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Notes</label><textarea id="wd-note" data-in="note" rows="2" placeholder="Notes: where it runs, owner, ticket…" style="width: 100%; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); padding: 10px 12px; font: 400 13px 'JetBrains Mono', monospace; resize: vertical">${esc(c.p.notes[v.id] ?? '')}</textarea></div>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><button type="button" class="btn btn-p" data-act="issue">Open GitHub issue</button><button type="button" class="btn btn-g" data-act="copy-md">Copy as Markdown</button><button type="button" class="btn btn-g" data-act="copy-link">Copy link</button>${v.stackMatch.entries.length ? '' : '<button type="button" class="btn btn-g" data-act="add-stack">Add to my stack</button>'}</div></aside>`
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><button type="button" class="btn btn-p" ${act('issue')}>Open GitHub issue</button><button type="button" class="btn btn-g" ${act('copy-md')}>Copy as Markdown</button><button type="button" class="btn btn-g" ${act('copy-link')}>Copy link</button>${v.stackMatch.entries.length ? '' : `<button type="button" class="btn btn-g" ${act('add-stack')}>Add to my stack</button>`}</div></aside>`
 }
 
 // ---- stack --------------------------------------------------------------
@@ -589,7 +651,7 @@ ${paneScroll(c)}<div style="border: 1px solid var(--line); border-radius: 14px; 
 <div style="display: flex; flex-wrap: wrap; gap: 8px">${presets
     .map(([label, name]) => {
       const on = c.p.stack.some(x => entryName(x) === name)
-      return `<button type="button" class="preset ${on ? 'preset-on' : ''}" data-act="preset" data-arg="${esc(name)}" aria-pressed="${on}">${on ? '✓' : '+'} ${label}</button>`
+      return `<button type="button" class="preset ${on ? 'preset-on' : ''}" ${act('preset')} data-arg="${esc(name)}" aria-pressed="${on}">${on ? '✓' : '+'} ${label}</button>`
     })
     .join('')}</div>
 <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px"><label for="wd-stack-add" style="font-size: 14px; font-weight: 600; color: var(--text)">Not in the list? Add anything you run</label>
@@ -600,11 +662,11 @@ ${
     ? `<div id="wd-ac-list" role="listbox" aria-label="Suggestions" class="pop-in" data-enter="ac" style="position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 25; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.55); padding: 6px; display: flex; flex-direction: column">${m
         .map(
           (x, i) =>
-            `<button type="button" role="option" aria-selected="${i === idx}" class="acopt ${i === idx ? 'acopt-on' : ''}" data-act="${x.fill ? 'ac-fill' : 'ac-pick'}" data-arg="${esc(x.label)}"><span style="flex: 1; min-width: 0; font: 500 14px 'JetBrains Mono', monospace; color: var(--text)">${esc(x.label)}</span><span class="mono" style="flex: none; font-size: 11px; color: var(--dim); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 7px">${esc(x.kind)}</span></button>`,
+            `<button type="button" role="option" aria-selected="${i === idx}" class="acopt ${i === idx ? 'acopt-on' : ''}" ${act(x.fill ? 'ac-fill' : 'ac-pick')} data-arg="${esc(x.label)}"><span style="flex: 1; min-width: 0; font: 500 14px 'JetBrains Mono', monospace; color: var(--text)">${esc(x.label)}</span><span class="mono" style="flex: none; font-size: 11px; color: var(--dim); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 7px">${esc(x.kind)}</span></button>`,
         )
         .join('')}</div>`
     : ''
-}</div><button type="button" class="btn btn-p" data-act="ac-add">Add</button></div>
+}</div><button type="button" class="btn btn-p" ${act('ac-add')}>Add</button></div>
 ${c.e.acErr ? `<span class="ac-err" role="alert">${esc(c.e.acErr)}</span>` : ''}
 <span style="font-size: 12px; color: var(--dim)">Press Enter or Add. ↑ and ↓ pick a suggestion. A name is matched as a whole word in threat titles, products and packages. Add @ and the version you run, like next@15.1.0, and threats that don't affect it leave My stack. After @, suggestions are exact package names: only those get their version checked.</span></div>
 <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px"><span style="font-size: 14px; font-weight: 600; color: var(--text)">In your stack <span class="mono" style="font-weight: 400; color: var(--dim)">${c.p.stack.length}</span></span>
@@ -632,14 +694,14 @@ function stackChip(e: Ephemeral, name: string, versions: string[]): string {
   const pills = versions
     .map(
       v =>
-        `<span class="sver">${esc(v)}<button type="button" class="sbtn sbtn-x" data-act="version-remove" data-arg="${esc(`${name}@${v}`)}" aria-label="Remove version ${esc(v)} of ${n}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></span>`,
+        `<span class="sver">${esc(v)}<button type="button" class="sbtn sbtn-x" ${act('version-remove')} data-arg="${esc(`${name}@${v}`)}" aria-label="Remove version ${esc(v)} of ${n}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></span>`,
     )
     .join('')
   const field =
     e.versionEdit === name
       ? `<label for="wd-ver" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Version of ${n} you run</label><input id="wd-ver" class="sver-in" data-in="ver" value="${esc(e.versionDraft)}" placeholder="15.1.0" autocomplete="off">`
-      : `<button type="button" class="sbtn" data-act="version-edit" data-arg="${n}" aria-label="Add a version of ${n}">+ version</button>`
-  return `<span class="schip"><span style="padding-right: 2px">${n}</span>${pills}${field}<button type="button" class="sbtn sbtn-x" data-act="stack-remove" data-arg="${n}" aria-label="Remove ${n}${versions.length ? ' and its versions' : ''}">${closeIcon(14)}</button></span>`
+      : `<button type="button" class="sbtn" ${act('version-edit')} data-arg="${n}" aria-label="Add a version of ${n}">+ version</button>`
+  return `<span class="schip"><span style="padding-right: 2px">${n}</span>${pills}${field}<button type="button" class="sbtn sbtn-x" ${act('stack-remove')} data-arg="${n}" aria-label="Remove ${n}${versions.length ? ' and its versions' : ''}">${closeIcon(14)}</button></span>`
 }
 
 // ---- sources ------------------------------------------------------------
@@ -700,8 +762,8 @@ export function reportsView(c: Ctx): string {
   const shown = items.filter(r => c.e.lab === 'all' || r.key === c.e.lab)
   const known = new Set(c.rows.map(r => r.id))
   const chip = (k: string, label: string, n: number) =>
-    `<button type="button" class="seg ${c.e.lab === k ? 'seg-on' : ''}" data-act="lab" data-arg="${esc(k)}">${esc(label)}<span class="mono" style="font-size: 11px; color: var(--dim)">${n}</span></button>`
-  return `<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px"><div><h1 style="margin: 0; font-size: 30px; letter-spacing: -0.03em">Field reports</h1><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">Research from antivirus vendors and security labs, linked to the threats it covers.</p></div><a href="#" data-act="go" data-arg="sources" class="mono" style="font-size: 13px">Lab feeds in Sources →</a></div>
+    `<button type="button" class="seg ${c.e.lab === k ? 'seg-on' : ''}" ${act('lab')} data-arg="${esc(k)}">${esc(label)}<span class="mono" style="font-size: 11px; color: var(--dim)">${n}</span></button>`
+  return `<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px"><div><h1 style="margin: 0; font-size: 30px; letter-spacing: -0.03em">Field reports</h1><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">Research from antivirus vendors and security labs, linked to the threats it covers.</p></div><a href="#" ${act('go')} data-arg="sources" class="mono" style="font-size: 13px">Lab feeds in Sources →</a></div>
 ${d?.sample ? '<div style="border: 1px solid var(--lime); background: var(--sel-bg); border-radius: 12px; padding: 12px 14px; font-size: 14px; color: var(--text2)">These are <b style="color: var(--text)">sample reports</b>. The daily sweep fills this page with the last three weeks of posts from each lab’s feed.</div>' : ''}
 <div style="display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); align-self: flex-start">${chip('all', 'All labs', items.length)}${labs.map(([k, l]) => chip(k, SHORT[k] ?? l, items.filter(r => r.key === k).length)).join('')}</div>
 ${paneScroll(c)}<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px">${shown
@@ -723,7 +785,7 @@ ${paneScroll(c)}<div style="display: grid; grid-template-columns: repeat(auto-fi
           .toUpperCase(),
       )}</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 600; color: var(--text2)">${esc(r.lab)}</span><span class="mono" style="font-size: 12px; color: var(--dim)">${esc(r.date)}</span></span></div>
 <h2 style="margin: 0; font-size: 17px; line-height: 1.35">${esc(r.title)}</h2><p style="margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted)">${esc(r.summary)}</p>
-${r.cves.length ? `<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="font-size: 12px; color: var(--dim)">Covers</span>${r.cves.map(id => (known.has(id) ? `<button type="button" class="cvechip cvechip-feed" data-act="open-cve" data-arg="${esc(id)}" title="Open in watchdog">${esc(id)}</button>` : `<span class="cvechip" title="Not in the current feed">${esc(id)}</span>`)).join('')}</div>` : ''}
+${r.cves.length ? `<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="font-size: 12px; color: var(--dim)">Covers</span>${r.cves.map(id => (known.has(id) ? `<button type="button" class="cvechip cvechip-feed" ${act('open-cve')} data-arg="${esc(id)}" title="Open in watchdog">${esc(id)}</button>` : `<span class="cvechip" title="Not in the current feed">${esc(id)}</span>`)).join('')}</div>` : ''}
 <a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener" class="mono" style="margin-top: auto; font-size: 13px; align-self: flex-start; padding: 8px 0">Read on ${esc(site)} ↗</a></article>`
     })
     .join('')}</div></div>`
@@ -742,7 +804,7 @@ function unconfirmedSection(s: ScanOutcome): string {
 ${s.unconfirmed
   .map(
     u => `<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line)"><span class="mono" style="font-weight: 600; font-size: 14px">${esc(u.dep.name)} <span style="color: var(--dim)">${esc(u.dep.version)}</span></span>
-${u.threats.map(t => `<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><button type="button" class="sev sev-${t.severity}" data-act="open-cve" data-arg="${esc(t.id)}" style="all: unset; cursor: pointer; box-sizing: border-box" title="${esc(t.title)}"><span class="sev sev-${t.severity}">${esc(t.id)}</span></button><span style="font-size: 13px; color: var(--muted)">${t.fixed ? `Fixed: ${esc(t.fixed)}` : 'No fix listed'}</span></div>`).join('')}</div>`,
+${u.threats.map(t => `<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><button type="button" class="sev sev-${t.severity}" ${act('open-cve')} data-arg="${esc(t.id)}" style="all: unset; cursor: pointer; box-sizing: border-box" title="${esc(t.title)}"><span class="sev sev-${t.severity}">${esc(t.id)}</span></button><span style="font-size: 13px; color: var(--muted)">${t.fixed ? `Fixed: ${esc(t.fixed)}` : 'No fix listed'}</span></div>`).join('')}</div>`,
   )
   .join(
     '',
@@ -764,7 +826,7 @@ function scanIntake(c: Ctx): string {
     return dropZone(
       'div',
       '',
-      `<b style="color: var(--text)">${esc(c.scan.file)}</b><span class="mono" style="font-size: 12px">${held ? `${held.toLocaleString('en-US')} ${held === 1 ? 'component' : 'components'}` : 'No components found'}</span><button type="button" class="btn" data-act="scan-clear">Clear file</button>`,
+      `<b style="color: var(--text)">${esc(c.scan.file)}</b><span class="mono" style="font-size: 12px">${held ? `${held.toLocaleString('en-US')} ${held === 1 ? 'component' : 'components'}` : 'No components found'}</span><button type="button" class="btn" ${act('scan-clear')}>Clear file</button>`,
     )
   return `${dropZone('label', ' for="wd-scan-file"', `<b style="color: var(--text)">${c.scan.file ? esc(c.scan.file) : 'package.json'}</b><span class="mono" style="font-size: 11px; line-height: 1.6">package-lock.json · yarn.lock · pnpm-lock.yaml · bun.lock · requirements.txt · go.mod · Cargo.lock · Gemfile.lock · composer.lock · pom.xml · gradle.lockfile · packages.lock.json · *.csproj · poetry.lock · uv.lock · Pipfile.lock · CycloneDX or SPDX JSON SBOM (bom.json, *.cdx.json, *.spdx.json)</span>`)}
 <input id="wd-scan-file" data-in="scan-file" type="file" style="position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none">
@@ -777,7 +839,7 @@ const plus =
 
 /** The summary's "Add to my stack" button: it opens and closes the checklist below it. */
 const addStackButton = (open: boolean) =>
-  `<button type="button" id="wd-addstack" class="btn btn-g addstack" data-act="offer-toggle" style="margin-left: auto; flex: none" aria-label="Add to my stack" aria-expanded="${open}" aria-controls="wd-offer">${plus}<span class="add-label">Add to my stack</span><span class="lg-tip add-tip" role="tooltip" aria-hidden="true">Add to my stack: pick which scanned packages the dog should watch.</span></button>`
+  `<button type="button" id="wd-addstack" class="btn btn-g addstack" ${act('offer-toggle')} style="margin-left: auto; flex: none" aria-label="Add to my stack" aria-expanded="${open}" aria-controls="wd-offer">${plus}<span class="add-label">Add to my stack</span><span class="lg-tip add-tip" role="tooltip" aria-hidden="true">Add to my stack: pick which scanned packages the dog should watch.</span></button>`
 
 /** What the checklist's rows say beside each package: its severity, and whether it is Unconfirmed. */
 interface OfferMarks {
@@ -853,7 +915,7 @@ function offerSection(c: Ctx, s: ScanOutcome): string {
     const { id, label } = OFFER_GROUPS[g.group]
     const head =
       g.group === 'pulled in'
-        ? `<h3 id="${id}" style="margin: 0"><button type="button" id="wd-offer-more" class="ofmore" data-act="offer-more" aria-expanded="${g.shown}" aria-controls="${id}-list">${chevron}${label} · ${fmt(g.total)} <span style="font-weight: 400; color: var(--dim)">${g.ticked ? `${fmt(g.ticked)} ticked` : 'none ticked'}</span></button></h3>`
+        ? `<h3 id="${id}" style="margin: 0"><button type="button" id="wd-offer-more" class="ofmore" ${act('offer-more')} aria-expanded="${g.shown}" aria-controls="${id}-list">${chevron}${label} · ${fmt(g.total)} <span style="font-weight: 400; color: var(--dim)">${g.ticked ? `${fmt(g.ticked)} ticked` : 'none ticked'}</span></button></h3>`
         : `<h3 id="${id}" class="ofgh">${label} · ${fmt(g.total)}</h3>`
     const rest = g.more
       ? `<span class="ofrest">${fmt(g.more)} more${g.group === 'all' ? ', by name' : ''}. Filter to find one.</span>`
@@ -869,9 +931,9 @@ function offerSection(c: Ctx, s: ScanOutcome): string {
       : ''
   return `<section id="wd-offer" class="offer" aria-labelledby="wd-offer-h">
 <div style="display: flex; flex-direction: column; gap: 2px"><h2 id="wd-offer-h" class="mono" style="margin: 0; font-size: 14px; overflow-wrap: anywhere">Add packages from ${esc(file)} to my stack</h2><span style="font-size: 13px; color: var(--muted)">${esc(why)} A row that replaces a version in your stack starts unticked.</span></div>
-<div class="oftools"><label for="wd-offer-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Filter packages</label><input id="wd-offer-q" class="ofq" data-in="offer-q" type="search" value="${esc(q)}" placeholder="Filter packages" autocomplete="off"><button type="button" id="wd-offer-select-all" class="linkbtn" data-act="offer-select" data-arg="all">Select all</button><button type="button" id="wd-offer-select-none" class="linkbtn" data-act="offer-select" data-arg="none">Select none</button></div>
+<div class="oftools"><label for="wd-offer-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Filter packages</label><input id="wd-offer-q" class="ofq" data-in="offer-q" type="search" value="${esc(q)}" placeholder="Filter packages" autocomplete="off"><button type="button" id="wd-offer-select-all" class="linkbtn" ${act('offer-select')} data-arg="all">Select all</button><button type="button" id="wd-offer-select-none" class="linkbtn" ${act('offer-select')} data-arg="none">Select none</button></div>
 ${groups.map(group).join('')}${none}
-<div class="offoot"><button type="button" id="wd-offer-cancel" class="btn btn-g" data-act="offer-cancel">Cancel</button><button type="button" id="wd-offer-add" class="btn btn-p" data-act="offer-add"${count ? '' : ' disabled'}>Add ${fmt(count)} to my stack</button></div>
+<div class="offoot"><button type="button" id="wd-offer-cancel" class="btn btn-g" ${act('offer-cancel')}>Cancel</button><button type="button" id="wd-offer-add" class="btn btn-p" ${act('offer-add')}${count ? '' : ' disabled'}>Add ${fmt(count)} to my stack</button></div>
 </section>`
 }
 
@@ -883,7 +945,7 @@ export function scanView(c: Ctx): string {
   const osvOnly = s?.osv ?? []
   const vulnerable = (s?.findings.length ?? 0) + osvOnly.length
   const cmdBox = (text: string) =>
-    `<div class="cmd"><code>${esc(text)}</code><button type="button" data-act="copy" data-arg="${esc(text)}" class="mono" style="all: unset; cursor: pointer; border-left: 1px solid var(--line2); background: var(--surface); color: var(--text2); padding: 10px 12px; font: 600 12px 'JetBrains Mono', monospace">Copy</button></div>`
+    `<div class="cmd"><code>${esc(text)}</code><button type="button" ${act('copy')} data-arg="${esc(text)}" class="mono" style="all: unset; cursor: pointer; border-left: 1px solid var(--line2); background: var(--surface); color: var(--text2); padding: 10px 12px; font: 600 12px 'JetBrains Mono', monospace">Copy</button></div>`
   const results = !s
     ? '<span style="color: var(--muted); font-size: 14px">Results show up here. Drop a file or paste its contents, then press <b>Sniff it</b>.</span>'
     : `<div class="scan-sum"><div class="mono" style="flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; font-weight: 600"><span>${s.deps} deps scanned</span><span class="${vulnerable ? 'ic-high' : ''}">${vulnerable} vulnerable</span><span class="${critical ? 'ic-critical' : ''}">${critical} critical</span></div>${s.offer ? addStackButton(c.scan.checklist.open) : ''}</div>
@@ -892,7 +954,7 @@ ${s.note ? `<span style="font-size: 13px; color: var(--muted)">${esc(s.note)}</s
 ${s.findings
   .map(
     f => `<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line)"><div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center"><span class="mono" style="font-weight: 600; font-size: 14px">${esc(f.dep.name)} <span style="color: var(--dim)">${esc(f.dep.version)}</span></span>${f.target ? `<span class="mono" style="font-size: 12px">${esc(f.dep.eco)} → <span style="color: var(--lime)">${esc(f.target)}</span></span>` : ''}</div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px">${f.threats.map(t => `<button type="button" class="sev sev-${t.severity}" data-act="open-cve" data-arg="${esc(t.id)}" style="all: unset; cursor: pointer; box-sizing: border-box" title="${esc(t.title)}"><span class="sev sev-${t.severity}">${esc(t.id)}</span></button>`).join('')}</div>${f.cmd ? cmdBox(f.cmd) : `<span style="font-size: 13px; color: var(--muted)">No fixed version known: see the advisory.</span>`}</div>`,
+<div style="display: flex; flex-wrap: wrap; gap: 6px">${f.threats.map(t => `<button type="button" class="sev sev-${t.severity}" ${act('open-cve')} data-arg="${esc(t.id)}" style="all: unset; cursor: pointer; box-sizing: border-box" title="${esc(t.title)}"><span class="sev sev-${t.severity}">${esc(t.id)}</span></button>`).join('')}</div>${f.cmd ? cmdBox(f.cmd) : `<span style="font-size: 13px; color: var(--muted)">No fixed version known: see the advisory.</span>`}</div>`,
   )
   .join('')}
 ${osvOnly
@@ -914,7 +976,7 @@ ${vulnerable === 0 ? `<div style="border: 1px dashed var(--line2); border-radius
 ${paneScroll(c)}<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; align-items: start">
 <div style="border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 18px; display: flex; flex-direction: column; gap: 14px">
 ${scanIntake(c)}
-<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><label style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text2); min-height: 44px; cursor: pointer"><input type="checkbox" data-in="scan-osv" ${c.scan.osv ? 'checked' : ''} style="width: 18px; height: 18px; accent-color: var(--lime)">Check with OSV.dev</label><button type="button" class="btn btn-p" data-act="scan-run" style="margin-left: auto" ${c.scan.busy ? 'disabled' : ''}>${c.scan.busy ? 'Sniffing…' : 'Sniff it'}</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><label style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text2); min-height: 44px; cursor: pointer"><input type="checkbox" data-in="scan-osv" ${c.scan.osv ? 'checked' : ''} style="width: 18px; height: 18px; accent-color: var(--lime)">Check with OSV.dev</label><button type="button" class="btn btn-p" ${act('scan-run')} style="margin-left: auto" ${c.scan.busy ? 'disabled' : ''}>${c.scan.busy ? 'Sniffing…' : 'Sniff it'}</button></div>
 <span style="font-size: 12px; color: var(--dim)">Files are read in your browser. Without the OSV box ticked nothing leaves it. With it, only package names, ecosystems and versions go to api.osv.dev.</span></div>
 <div style="border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 18px; display: flex; flex-direction: column; gap: 12px" aria-live="polite">${results}</div></div></div>`
 }
@@ -934,7 +996,7 @@ const removeIcon =
 function labelField(c: Ctx): string {
   const labels = labelList(c.p.labels)
   return `<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted)"><label for="wd-labels">Labels added to new issues</label>
-<div class="chipbox">${labels.map(l => `<span class="lchip">${esc(l)}<button type="button" data-act="label-remove" data-arg="${esc(l)}" aria-label="Remove label ${esc(l)}">${removeIcon}</button></span>`).join('')}<input id="wd-labels" data-in="label-draft" value="${esc(c.e.labelDraft)}" placeholder="${labels.length ? 'Add another label' : 'e.g. security'}" autocomplete="off" style="flex: 1 1 120px; min-width: 120px; min-height: 32px; border: 0; padding: 0 4px; background: transparent; color: var(--text); font: 400 14px 'JetBrains Mono', monospace; outline: none"></div>
+<div class="chipbox">${labels.map(l => `<span class="lchip">${esc(l)}<button type="button" ${act('label-remove')} data-arg="${esc(l)}" aria-label="Remove label ${esc(l)}">${removeIcon}</button></span>`).join('')}<input id="wd-labels" data-in="label-draft" value="${esc(c.e.labelDraft)}" placeholder="${labels.length ? 'Add another label' : 'e.g. security'}" autocomplete="off" style="flex: 1 1 120px; min-width: 120px; min-height: 32px; border: 0; padding: 0 4px; background: transparent; color: var(--text); font: 400 14px 'JetBrains Mono', monospace; outline: none"></div>
 <span style="font-size: 12px; color: var(--dim)">Press Enter or comma to add a label. Backspace in the empty field removes the last one.</span></div>`
 }
 
@@ -943,15 +1005,15 @@ export function settings(c: Ctx): string {
   const input = (id: string, key: string, label: string, val: string, ph: string) =>
     `<label for="${id}" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted)">${label}<input id="${id}" data-in="${key}" value="${esc(val)}" placeholder="${ph}" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font: 400 14px 'JetBrains Mono', monospace; outline: none"></label>`
   const tab = c.e.settingsTab
-  const tabbar = `<div role="tablist" aria-label="Settings sections" class="tabbar">${SETTINGS_TABS.map(t => `<button type="button" role="tab" id="wd-tab-${t.key}" aria-selected="${t.key === tab}" ${t.key === tab ? `aria-controls="wd-tabpanel-${t.key}" ` : ''}tabindex="${t.key === tab ? 0 : -1}" class="tab ${t.key === tab ? 'tab-on' : ''}" data-act="settings-tab" data-arg="${t.key}">${t.label}</button>`).join('')}</div>`
+  const tabbar = `<div role="tablist" aria-label="Settings sections" class="tabbar">${SETTINGS_TABS.map(t => `<button type="button" role="tab" id="wd-tab-${t.key}" aria-selected="${t.key === tab}" ${t.key === tab ? `aria-controls="wd-tabpanel-${t.key}" ` : ''}tabindex="${t.key === tab ? 0 : -1}" class="tab ${t.key === tab ? 'tab-on' : ''}" ${act('settings-tab')} data-arg="${t.key}">${t.label}</button>`).join('')}</div>`
   const panels: Record<SettingsTab, () => string> = {
     appearance:
-      () => `<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span style="font-size: 14px; color: var(--text)">Theme</span><div style="display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg)">${(['dark', 'light'] as const).map(t => `<button type="button" class="seg ${c.theme === t ? 'seg-on' : ''}" data-act="set-theme" data-arg="${t}">${t === 'dark' ? 'Dark' : 'Light'}</button>`).join('')}</div></div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span id="wd-disc-label" style="font-size: 14px; color: var(--text)">Hacker News discussions</span><div role="group" aria-labelledby="wd-disc-label" style="display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg)">${(['on', 'off'] as const).map(o => `<button type="button" class="seg ${c.p.showDiscussions === (o === 'on') ? 'seg-on' : ''}" data-act="set-discussions" data-arg="${o}" aria-pressed="${c.p.showDiscussions === (o === 'on')}">${o === 'on' ? 'On' : 'Off'}</button>`).join('')}</div><span style="flex-basis: 100%; font-size: 12px; color: var(--dim)">Show HN threads about a Threat: the ▲ HN tag on rows and the Discussions box in the detail pane.</span></div></div>`,
+      () => `<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span style="font-size: 14px; color: var(--text)">Theme</span><div style="display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg)">${(['dark', 'light'] as const).map(t => `<button type="button" class="seg ${c.theme === t ? 'seg-on' : ''}" ${act('set-theme')} data-arg="${t}">${t === 'dark' ? 'Dark' : 'Light'}</button>`).join('')}</div></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span id="wd-disc-label" style="font-size: 14px; color: var(--text)">Hacker News discussions</span><div role="group" aria-labelledby="wd-disc-label" style="display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg)">${(['on', 'off'] as const).map(o => `<button type="button" class="seg ${c.p.showDiscussions === (o === 'on') ? 'seg-on' : ''}" ${act('set-discussions')} data-arg="${o}" aria-pressed="${c.p.showDiscussions === (o === 'on')}">${o === 'on' ? 'On' : 'Off'}</button>`).join('')}</div><span style="flex-basis: 100%; font-size: 12px; color: var(--dim)">Show HN threads about a Threat: the ▲ HN tag on rows and the Discussions box in the detail pane.</span></div></div>`,
     github: () =>
       `<div style="display: flex; flex-direction: column; gap: 10px">${input('wd-repo', 'repo', 'Repository for “Open GitHub issue”', c.p.repo, 'owner/repo')}${labelField(c)}<span style="font-size: 12px; color: var(--dim)">Issues open pre-filled on github.com. Nothing is posted without you.</span></div>`,
     data: () => `<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-size: 13px; line-height: 1.5; color: var(--muted)">Your stack (${c.p.stack.length} entries), triage statuses (${Object.keys(c.p.triage).length}) and notes live in this browser only. Export them to move machines or share with your team.</span>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn btn-g" data-act="export-json" style="min-height: 40px; font-size: 13px">Export as JSON</button><button type="button" class="btn btn-g" data-act="import-json" style="min-height: 40px; font-size: 13px">Import from JSON</button><button type="button" class="btn" data-act="reset" style="min-height: 40px; font-size: 13px; border: 1px solid var(--crit); color: var(--crit-t)">Reset everything</button></div></div>`,
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn btn-g" ${act('export-json')} style="min-height: 40px; font-size: 13px">Export as JSON</button><button type="button" class="btn btn-g" ${act('import-json')} style="min-height: 40px; font-size: 13px">Import from JSON</button><button type="button" class="btn" ${act('reset')} style="min-height: 40px; font-size: 13px; border: 1px solid var(--crit); color: var(--crit-t)">Reset everything</button></div></div>`,
     webmcp: () => {
       const on = c.webMcp
       const color = on ? 'var(--lime)' : 'var(--dim)'
@@ -965,14 +1027,14 @@ export function settings(c: Ctx): string {
 <span style="font-size: 12px; color: var(--dim)">These flags are in Chrome and Edge 146 or later. Firefox and Safari don't support WebMCP yet.</span></div></div>`
     },
   }
-  return `<div data-act="scrim" style="position: fixed; inset: 0; z-index: 50; background: rgba(4,6,8,.6); display: flex; align-items: flex-start; justify-content: center; padding: 72px 16px 24px; overflow-y: auto">
+  return `<div ${act('scrim')} style="position: fixed; inset: 0; z-index: 50; background: rgba(4,6,8,.6); display: flex; align-items: flex-start; justify-content: center; padding: 72px 16px 24px; overflow-y: auto">
 <div role="dialog" aria-modal="true" aria-labelledby="wd-set-title" class="pop-in" data-enter="settings" style="width: 520px; max-width: 100%; background: var(--bg2); border: 1px solid var(--line2); border-radius: 16px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); display: flex; flex-direction: column">
-<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 22px; border-bottom: 1px solid var(--line)"><h2 id="wd-set-title" style="margin: 0; font-size: 20px; letter-spacing: -0.02em">Settings</h2><button type="button" class="btn" data-act="close-settings" aria-label="Close settings" style="width: 40px; min-height: 40px; padding: 0; color: var(--text2)">${closeIcon()}</button></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 22px; border-bottom: 1px solid var(--line)"><h2 id="wd-set-title" style="margin: 0; font-size: 20px; letter-spacing: -0.02em">Settings</h2><button type="button" class="btn" ${act('close-settings')} aria-label="Close settings" style="width: 40px; min-height: 40px; padding: 0; color: var(--text2)">${closeIcon()}</button></div>
 ${tabbar}
 <div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 22px; min-height: 250px">
 <div role="tabpanel" id="wd-tabpanel-${tab}" aria-labelledby="wd-tab-${tab}" class="tabpanel" data-enter="settings-tab:${tab}">${panels[tab]()}</div>
 </div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--line)"><span class="mono" style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; color: var(--dim)"><a href="${REPO_URL}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text2)">watchdog on ${icons.github}</a> at <a href="${REPO_URL}/releases/tag/web-v${esc(c.version)}" target="_blank" rel="noopener" title="Release notes for v${esc(c.version)}">v${esc(c.version)}</a></span><button type="button" class="btn btn-p" data-act="close-settings">Done</button></div></div></div>`
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--line)"><span class="mono" style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; color: var(--dim)"><a href="${REPO_URL}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text2)">watchdog on ${icons.github}</a> at <a href="${REPO_URL}/releases/tag/web-v${esc(c.version)}" target="_blank" rel="noopener" title="Release notes for v${esc(c.version)}">v${esc(c.version)}</a></span><button type="button" class="btn btn-p" ${act('close-settings')}>Done</button></div></div></div>`
 }
 
 export function main(c: Ctx): string {

@@ -30,6 +30,14 @@ export default tseslint.config(
           message:
             "Call the inner function directly: an object literal's methods reach their siblings as closures, not through `this`.",
         },
+        // Markup names its click action through `act()`, so a mistyped or orphaned `ActionName` fails
+        // typecheck instead of rendering a button that silently does nothing.
+        {
+          selector:
+            'TemplateElement[value.raw=/(^|\\s)data-act=/], Literal[value=/(^|\\s)data-act=/]',
+          message:
+            "Write `${act('…')}` from templates.ts: a raw `data-act` string escapes the `ActionName` check.",
+        },
       ],
     },
   },

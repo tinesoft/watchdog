@@ -31,6 +31,8 @@ import {
   shell,
   stackHot,
   sweepText,
+  act,
+  type ActionName,
   type Ctx,
 } from './templates'
 import {
@@ -293,9 +295,9 @@ function closeVersionField(): void {
   e.versionError = ''
 }
 
-/** Focuses the button `data-act="act"` for `arg` after a render took the focused one away. */
-function focusAct(act: string, arg: string): void {
-  for (const el of root.querySelectorAll<HTMLElement>(`[data-act="${act}"]`))
+/** Focuses the button naming action `name` for `arg` after a render took the focused one away. */
+function focusAct(name: ActionName, arg: string): void {
+  for (const el of root.querySelectorAll<HTMLElement>(`[${act(name)}]`))
     if (el.dataset.arg === arg) return el.focus()
 }
 
@@ -447,7 +449,7 @@ async function toggleAlertsOn(): Promise<void> {
   notifyNew()
 }
 
-const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
+const actions = {
   go: a => go(a as View),
   pick: a => {
     e.sel = a
@@ -655,6 +657,12 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
       render()
     }
   },
+} satisfies Record<ActionName, (arg: string, el: HTMLElement) => void>
+
+/** The click action `el` names, or `undefined` when it names none the `actions` table handles. */
+const actionOf = (el: HTMLElement): ActionName | undefined => {
+  const name = el.dataset.act
+  return name !== undefined && Object.hasOwn(actions, name) ? (name as ActionName) : undefined
 }
 
 let lastClickTarget: EventTarget | null = null
@@ -663,10 +671,10 @@ root.addEventListener('click', ev => {
   lastClickTarget = ev.target
   const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-act]')
   if (!el) return
-  const act = actions[el.dataset.act ?? '']
-  if (!act) return
-  if (el.tagName === 'A' && el.dataset.act !== 'copy') ev.preventDefault()
-  act(el.dataset.arg ?? '', el)
+  const name = actionOf(el)
+  if (!name) return
+  if (el.tagName === 'A' && name !== 'copy') ev.preventDefault()
+  actions[name](el.dataset.arg ?? '', el)
 })
 
 root.addEventListener('input', ev => {
@@ -721,7 +729,7 @@ root.addEventListener('input', ev => {
 
 root.addEventListener('keydown', ev => {
   const el = ev.target as HTMLElement
-  if (el.getAttribute('role') === 'tab' && el.dataset.act === 'settings-tab') {
+  if (el.getAttribute('role') === 'tab' && actionOf(el) === 'settings-tab') {
     const step = { ArrowRight: 1, ArrowLeft: -1, Home: -Infinity, End: Infinity }[ev.key]
     if (step === undefined) return
     ev.preventDefault()
