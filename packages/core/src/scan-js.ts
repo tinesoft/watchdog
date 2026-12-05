@@ -2,6 +2,7 @@
  * The JavaScript lockfiles a Scan reads beyond npm's own: yarn.lock (classic and Berry),
  * pnpm-lock.yaml (v6 to v9) and bun.lock (the text one). Hand-written, no YAML or JSONC parser.
  */
+import { DEP_LISTS } from './dep-lists.ts'
 import type { Dep } from './scan.ts'
 
 export const JS_LOCKFILES = ['yarn.lock', 'pnpm-lock.yaml', 'bun.lock'] as const
@@ -101,6 +102,11 @@ export function pnpmLock(text: string): Dep[] {
   return out
 }
 
+/**
+ * The lists of a pnpm project: `DEP_LISTS` but `peerDependencies`. An importer never writes that
+ * list: a peer a project installs is written under one of these. `peerDependencies:` shows up only
+ * under `packages:`, for the packages pulled in.
+ */
 const PNPM_DEP_LIST = /^(?:dependencies|devDependencies|optionalDependencies):\s*$/
 
 /**
@@ -183,12 +189,6 @@ function isBunLock(j: unknown): j is BunLock {
 }
 
 type BunWorkspace = { name?: string } & Partial<Record<string, Record<string, string>>>
-const BUN_DEP_LISTS = [
-  'dependencies',
-  'devDependencies',
-  'optionalDependencies',
-  'peerDependencies',
-] as const
 
 /**
  * Each package is an array whose first item is `name@version`; a workspace or git one has no version.
@@ -202,7 +202,7 @@ export function bunLock(text: string): Dep[] {
   const packages = j.packages
   const directKeys = new Set(
     Object.values((j.workspaces ?? {}) as Record<string, BunWorkspace>).flatMap(ws =>
-      BUN_DEP_LISTS.flatMap(list => Object.keys(ws[list] ?? {})).map(name =>
+      DEP_LISTS.flatMap(list => Object.keys(ws[list] ?? {})).map(name =>
         ws.name && `${ws.name}/${name}` in packages ? `${ws.name}/${name}` : name,
       ),
     ),
