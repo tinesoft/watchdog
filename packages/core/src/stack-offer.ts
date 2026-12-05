@@ -1,7 +1,15 @@
 // The offer a Scan makes to the Stack: the checklist of its packages, as Stack entries, that the
 // web app draws behind "Add to my stack".
-import { byTopRisk, type Dep, type Finding, type UnconfirmedMatch } from './scan.ts'
+import {
+  byTopRisk,
+  type Dep,
+  type Finding,
+  matchDeps,
+  type UnconfirmedMatch,
+  unconfirmedDeps,
+} from './scan.ts'
 import { editStack, entryName, type StackEdits, stackEntry, stackEntryError } from './stack.ts'
+import type { Threat } from './types.ts'
 
 /**
  * Where a row sits: with the Direct dependencies, with the packages pulled in by them, or, when
@@ -86,6 +94,24 @@ export function stackOffer({
     ]
   const ranked = (r: OfferRow) => rank.get(depKey(r.dep)) ?? Infinity
   return rows.sort((a, b) => ranked(a) - ranked(b) || byEntry(a, b))
+}
+
+/**
+ * The offer's input, less the Stack, for a Scan of several files read with `readScan`: all their
+ * packages, matched against the Threats. It tells which packages are direct only when every file
+ * tells; one file that can't makes the whole Scan a single list, ticked by risk.
+ */
+export function offerOfFiles(
+  files: readonly { deps: readonly Dep[]; tellsDirect: boolean }[],
+  threats: Threat[],
+): Omit<StackOfferInput, 'stack'> {
+  const deps = files.flatMap(f => f.deps)
+  return {
+    deps,
+    tellsDirect: files.length > 0 && files.every(f => f.tellsDirect),
+    findings: matchDeps(deps, threats),
+    unconfirmed: unconfirmedDeps(deps, threats),
+  }
 }
 
 /**

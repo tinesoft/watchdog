@@ -8,7 +8,7 @@ import {
   matchDeps,
   readScan,
   SCAN_NAMES,
-  type ScanFormat,
+  type ScanRead,
   type UnconfirmedMatch,
   unconfirmedDeps,
 } from '../scan.ts'
@@ -167,12 +167,8 @@ export type PageScanInput = z.infer<typeof pageScanInput>
 export type PageScanOutput = z.infer<typeof pageScanOutput>
 
 /** A dependency file that was read and parsed. */
-export interface ScannedFile {
+export interface ScannedFile extends ScanRead {
   label: string
-  format: ScanFormat
-  deps: Dep[]
-  /** Components the Scan could not check, by reason: empty for lockfiles and manifests. */
-  notChecked: NotChecked
 }
 /** A file left out of the Scan, and why. */
 export interface SkippedFile {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type Dep, matchDeps, readScan, unconfirmedDeps } from '../src/scan.ts'
-import { addOfferToStack, stackOffer } from '../src/stack-offer.ts'
+import { addOfferToStack, offerOfFiles, stackOffer } from '../src/stack-offer.ts'
 import { seedThreats } from '../src/testing/index.ts'
 import type { Threat } from '../src/types.ts'
 
@@ -161,4 +161,37 @@ describe('adding the ticked rows', () => {
       'zod@4.0.0',
     ])
   })
+})
+
+describe('the offer of a Scan of several files', () => {
+  const pkgJson = readScan('{"dependencies":{"next":"15.1.0"}}', 'package.json')!
+  const goMod = readScan(
+    'module example.com/app\n\nrequire (\n\tgithub.com/spf13/cobra v1.8.0\n\tgolang.org/x/sys v0.20.0 // indirect\n)\n',
+    'go.mod',
+  )!
+  const cargo = readScan('[[package]]\nname = "tokio"\nversion = "1.37.0"', 'Cargo.lock')!
+  const toRows = (files: { deps: Dep[]; tellsDirect: boolean }[], threats: Threat[] = []) =>
+    rows(stackOffer({ ...offerOfFiles(files, threats), stack: [] }))
+
+  it('tells which packages are direct when every file tells', () =>
+    expect(toRows([pkgJson, goMod])).toEqual([
+      '[x] direct github.com/spf13/cobra@1.8.0 new',
+      '[x] direct next@15.1.0 new',
+      '[ ] pulled in golang.org/x/sys@0.20.0 new',
+    ]))
+
+  it("ticks the vulnerable and Unconfirmed packages of every file when one file can't tell", () =>
+    expect(
+      toRows(
+        [pkgJson, goMod, cargo],
+        [threat({ pkg: 'tokio', eco: 'crates.io', cvss: 6, affected: '1.0.0 < 1.38.0' })],
+      ),
+    ).toEqual([
+      '[x] all tokio@1.37.0 new',
+      '[ ] all github.com/spf13/cobra@1.8.0 new',
+      '[ ] all golang.org/x/sys@0.20.0 new',
+      '[ ] all next@15.1.0 new',
+    ]))
+
+  it('offers nothing for no files', () => expect(toRows([])).toEqual([]))
 })
