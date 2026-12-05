@@ -52,6 +52,10 @@ _Avoid_: Relevant, affected
 The user's own decision on a Threat: investigating, patched, not affected or ignored. It is never part of the collected data.
 _Avoid_: State, resolution
 
+**Note**:
+The user's own free text on a Threat. Like a Triage status, it is never part of the collected data.
+_Avoid_: Comment, annotation
+
 **Inbox**:
 The Threats with no Triage status that are new since the user last cleared it, or have become Exploited since the user saw them, and that are Exploited, Mine, or name a product. A new Threat that is none of these is still listed with all Threats, but stays out of the Inbox.
 _Avoid_: Queue, unread

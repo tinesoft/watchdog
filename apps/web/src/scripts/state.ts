@@ -288,6 +288,62 @@ export function sanitize(input: unknown): Persisted {
   }
 }
 
+/** The export format this build writes and the newest it reads. */
+export const EXPORT_VERSION = 1
+
+/** Your data as a file to move to another device: all of `Persisted`, marked as a watchdog export. */
+export function writeExport(p: Persisted, now: Date): { name: string; text: string } {
+  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map(n => String(n).padStart(2, '0'))
+    .join('-')
+  return {
+    name: `watchdog-data-${day}.json`,
+    text: JSON.stringify({ format: 'watchdog', version: EXPORT_VERSION, ...p }, null, 2),
+  }
+}
+
+export type ReadExport =
+  | { ok: true; next: Persisted; counts: { stack: number; triage: number; notes: number } }
+  | { ok: false; reason: 'not-export' | 'newer' }
+
+/**
+ * Reads an exported file as the state that replaces `here`'s. This device keeps its own theme,
+ * sidebar and alerts: notification permission is granted per browser.
+ */
+export function readExport(text: string, here: Persisted): ReadExport {
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return { ok: false, reason: 'not-export' }
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+    return { ok: false, reason: 'not-export' }
+  const o = raw as Record<string, unknown>
+  if ('format' in o) {
+    if (o.format !== 'watchdog') return { ok: false, reason: 'not-export' }
+    if (typeof o.version !== 'number') return { ok: false, reason: 'not-export' }
+    if (o.version > EXPORT_VERSION) return { ok: false, reason: 'newer' }
+  } else if (!Object.keys(defaults()).some(k => k in o)) {
+    // An export from before the marker: it has at least one field of the stored state.
+    return { ok: false, reason: 'not-export' }
+  }
+  const read = sanitize(o)
+  const next: Persisted = {
+    ...read,
+    theme: here.theme,
+    sideCollapsed: here.sideCollapsed,
+    alertsOn: here.alertsOn,
+    notified: here.notified,
+  }
+  const counts = {
+    stack: next.stack.length,
+    triage: Object.keys(next.triage).length,
+    notes: Object.keys(next.notes).length,
+  }
+  return { ok: true, next, counts }
+}
+
 export interface Row extends Threat {
   mine: boolean
   /** How each Stack entry that names this Threat reads it; `mine` is its roll-up. */

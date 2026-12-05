@@ -69,7 +69,7 @@ test('settings group their sections into tabs, opening on Appearance', async ({ 
   // Arrow keys move between tabs and wrap round.
   await dialog.getByRole('tab', { name: 'GitHub issues' }).press('ArrowRight')
   await expect(dialog.getByRole('tab', { name: 'Your data' })).toBeFocused()
-  await expect(dialog.getByRole('button', { name: 'Export JSON' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Export as JSON' })).toBeVisible()
   await page.keyboard.press('ArrowRight')
   await expect(dialog.getByRole('tab', { name: '🧪 WebMCP' })).toBeFocused()
   await page.keyboard.press('ArrowRight')

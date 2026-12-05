@@ -85,7 +85,7 @@ test('an old export imports with the same Stack and Mine', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('tab', { name: 'Your data' }).click()
   const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Import JSON' }).click()
+  await page.getByRole('button', { name: 'Import from JSON' }).click()
   await (
     await chooser
   ).setFiles({

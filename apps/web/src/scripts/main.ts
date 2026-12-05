@@ -46,8 +46,9 @@ import {
   selectOffer,
   migrateSeen,
   PAGE,
+  readExport,
   rowsCache,
-  sanitize,
+  writeExport,
   save,
   alertList,
   type AlertLevel,
@@ -388,6 +389,8 @@ function undoableWrite(next: Persisted, message: string): void {
   undoTimer = window.setTimeout(dropUndo, 8000)
 }
 
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
 function importJson(): void {
   const input = Object.assign(document.createElement('input'), {
     type: 'file',
@@ -396,14 +399,23 @@ function importJson(): void {
   input.onchange = async () => {
     const file = input.files?.[0]
     if (!file) return
-    try {
-      p = sanitize(JSON.parse(await file.text()))
-      settleSeen()
-      commit()
-      toast('Imported')
-    } catch {
-      toast('That file is not a watchdog export')
+    const r = readExport(await file.text(), p)
+    if (!r.ok) {
+      toast(
+        r.reason === 'newer'
+          ? 'This file is from a newer watchdog. Reload the page and try again'
+          : 'That file is not a watchdog export',
+      )
+      return
     }
+    // Settle the Inbox cursor first: a later change to the state would drop the Undo.
+    const items = data.threats?.items
+    firstVisit = false
+    const { stack, triage, notes } = r.counts
+    undoableWrite(
+      items?.length ? migrateSeen(r.next, items) : r.next,
+      `Imported ${plural(stack, 'Stack entry', 'Stack entries')}, ${plural(triage, 'Triage status', 'Triage statuses')}, ${plural(notes, 'Note')}`,
+    )
   }
   input.click()
 }
@@ -703,8 +715,10 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     const c = ctx()
     download('watchdog-threats.csv', 'text/csv', toCsv(filtered(inView(c.rows, e.view), e)))
   },
-  'export-json': () =>
-    download('watchdog-state.json', 'application/json', JSON.stringify(p, null, 2)),
+  'export-json': () => {
+    const { name, text } = writeExport(p, new Date())
+    download(name, 'application/json', text)
+  },
   'import-json': importJson,
   reset: () => {
     if (!confirm('Erase your stack, triage statuses, notes and settings from this browser?')) return

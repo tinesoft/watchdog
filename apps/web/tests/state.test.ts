@@ -14,7 +14,9 @@ import {
   selectOffer,
   rowsCache,
   rowsOf,
+  readExport,
   sanitize,
+  writeExport,
 } from '../src/scripts/state'
 
 const threat = (id: string, over: Partial<Threat> = {}): Threat => ({
@@ -230,4 +232,78 @@ describe('the checklist behind "Add to my stack"', () => {
       ])
     })
   })
+})
+
+describe('exporting your data', () => {
+  it('names the file by the local date and marks it as a watchdog export', () => {
+    const { name, text } = writeExport(
+      { ...defaults(), stack: ['log4j'] },
+      new Date(2026, 11, 5, 23, 30),
+    )
+    expect(name).toBe('watchdog-data-2026-12-05.json')
+    expect(JSON.parse(text)).toMatchObject({ format: 'watchdog', version: 1, stack: ['log4j'] })
+  })
+})
+
+describe('importing your data', () => {
+  const laptop = {
+    ...defaults(),
+    stack: ['log4j', 'nginx@1.25.3'],
+    triage: { 'CVE-1': 'patched' as const },
+    notes: { 'CVE-1': 'Fixed in the March release', 'CVE-2': 'Ask ops' },
+    repo: 'acme/app',
+    theme: 'dark' as const,
+    sideCollapsed: true,
+    alertsOn: true,
+    notified: ['CVE-1'],
+  }
+  const phone = { ...defaults(), theme: 'light' as const, stack: ['windows'] }
+  const exported = writeExport(laptop, new Date()).text
+
+  it('brings in the Stack, Triage statuses, Notes and settings, and says how many', () => {
+    const r = readExport(exported, phone)
+    expect(r).toMatchObject({ ok: true, counts: { stack: 2, triage: 1, notes: 2 } })
+    if (!r.ok) return
+    expect(r.next).toMatchObject({
+      stack: laptop.stack,
+      triage: laptop.triage,
+      notes: laptop.notes,
+      repo: 'acme/app',
+    })
+  })
+
+  it("keeps this device's theme, sidebar and alerts", () => {
+    const r = readExport(exported, phone)
+    if (!r.ok) throw new Error('refused')
+    expect(r.next).toMatchObject({
+      theme: 'light',
+      sideCollapsed: false,
+      alertsOn: false,
+      notified: [],
+    })
+  })
+})
+
+describe('a file that is not an export', () => {
+  const here = defaults()
+  it.each([
+    ['a package.json', JSON.stringify({ name: 'app', dependencies: { react: '^19.0.0' } })],
+    ['an array', '[]'],
+    ['a number', '42'],
+    ['text that is not JSON', 'name,version\nreact,19.0.0'],
+    ['a file marked as something else', JSON.stringify({ format: 'other', stack: ['x'] })],
+  ])('is refused: %s', (_, text) =>
+    expect(readExport(text, here)).toEqual({ ok: false, reason: 'not-export' }),
+  )
+
+  it('is refused when a newer watchdog wrote it', () =>
+    expect(readExport(JSON.stringify({ format: 'watchdog', version: 2, stack: [] }), here)).toEqual(
+      { ok: false, reason: 'newer' },
+    ))
+
+  it('is accepted when an older watchdog exported it, without a marker', () =>
+    expect(readExport(JSON.stringify({ seen: [], stack: ['log4j'] }), here)).toMatchObject({
+      ok: true,
+      counts: { stack: 1 },
+    }))
 })
