@@ -93,3 +93,21 @@ test('a Threat row fits a phone: the ID on one line, a readable title, and all t
     ),
   ).toBe(0)
 })
+
+test('the Exploit likelihood tooltip opens on screen, just above its label, on a phone', async ({
+  page,
+}) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Open navigation' }).click()
+  await page
+    .locator('#wd-side')
+    .getByRole('button', { name: /^All threats/ })
+    .click()
+  await page.locator('.trow', { hasText: 'CVE-2025-29927' }).click()
+  const help = page.locator('.likely-help')
+  await help.hover()
+  const tip = page.getByText(/^FIRST’s forecast/)
+  await expect(tip).toBeInViewport()
+  const [t, h] = [(await tip.boundingBox())!, (await help.boundingBox())!]
+  expect(h.y - (t.y + t.height)).toBeLessThan(20)
+})
