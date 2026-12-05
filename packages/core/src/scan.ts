@@ -1,6 +1,6 @@
 import { DEP_LISTS } from './dep-lists.ts'
 import { fixCommand, fixTarget } from './fixcmd.ts'
-import { risk } from './risk.ts'
+import { byRiskOrder } from './risk.ts'
 import { bunLock, JS_LOCKFILES, pnpmLock, sniffJsLockfile, yarnLock } from './scan-js.ts'
 import type { Threat } from './types.ts'
 import {
@@ -431,12 +431,13 @@ export interface Finding {
   cmd: string
 }
 
-const byRisk = (a: Threat, b: Threat) => risk(b, false) - risk(a, false)
+/** Risk order without Mine: a Scan has no Stack. */
+const byRisk = byRiskOrder<Threat>()
 /** Risk order for matches, each with its Threats in Risk order: by its top Threat. */
 export const byTopRisk = (a: { threats: Threat[] }, b: { threats: Threat[] }) =>
   byRisk(a.threats[0]!, b.threats[0]!)
 
-/** Findings in Risk order: Exploited first, then CVSS, each with its Threats in Risk order. */
+/** Findings in Risk order (no Mine), each with its Threats in Risk order. */
 export function matchDeps(deps: Dep[], threats: Threat[]): Finding[] {
   const out: Finding[] = []
   for (const dep of deps) {

@@ -23,6 +23,11 @@ export interface Threat {
   affected: string | null
   fixed: string | null
   kevAction: string | null
+  /**
+   * Exploit likelihood: FIRST's EPSS forecast of exploitation in the next 30 days, both 0–1.
+   * Absent when there is no estimate (no CVE ID, or not scored yet).
+   */
+  epss?: { score: number; percentile: number }
   /** Ids of the Sources that reported this Threat. Absent on seed data. */
   sources?: string[]
   /** Other Sources' published records about it. */
