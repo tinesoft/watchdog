@@ -23,7 +23,7 @@ import { ADVISORY_FEEDS, REPORT_FEEDS, fetchAdvisories, fetchReports } from './f
 import { getJson } from './http.ts'
 import { fetchGhsa } from './ghsa.ts'
 import { collectDiscussions, fetchHnStories } from './hn.ts'
-import { attachEpss, fetchEpss } from './epss.ts'
+import { attachEpss, fetchEpss, reuseEpss } from './epss.ts'
 import { fetchKev, type KevEntry } from './kev.ts'
 import { mergeThreat, type Override } from './merge.ts'
 import { fetchNvdById, fetchNvdCritical } from './nvd.ts'
@@ -188,15 +188,16 @@ threats.sort((a, b) => b.published.localeCompare(a.published) || b.cvss - a.cvss
 
 // ---- Exploit likelihood ---------------------------------------------------
 // After the merge, since only the Threats kept need a score. A failure keeps the last Sweep's.
-attachEpss(
-  threats,
-  await run(
-    'first-epss',
-    () => fetchEpss(),
-    r => r.size,
-  ),
-  prevThreats,
+const epss = await run(
+  'first-epss',
+  () => fetchEpss(),
+  r => r.size,
 )
+if (epss) attachEpss(threats, epss)
+else {
+  reuseEpss(threats, prevThreats)
+  log("first-epss: reused the last Sweep's scores")
+}
 log(`first-epss: ${threats.filter(t => t.epss).length} of ${threats.length} threats scored`)
 
 // ---- Discussions ----------------------------------------------------------
