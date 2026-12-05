@@ -21,6 +21,7 @@ import {
 } from '@watchdog-sec/core'
 import type { SweepData, UserContext } from '@watchdog-sec/core/tools'
 import { registerServiceWorker } from './pwa'
+import { createUserState } from './user-state'
 import {
   acMatches,
   inboxOf as inbox,
@@ -33,23 +34,18 @@ import {
   type Ctx,
 } from './templates'
 import {
-  defaults,
   filtered,
   inView,
   KEY,
   labelList,
-  load,
   clearedSeen,
   closedOffer,
-  firstSeen,
   isTicked,
   selectOffer,
-  migrateSeen,
   PAGE,
   readExport,
   rowsCache,
   writeExport,
-  save,
   alertList,
   type AlertLevel,
   type Data,
@@ -67,9 +63,7 @@ const toastEl = document.getElementById('wd-toast')!
 const undoEl = document.getElementById('wd-undo')!
 const base = import.meta.env.BASE_URL
 
-/** No saved state: the first Threats to arrive start the Inbox (see `firstSeen`). */
-let firstVisit = !localStorage.getItem(KEY)
-let p: Persisted = load(localStorage)
+const us = createUserState(localStorage, () => render())
 const e: Ephemeral = {
   view: 'inbox',
   sel: null,
@@ -104,18 +98,18 @@ const data: Data = { threats: null, reports: null, status: null }
 
 const systemTheme = (): Theme =>
   matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
-const theme = (): Theme => p.theme ?? systemTheme()
+const theme = (): Theme => us.current.theme ?? systemTheme()
 
 const rows = rowsCache()
 const noThreats: Threat[] = []
 
 function ctx(): Ctx {
   return {
-    p,
+    p: us.current,
     e,
     data,
-    rows: rows(data.threats?.items ?? noThreats, p),
-    offer: e.offer.open && e.scan?.offer ? e.scan.offer.rows(p.stack) : null,
+    rows: rows(data.threats?.items ?? noThreats, us.current),
+    offer: e.offer.open && e.scan?.offer ? e.scan.offer.rows(us.current.stack) : null,
     now: new Date(),
     theme: theme(),
     version: pkg.version,
@@ -150,7 +144,7 @@ let listKey = ''
 /** Rebuilds the whole shell with innerHTML: hold no element reference across a render. */
 function render(): void {
   searchRender.cancel()
-  settleUndo()
+  syncUndo()
   const key = [e.view, e.cat, e.exp, e.clearedOnly, e.q].join('\0')
   const listChanged = key !== listKey
   if (listChanged) {
@@ -196,18 +190,14 @@ function render(): void {
   }
 }
 
-const persist = () => {
-  settleUndo()
-  save(localStorage, p)
-}
-const commit = () => {
-  persist()
-  render()
+/** Saves a change without drawing it, so a text box being typed in keeps its focus. */
+function quietly(patch: Partial<Persisted>): void {
+  us.update(patch, { quiet: true })
+  syncUndo()
 }
 
 function setLabels(labels: string[]): void {
-  p = { ...p, labels: labelList(labels.join(',')).join(',') }
-  commit()
+  us.update({ labels: labelList(labels.join(',')).join(',') })
 }
 
 let toastTimer = 0
@@ -220,25 +210,17 @@ function toast(msg: string): void {
   toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), 2200)
 }
 
-/**
- * The last undoable write (an agent's, or a Scan's packages added to the Stack), while it can still
- * be undone: `after` is the `Persisted` it left. Persisted is replaced, never mutated, so once `p`
- * is anything else, something else has changed it (the user, another tab, the Inbox settling) and
- * the Undo goes: restoring `before` would roll that back too.
- */
-let undo: { before: Persisted; after: Persisted } | null = null
 let undoTimer = 0
 
-function dropUndo(): void {
-  undo = null
+function hideUndo(): void {
   clearTimeout(undoTimer)
   undoEl.classList.remove('on')
   undoEl.replaceChildren()
 }
 
-/** Runs wherever `p` may have changed (every save and render). */
-function settleUndo(): void {
-  if (undo && p !== undo.after) dropUndo()
+/** Hides the Undo toast once another change has dropped its Undo (every render and quiet save). */
+function syncUndo(): void {
+  if (!us.canUndo && undoEl.classList.contains('on')) hideUndo()
 }
 
 async function copy(text: string, what = 'Copied'): Promise<void> {
@@ -286,7 +268,7 @@ const selected = () => ctx().rows.find(r => r.id === e.sel)
  */
 function addToStack(entry: string, from: 'ac' | 'ver' = 'ac'): boolean {
   if (!stackEntry(entry)) return false
-  const r = addStackEntry(p.stack, entry)
+  const r = addStackEntry(us.current.stack, entry)
   if ('error' in r) {
     if (from === 'ver') e.versionError = r.error
     else e.acErr = r.error
@@ -294,14 +276,13 @@ function addToStack(entry: string, from: 'ac' | 'ver' = 'ac'): boolean {
     return false
   }
   const { name, version } = splitStackEntry(stackEntry(entry))
-  p = { ...p, stack: r.stack }
   if (from === 'ver') closeVersionField()
   else {
     e.acQuery = ''
     e.acIndex = 0
     e.acErr = ''
   }
-  commit()
+  us.update({ stack: r.stack })
   if (r.replaced.length)
     toast(
       version
@@ -326,9 +307,8 @@ function focusAct(act: string, arg: string): void {
 
 /** Commits a Stack edit made by a chip button, keeping keyboard focus in the chips. */
 function chipEdit(stack: string[], name: string): void {
-  p = { ...p, stack }
   if (e.versionEdit && !stack.some(x => entryName(x) === e.versionEdit)) closeVersionField()
-  commit()
+  us.update({ stack })
   if (stack.some(x => entryName(x) === name)) focusAct('version-edit', name)
   else document.getElementById('wd-stack-add')?.focus()
 }
@@ -345,50 +325,47 @@ function go(view: View): void {
 
 /** Sets the Triage status of the Threats `ids`, or clears it with `null`. */
 function setTriageOf(ids: readonly string[], status: TriageStatus | null): void {
-  p = { ...p, triage: withTriage(p.triage, ids, status) }
-  commit()
+  us.update({ triage: withTriage(us.current.triage, ids, status) })
 }
 
 /** The Triage buttons: a status on the selected Threat, or off when it already has it. */
 function setTriage(status: TriageStatus): void {
   const v = selected()
-  if (v) setTriageOf([v.id], p.triage[v.id] === status ? null : status)
+  if (v) setTriageOf([v.id], us.current.triage[v.id] === status ? null : status)
 }
 
 /** An agent changed the user's state through a Page tool: save it, with an Undo. */
 function agentWrite(next: UserContext, change: string): void {
-  undoableWrite(
-    { ...p, stack: [...next.stack], triage: { ...next.triage }, notes: { ...next.notes } },
-    `Agent ${change}`,
-  )
+  us.updateUndoable({
+    stack: [...next.stack],
+    triage: { ...next.triage },
+    notes: { ...next.notes },
+  })
+  offerUndo(`Agent ${change}`)
 }
 
 /**
- * Saves `next` and offers an Undo of it for 8 seconds, or until anything else changes the state. A
- * later undoable write's toast replaces this one, and its Undo. `onUndo` puts back anything outside
- * the state that the write changed.
+ * Shows the Undo toast for the change just made with `us.updateUndoable`: for 8 seconds, or until
+ * another change drops its Undo. A later undoable change's toast replaces this one.
  */
-function undoableWrite(next: Persisted, message: string, onUndo?: () => void): void {
-  const before = p
-  p = next
-  undo = { before, after: p }
-  commit()
+function offerUndo(message: string): void {
   const btn = Object.assign(document.createElement('button'), {
     type: 'button',
     textContent: 'Undo',
   })
   btn.addEventListener('click', () => {
-    if (!undo) return
-    p = undo.before
-    dropUndo()
-    onUndo?.()
-    commit()
+    hideUndo()
+    if (!us.canUndo) return
+    us.undo()
     toast('Undone')
   })
   undoEl.replaceChildren(message, btn)
   undoEl.classList.add('on')
   clearTimeout(undoTimer)
-  undoTimer = window.setTimeout(dropUndo, 8000)
+  undoTimer = window.setTimeout(() => {
+    us.forgetUndo()
+    hideUndo()
+  }, 8000)
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -408,7 +385,7 @@ function importJson(): void {
       toast('That file could not be read')
       return
     }
-    const r = readExport(text, p)
+    const r = readExport(text, us.current)
     if (!r.ok) {
       toast(
         r.reason === 'newer'
@@ -417,16 +394,10 @@ function importJson(): void {
       )
       return
     }
-    // Settle the Inbox cursor first: a later change to the state would drop the Undo.
-    const items = data.threats?.items
-    const wasFirstVisit = firstVisit
-    firstVisit = false
     const { stack, triage, notes } = r.counts
-    undoableWrite(
-      items?.length ? migrateSeen(r.next, items) : r.next,
+    us.updateUndoable(r.next)
+    offerUndo(
       `Imported ${plural(stack, 'Stack entry', 'Stack entries')}, ${plural(triage, 'Triage status', 'Triage statuses')}, ${plural(notes, 'Note')}`,
-      // Undone before the data arrived: the first visit's Inbox settling must still run.
-      () => (firstVisit = wasFirstVisit),
     )
   }
   input.click()
@@ -540,10 +511,8 @@ function addOffer(): void {
   const ticked = ctx().offer?.filter(r => isTicked(r, e.offer)) ?? []
   if (!offer || !ticked.length) return
   e.offer = closedOffer()
-  undoableWrite(
-    { ...p, stack: offer.add(p.stack, ticked) },
-    `Added ${ticked.length.toLocaleString('en-US')} to your stack`,
-  )
+  us.updateUndoable({ stack: offer.add(us.current.stack, ticked) })
+  offerUndo(`Added ${ticked.length.toLocaleString('en-US')} to your stack`)
   document.getElementById('wd-addstack')?.focus()
 }
 
@@ -593,9 +562,10 @@ function forgetScan(): void {
 
 /** One notification per new Mine Threat at the user's alert level, never repeated. */
 function notifyNew(): void {
-  if (!p.alertsOn || !('Notification' in window) || Notification.permission !== 'granted') return
+  if (!us.current.alertsOn || !('Notification' in window) || Notification.permission !== 'granted')
+    return
   const c = ctx()
-  const fresh = pendingAlerts(alertList(inbox(c.rows), p.alertLevel), p.notified)
+  const fresh = pendingAlerts(alertList(inbox(c.rows), us.current.alertLevel), us.current.notified)
   if (!fresh.length) return
   const top = fresh
     .slice(0, 3)
@@ -610,14 +580,12 @@ function notifyNew(): void {
     e.view = 'stack-feed'
     render()
   }
-  p = { ...p, notified: [...new Set([...p.notified, ...fresh.map(v => v.id)])] }
-  persist()
+  quietly({ notified: [...new Set([...us.current.notified, ...fresh.map(v => v.id)])] })
 }
 
 async function toggleAlertsOn(): Promise<void> {
-  if (p.alertsOn) {
-    p = { ...p, alertsOn: false }
-    commit()
+  if (us.current.alertsOn) {
+    us.update({ alertsOn: false })
     return
   }
   if (!('Notification' in window)) {
@@ -632,8 +600,7 @@ async function toggleAlertsOn(): Promise<void> {
     toast('Notifications are blocked for this site')
     return
   }
-  p = { ...p, alertsOn: true }
-  commit()
+  us.update({ alertsOn: true })
   notifyNew()
 }
 
@@ -678,9 +645,8 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     render()
   },
   'clear-inbox': () => {
-    p = { ...p, ...clearedSeen(data.threats?.items ?? []) }
     e.alertsOpen = false
-    commit()
+    us.update(clearedSeen(data.threats?.items ?? []))
   },
   triage: a => setTriage(a as TriageStatus),
   copy: a => void copy(a, 'Command copied'),
@@ -713,7 +679,7 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
   issue: () => {
     const v = selected()
     if (!v) return
-    const url = issueUrl(p.repo, p.labels, v, linkFor(v.id))
+    const url = issueUrl(us.current.repo, us.current.labels, v, linkFor(v.id))
     if (!url) {
       toast('Set a repository (owner/repo) in Settings first')
       e.settingsOpen = true
@@ -728,29 +694,22 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     download('watchdog-threats.csv', 'text/csv', toCsv(filtered(inView(c.rows, e.view), e)))
   },
   'export-json': () => {
-    const { name, text } = writeExport(p, new Date())
+    const { name, text } = writeExport(us.current, new Date())
     download(name, 'application/json', text)
   },
   'import-json': importJson,
   reset: () => {
     if (!confirm('Erase your stack, triage statuses, notes and settings from this browser?')) return
-    p = defaults()
-    localStorage.removeItem(KEY)
-    firstVisit = true
-    settleSeen()
-    render()
+    us.reset()
   },
   theme: () => {
-    p = { ...p, theme: theme() === 'dark' ? 'light' : 'dark' }
-    commit()
+    us.update({ theme: theme() === 'dark' ? 'light' : 'dark' })
   },
   'set-discussions': a => {
-    p = { ...p, showDiscussions: a === 'on' }
-    commit()
+    us.update({ showDiscussions: a === 'on' })
   },
   'set-theme': a => {
-    p = { ...p, theme: a as Theme }
-    commit()
+    us.update({ theme: a as Theme })
   },
   'toggle-nav': () => {
     e.mobileNav = !e.mobileNav
@@ -758,24 +717,23 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     render()
   },
   side: () => {
-    p = { ...p, sideCollapsed: !p.sideCollapsed }
-    commit()
+    us.update({ sideCollapsed: !us.current.sideCollapsed })
   },
   preset: a => {
     // A preset is on while its name is in the Stack, with or without versions; off removes them all.
-    const on = p.stack.some(x => entryName(x) === a)
-    p = { ...p, stack: on ? removeStackEntry(p.stack, a) : withStack(p.stack, [a]) }
-    commit()
+    const on = us.current.stack.some(x => entryName(x) === a)
+    const { stack } = us.current
+    us.update({ stack: on ? removeStackEntry(stack, a) : withStack(stack, [a]) })
   },
   'ac-pick': a => addToStack(a),
   'ac-fill': a => fillAc(a),
   'ac-add': () => pickAc(),
   'label-remove': a => {
-    setLabels(labelList(p.labels).filter(x => x !== a))
+    setLabels(labelList(us.current.labels).filter(x => x !== a))
     document.getElementById('wd-labels')?.focus()
   },
-  'stack-remove': a => chipEdit(removeStackEntry(p.stack, a), a),
-  'version-remove': a => chipEdit(removeStackEntry(p.stack, a), entryName(a)),
+  'stack-remove': a => chipEdit(removeStackEntry(us.current.stack, a), a),
+  'version-remove': a => chipEdit(removeStackEntry(us.current.stack, a), entryName(a)),
   'version-edit': a => {
     closeVersionField()
     e.versionEdit = a
@@ -823,12 +781,11 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     render()
   },
   'offer-select': a => {
-    e.offer = selectOffer(e.scan?.offer?.rows(p.stack) ?? [], e.offer, a === 'all')
+    e.offer = selectOffer(e.scan?.offer?.rows(us.current.stack) ?? [], e.offer, a === 'all')
     render()
   },
   'alert-level': a => {
-    p = { ...p, alertLevel: a as AlertLevel }
-    commit()
+    us.update({ alertLevel: a as AlertLevel })
     notifyNew()
   },
   'open-mcp': () => {
@@ -903,8 +860,7 @@ root.addEventListener('input', ev => {
     case 'note': {
       const v = selected()
       if (v) {
-        p = { ...p, notes: withNote(p.notes, v.id, el.value) }
-        persist()
+        quietly({ notes: withNote(us.current.notes, v.id, el.value) })
       }
       break
     }
@@ -917,14 +873,13 @@ root.addEventListener('input', ev => {
       e.scanFile = ''
       break
     case 'repo':
-      p = { ...p, repo: el.value }
-      persist()
+      quietly({ repo: el.value })
       break
     case 'label-draft': {
       // A comma ends a label, so pasting "a, b, c" makes three chips.
       const parts = el.value.split(',')
       e.labelDraft = parts.pop()!
-      if (parts.length) setLabels([...labelList(p.labels), ...parts])
+      if (parts.length) setLabels([...labelList(us.current.labels), ...parts])
       break
     }
   }
@@ -949,7 +904,7 @@ root.addEventListener('keydown', ev => {
     return
   }
   if (el.dataset.in === 'label-draft') {
-    const labels = labelList(p.labels)
+    const labels = labelList(us.current.labels)
     if (ev.key === 'Enter') {
       ev.preventDefault()
       e.labelDraft = ''
@@ -1053,12 +1008,7 @@ addEventListener('hashchange', () => {
 // writes over it on the user's next click.
 addEventListener('storage', ev => {
   if (ev.storageArea !== localStorage || (ev.key !== null && ev.key !== KEY)) return
-  // What the other tab saved already settled the first visit; storage emptied with nothing written
-  // back (devtools, or a Reset with no data loaded) starts one afresh, as on boot.
-  firstVisit = !localStorage.getItem(KEY)
-  p = load(localStorage)
-  settleSeen()
-  render()
+  us.reloadFromStorage()
 })
 
 /** The Sweep data in memory, as the shared tools answer from it. */
@@ -1085,7 +1035,7 @@ function offerPageTools(): void {
   import('./page-tools')
     .then(m =>
       m.registerPageTools({
-        user: () => p,
+        user: () => us.current,
         write: agentWrite,
         data: sweepData,
       }),
@@ -1139,23 +1089,11 @@ async function refresh(): Promise<void> {
   data.reports = reports ?? data.reports ?? { sample: false, collectedAt: null, items: [] }
   data.status = (await fetchStatus()) ?? data.status
   lastFetch = Date.now()
-  settleSeen()
+  us.threatsArrived(data.threats.items)
   render()
   notifyNew()
   // Cached or fresh, a dataset arrived: the tools can answer now.
   if (threats) offerPageTools()
-}
-
-/** Once Threats are here: start the Inbox on a first visit, or migrate seen saved by an older version. */
-function settleSeen(): void {
-  const items = data.threats?.items
-  if (!items?.length) return
-  const before = p
-  if (firstVisit) {
-    firstVisit = false
-    p = { ...p, ...firstSeen(items) }
-  } else p = migrateSeen(p, items)
-  if (p !== before) persist()
 }
 
 async function boot(): Promise<void> {

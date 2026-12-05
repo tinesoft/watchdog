@@ -11,10 +11,16 @@ const USER = {
 
 const IMPORTED = 'Imported 1 Stack entry, 1 Triage status, 1 Note'
 
+// Saved before the app's script runs: written under a live page, a first visit settling on the
+// Threats' arrival would save over it.
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(u => {
+    if (!sessionStorage.getItem('wd-seeded')) {
+      sessionStorage.setItem('wd-seeded', '1')
+      localStorage.setItem('watchdog:v1', JSON.stringify(u))
+    }
+  }, USER)
   await page.goto('./')
-  await page.evaluate(u => localStorage.setItem('watchdog:v1', JSON.stringify(u)), USER)
-  await page.reload()
 })
 
 async function yourData(page: Page) {
