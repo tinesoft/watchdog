@@ -17,9 +17,10 @@ test('steps come in Risk order, Exploited first and drawn hot', async ({ page })
   await expect(view.getByText('In Risk order. Do number 1 first.')).toBeVisible()
   await expect(view.locator('ol.plan .what')).toHaveText([
     'org.apache.logging.log4j:log4j-core 2.14.1 → 2.17.1',
+    // An Exploit likelihood of at least 10% ranks next above higher CVSS.
+    'next 14.1.0 → 14.2.25',
     'stdlib 1.22.3 → 1.22.4',
     '@modelcontextprotocol/inspector 0.13.0 → 0.14.1',
-    'next 14.1.0 → 14.2.25',
     'follow-redirects 1.15.5 → 1.15.6',
   ])
   await expect(view.locator('ol.plan > li').first()).toHaveClass('hot')
@@ -34,8 +35,8 @@ test('Copy all npm commands copies every npm command, one per line', async ({ pa
   await expect(view.getByRole('button', { name: 'Copied' })).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     [
-      'npm install @modelcontextprotocol/inspector@0.14.1',
       'npm install next@14.2.25',
+      'npm install @modelcontextprotocol/inspector@0.14.1',
       'npm install follow-redirects@1.15.6',
     ].join('\n'),
   )
