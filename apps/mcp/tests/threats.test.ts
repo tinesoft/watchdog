@@ -122,15 +122,26 @@ describe('search_threats', () => {
     expect(textOf(r)).toContain('discussed on HN, top thread 1561 points')
   })
 
-  it('ranks by Risk: Exploited first, then CVSS', async () => {
+  it('ranks by Risk: Exploited, then a high Exploit likelihood, then CVSS, then Exploit likelihood', async () => {
     const { client } = await connect()
     const r = await call(client, 'search_threats', {})
-    expect(ids(r).slice(0, 5)).toEqual([
+    expect(ids(r)).toEqual([
+      // Exploited
       'CVE-2021-44228',
       'CVE-2024-4577',
       'CVE-2023-4863',
       'CVE-2023-44487',
+      // Exploit likelihood of at least 10%, by CVSS: 10, 9.1 and 8.1
       'CVE-2024-3094',
+      'CVE-2025-29927',
+      'CVE-2024-6387',
+      // By CVSS; the 9.8 tie goes to the higher Exploit likelihood, not the later published
+      'CVE-2024-24790',
+      'CVE-2024-38063',
+      'CVE-2025-49596',
+      'CVE-2025-32711',
+      'CVE-2024-21626',
+      'CVE-2024-28849',
     ])
     expect(dataOf<Search>(r)).toMatchObject({ total: 13, offset: 0, truncated: false })
     expect(textOf(r).split('\n')[1]).toBe(

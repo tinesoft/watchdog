@@ -90,16 +90,17 @@ describe('scan_dependencies on a repo', () => {
     ])
     expect(s.findings.map(f => [f.dep.name, f.file])).toEqual([
       ['org.apache.logging.log4j:log4j-core', 'services/api/pom.xml'],
-      ['stdlib', 'tools/go.mod'],
+      // Exploit likelihood of at least 10% ranks next (9.1) above stdlib (9.8): Scan has no Mine
       ['next', 'package-lock.json'],
+      ['stdlib', 'tools/go.mod'],
       ['follow-redirects', 'package-lock.json'],
     ])
     expect(s.findings[0]).toMatchObject({
       target: '2.17.1',
       cmd: 'mvn versions:use-dep-version -Dincludes=org.apache.logging.log4j:log4j-core -DdepVersion=2.17.1 -DforceVersion=true',
     })
-    expect(s.findings[1]!.cmd).toBe('go mod edit -toolchain=go1.22.4')
-    expect(s.findings[2]!.cmd).toBe('npm install next@14.2.25')
+    expect(s.findings[1]!.cmd).toBe('npm install next@14.2.25')
+    expect(s.findings[2]!.cmd).toBe('go mod edit -toolchain=go1.22.4')
     expect(s.unparsed).toEqual(['Dockerfile', 'broken/package.json', 'missing/requirements.txt'])
     expect(s.truncated).toBe(false)
     expect(textOf(r)).toContain(

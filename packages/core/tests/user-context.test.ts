@@ -165,12 +165,22 @@ describe('get_inbox', () => {
     expect(all.threats.every(t => t.inInbox && t.status === null)).toBe(true)
     expect(all.threats.map(t => t.id)).not.toContain('CVE-2024-3094')
     expect(all.threats.map(t => t.id)).not.toContain('CVE-2021-44228')
-    // Exploited first, then Mine, then CVSS.
-    expect(all.threats.slice(0, 4).map(t => t.id)).toEqual([
+    expect(all.threats.map(t => t.id)).toEqual([
+      // Exploited
       'CVE-2024-4577',
       'CVE-2023-4863',
       'CVE-2023-44487',
+      // Mine
       'CVE-2025-29927',
+      // Exploit likelihood of at least 10%, above a higher CVSS
+      'CVE-2024-6387',
+      // CVSS, then Exploit likelihood
+      'CVE-2024-24790',
+      'CVE-2024-38063',
+      'CVE-2025-49596',
+      'CVE-2025-32711',
+      'CVE-2024-21626',
+      'CVE-2024-28849',
     ])
   })
 
