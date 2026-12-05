@@ -58,7 +58,30 @@ test.beforeEach(async ({ page }) => {
   await page.goto('./')
 })
 
-test("a package.json's packages go into the Stack, and Undo takes them back out", async ({
+/** A package-lock.json v3: four Direct dependencies, and two packages pulled in by them. */
+const PACKAGE_LOCK = JSON.stringify({
+  name: 'app',
+  lockfileVersion: 3,
+  packages: {
+    '': {
+      name: 'app',
+      dependencies: {
+        next: '^15.1.0',
+        'follow-redirects': '^1.15.5',
+        'left-pad': '^1.3.0',
+        zod: '^3.23.8',
+      },
+    },
+    'node_modules/next': { version: '15.1.0' },
+    'node_modules/follow-redirects': { version: '1.15.5' },
+    'node_modules/left-pad': { version: '1.3.0' },
+    'node_modules/zod': { version: '3.23.8' },
+    'node_modules/debug': { version: '4.3.4' },
+    'node_modules/ms': { version: '2.1.3' },
+  },
+})
+
+test("a lockfile's Direct dependencies go into the Stack, and Undo takes them back out", async ({
   page,
 }) => {
   await page.getByRole('button', { name: /^Edit my stack/ }).click()
@@ -67,18 +90,33 @@ test("a package.json's packages go into the Stack, and Undo takes them back out"
   const before = await saved(page)
   expect(before).toEqual(['next@14.2.0', 'zod@3.23.8'])
 
-  await scan(page, PACKAGE_JSON)
+  await page.getByRole('button', { name: 'Scan dependencies' }).click()
+  await drop(page, 'package-lock.json', PACKAGE_LOCK)
+  await page.getByRole('button', { name: 'Sniff it' }).click()
   const open = page.getByRole('button', { name: 'Add to my stack' })
   await expect(open).toHaveAttribute('aria-expanded', 'false')
   await open.click()
   await expect(open).toHaveAttribute('aria-expanded', 'true')
 
-  const offer = page.getByRole('region', { name: 'Add packages from package.json to my stack' })
-  await expect(offer).toContainText('Every package in a manifest is a Direct dependency')
+  const offer = page.getByRole('region', {
+    name: 'Add packages from package-lock.json to my stack',
+  })
+  await expect(offer).toContainText(
+    'Your Direct dependencies are ticked. The packages they pull in are not, until you tick them.',
+  )
   const box = (entry: string) => offer.getByRole('checkbox', { name: new RegExp(`^${entry}`) })
   await expect(box('follow-redirects@1.15.5')).toBeChecked()
   await expect(box('left-pad@1.3.0')).toBeChecked()
   await expect(box('next@15.1.0')).not.toBeChecked()
+
+  // The packages pulled in sit in a collapsed group, none ticked.
+  const pulledIn = offer.getByRole('button', { name: /^Pulled in by them · 2/ })
+  await expect(pulledIn).toHaveAttribute('aria-expanded', 'false')
+  await expect(pulledIn).toContainText('none ticked')
+  await expect(box('ms@2.1.3')).toHaveCount(0)
+  await pulledIn.click()
+  await expect(box('debug@4.3.4')).not.toBeChecked()
+  await expect(box('ms@2.1.3')).not.toBeChecked()
   await expect(offer.locator('.ofrow', { hasText: 'follow-redirects' })).toContainText('medium')
   await expect(offer.locator('.ofrow', { hasText: 'follow-redirects' })).toContainText('new')
   await expect(offer.locator('.ofrow', { hasText: 'left-pad' })).toContainText('Unconfirmed')
