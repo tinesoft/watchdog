@@ -141,6 +141,13 @@
         "mode": "collected"
       },
       {
+        "name": "FIRST EPSS (Exploit likelihood)",
+        "url": "https://www.first.org/epss/",
+        "host": "first.org",
+        "id": "first-epss",
+        "mode": "collected"
+      },
+      {
         "name": "OSV.dev",
         "url": "https://osv.dev/",
         "host": "osv.dev",
