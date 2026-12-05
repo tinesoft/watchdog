@@ -1,3 +1,4 @@
+import { DEP_LISTS } from './dep-lists.ts'
 import { fixCommand, fixTarget } from './fixcmd.ts'
 import { risk } from './risk.ts'
 import { bunLock, JS_LOCKFILES, pnpmLock, sniffJsLockfile, yarnLock } from './scan-js.ts'
@@ -206,14 +207,6 @@ const parsers: Record<ScanFormat, (text: string) => SbomRead> = {
   'Pipfile.lock': lock(pythonLockParsers['Pipfile.lock']),
   ...sbomParsers,
 }
-
-/** The dependency lists a package.json, or a project in a lockfile, can carry: each is direct. */
-const DEP_LISTS = [
-  'dependencies',
-  'devDependencies',
-  'optionalDependencies',
-  'peerDependencies',
-] as const
 
 function packageJson(text: string): Dep[] {
   const j = JSON.parse(text) as Record<string, Record<string, string> | undefined>
