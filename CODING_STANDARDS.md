@@ -10,6 +10,10 @@ Judgement calls for review. Linting, types, formatting and tests already cover w
 
 - **One rule, every entry point.** A domain rule enforced on one input path is enforced on every path that takes the same value: the add box, a chip, a button, loading saved state, an import, a Page tool and an MCP argument. A Stack entry, for one, is validated and replaced by the same core rules on each. Report a hunk that applies a rule on one path and leaves a parallel path reading the raw value, and name the path.
 
+## Naming
+
+- **A new name doesn't take a word `GLOSSARY.md` gives another meaning.** Before naming a type, function or module, check the glossary: a word it defines, or lists under _Avoid_, keeps that meaning in code too. `ScanDeps` for a session's injected collaborators read as the Scan's dependencies, which "deps" means everywhere else in Scan code (`deps scanned`). Report a new identifier whose words collide with a glossary term or its _Avoid_ list, and suggest a name that doesn't.
+
 ## Design
 
 - **The UI matches the design.** A hunk in `apps/web/src` that adds behaviour `docs/design/Main.dc.html` does not show (a control, a key binding, the state a control opens on) needs the same diff to change `Main.dc.html` too. Report it otherwise; `docs/agents/design.md` says how to change the design first.
