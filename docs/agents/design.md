@@ -7,11 +7,12 @@
 
 ## Mapping to the codebase (`apps/web/src`)
 
-| Design                  | Code                                                             |
-| ----------------------- | ---------------------------------------------------------------- |
-| `<helmet>` CSS          | `styles/design.css`; colour tokens in `packages/core/tokens.css` |
-| Markup with `{{holes}}` | `scripts/templates.ts` (strings with `data-act` / `data-in`)     |
-| `setState` handlers     | `actions` in `scripts/main.ts`; state in `scripts/state.ts`      |
+| Design                  | Code                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| `<helmet>` CSS          | `styles/design.css`; colour tokens in `packages/core/tokens.css`                  |
+| Markup with `{{holes}}` | `scripts/templates.ts` (strings with `data-act` / `data-in`)                      |
+| `setState` handlers     | `actions` in `scripts/main.ts`; state in `scripts/state.ts`                       |
+| Settings tabs           | `settings` in `scripts/templates.ts`; handlers by `data-act` in `scripts/main.ts` |
 
 Grep the local copy when it is current. When the design changed in the artifact, sync it first.
 
@@ -42,6 +43,8 @@ A UI change the design doesn't show yet goes into the artifact before the code, 
 - A **sync ticket**, blocked by the design ticket: step 4, started only once the maintainer confirms the design. It reads the artifact back, with their adjustments.
 
 The sync ticket blocks the UI tickets that build the change.
+
+A small change made in code first (wording, a label), when the maintainer skips the design-first step: apply the same edit to the artifact with `edit_version` in the same change, so the local copy never runs ahead of the artifact.
 
 1. Artifact `read` with only the `url` above: a publish is refused until the entry page has been read.
 2. Artifact `read` with `paths: ["project/Main.dc.html"]` and `out_dir: <root>`, a scratchpad folder. The copy lands at `<root>/project/Main.dc.html`; edit it there.
