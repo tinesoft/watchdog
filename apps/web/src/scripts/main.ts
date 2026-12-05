@@ -42,6 +42,7 @@ import {
   labelList,
   clearedSeen,
   PAGE,
+  browserStorage,
   readExport,
   rowsCache,
   writeExport,
@@ -60,7 +61,8 @@ const toastEl = document.getElementById('wd-toast')!
 const undoEl = document.getElementById('wd-undo')!
 const base = import.meta.env.BASE_URL
 
-const user = createUserState(localStorage, () => render())
+const storage = browserStorage()
+const user = createUserState(storage, () => render())
 const e: Ephemeral = {
   view: 'inbox',
   sel: null,
@@ -840,7 +842,7 @@ addEventListener('hashchange', () => {
 // Another tab saved (or cleared storage): take its state, through sanitize, so a stale tab never
 // writes over it on the user's next click.
 addEventListener('storage', ev => {
-  if (ev.storageArea !== localStorage || (ev.key !== null && ev.key !== KEY)) return
+  if (ev.storageArea !== storage || (ev.key !== null && ev.key !== KEY)) return
   user.reloadFromStorage()
 })
 

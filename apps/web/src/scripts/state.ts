@@ -141,6 +141,41 @@ export const defaults = (): Persisted => ({
   showDiscussions: true,
 })
 
+/** Storage in memory: lasts as long as the page. */
+class MemoryStorage implements Storage {
+  private m = new Map<string, string>()
+  get length() {
+    return this.m.size
+  }
+  clear() {
+    this.m.clear()
+  }
+  getItem(k: string) {
+    return this.m.get(k) ?? null
+  }
+  key(i: number) {
+    return [...this.m.keys()][i] ?? null
+  }
+  removeItem(k: string) {
+    this.m.delete(k)
+  }
+  setItem(k: string, v: string) {
+    this.m.set(k, v)
+  }
+}
+
+/**
+ * The page's localStorage, or storage in memory when the browser blocks site data (reading
+ * `localStorage` then throws): the session still works, nothing persists.
+ */
+export function browserStorage(): Storage {
+  try {
+    return localStorage
+  } catch {
+    return new MemoryStorage()
+  }
+}
+
 export function load(storage: Storage): Persisted {
   try {
     const raw = storage.getItem(KEY)
