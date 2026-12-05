@@ -54,7 +54,7 @@ E2E_PORT=4322 pnpm nx e2e web  # the same, on a pinned port (default: a free one
 
 Targets for `mcp`: `lint`, `typecheck`, `test`, `build`, `e2e` (the Inspector CLI on the built bin, then Playwright on the App views in a test host) and `inspect` (the Inspector web UI on the built bin). Targets for `core`: `lint`, `typecheck`, `test`.
 
-Targets for `web`: `dev`, `build`, `preview`, `lint`, `typecheck`, `test`, `e2e`, `seed` and `collect`. `dev`, `build` and `e2e` run `seed` first, which copies the fixtures into `apps/web/public/data` only when no data is there yet. A real Sweep overwrites them, and neither is committed.
+Targets for `web`: `dev`, `build`, `preview`, `lint`, `typecheck`, `test`, `e2e`, `seed` and `collect`. `dev`, `build` and `e2e` run `seed` first, which copies the fixtures into `apps/web/public/data` unless a Sweep wrote what is there: a copy of older fixtures is refreshed. A real Sweep overwrites them, and neither is committed.
 
 Use the target-first form, for example `pnpm nx test web`.
 
