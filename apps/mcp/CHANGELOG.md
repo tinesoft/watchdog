@@ -1,3 +1,22 @@
+## 1.1.0 (2026-12-05)
+
+### 🚀 Features
+
+- **web:** list FIRST EPSS as a collected Source ([35dff00](https://github.com/tinesoft/watchdog/commit/35dff00))
+- **core:** spell out the Exploit likelihood tiers wherever the Risk order is stated ([1e8d57a](https://github.com/tinesoft/watchdog/commit/1e8d57a))
+- **web:** import only watchdog exports, with an Undo, keeping this device's settings ([6f12e23](https://github.com/tinesoft/watchdog/commit/6f12e23))
+- **web:** add a Scan's packages to the Stack from the Scan view ([3a7867e](https://github.com/tinesoft/watchdog/commit/3a7867e))
+- **core:** give unconfirmed and stackVersions in Threat outputs ([2ec70af](https://github.com/tinesoft/watchdog/commit/2ec70af))
+
+### 🩹 Fixes
+
+- **web:** spell out FIRST's Exploit Prediction Scoring System as the Source name ([2607b76](https://github.com/tinesoft/watchdog/commit/2607b76))
+- **core:** refuse an invalid Stack entry in a call's stack ([9ef95ac](https://github.com/tinesoft/watchdog/commit/9ef95ac))
+
+### ❤️ Thank You
+
+- Tine Kondo @tinesoft
+
 ## 1.0.2 (2026-12-03)
 
 ### 🚀 Features

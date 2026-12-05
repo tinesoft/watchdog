@@ -1,3 +1,43 @@
+## 1.4.0 (2026-12-05)
+
+### 🚀 Features
+
+- **web:** put Exploit likelihood in Copy as Markdown and the GitHub issue ([3ce6eb1](https://github.com/tinesoft/watchdog/commit/3ce6eb1))
+- **web:** show Exploit likelihood under the CVSS score in the detail pane ([1759878](https://github.com/tinesoft/watchdog/commit/1759878))
+- **web:** list FIRST EPSS as a collected Source ([35dff00](https://github.com/tinesoft/watchdog/commit/35dff00))
+- **web:** collect Exploit likelihood in the Sweep as the first-epss Source ([c1bcd56](https://github.com/tinesoft/watchdog/commit/c1bcd56))
+- **web:** give scored CVEs their Exploit likelihood, or the last Sweep's ([8b1842e](https://github.com/tinesoft/watchdog/commit/8b1842e))
+- **web:** read FIRST's daily Exploit likelihood file in the Sweep ([374c9ad](https://github.com/tinesoft/watchdog/commit/374c9ad))
+- **core:** spell out the Exploit likelihood tiers wherever the Risk order is stated ([1e8d57a](https://github.com/tinesoft/watchdog/commit/1e8d57a))
+- **core:** rank Risk tier by tier, with Exploit likelihood ([0dcf613](https://github.com/tinesoft/watchdog/commit/0dcf613))
+- **web:** import only watchdog exports, with an Undo, keeping this device's settings ([6f12e23](https://github.com/tinesoft/watchdog/commit/6f12e23))
+- **web:** group, filter and select all in a long Scan-to-Stack checklist ([31cb53f](https://github.com/tinesoft/watchdog/commit/31cb53f))
+- **web:** add a Scan's packages to the Stack from the Scan view ([3a7867e](https://github.com/tinesoft/watchdog/commit/3a7867e))
+- **web:** show what your versions cleared from My stack ([9c156b0](https://github.com/tinesoft/watchdog/commit/9c156b0))
+- **web:** suggest exact package names after @ in the add box ([7e72dba](https://github.com/tinesoft/watchdog/commit/7e72dba))
+- **web:** show Unconfirmed on rows and a Your version box in the details ([187fcb9](https://github.com/tinesoft/watchdog/commit/187fcb9))
+- **core:** give unconfirmed and stackVersions in Threat outputs ([2ec70af](https://github.com/tinesoft/watchdog/commit/2ec70af))
+- **web:** show one Stack chip per name with its versions ([fe62a21](https://github.com/tinesoft/watchdog/commit/fe62a21))
+- **web:** add name@version entries to the Stack ([759838c](https://github.com/tinesoft/watchdog/commit/759838c))
+
+### 🩹 Fixes
+
+- **web:** open the Exploit likelihood tooltip next to its label on a phone ([2eb4b8c](https://github.com/tinesoft/watchdog/commit/2eb4b8c))
+- **web:** spell out FIRST's Exploit Prediction Scoring System as the Source name ([2607b76](https://github.com/tinesoft/watchdog/commit/2607b76))
+- **web:** drop a stale Exploit likelihood today's file no longer gives, and log a reuse ([a5936d7](https://github.com/tinesoft/watchdog/commit/a5936d7))
+- **web:** drop an OSV.dev answer that arrives after its Scan was forgotten ([be6e544](https://github.com/tinesoft/watchdog/commit/be6e544))
+- **web:** settle the first visit an Undo puts back, and leave storage empty when it was ([da458e7](https://github.com/tinesoft/watchdog/commit/da458e7))
+- **web:** refuse unmarked files without a Stack, and keep a first visit through an undone import ([a32c472](https://github.com/tinesoft/watchdog/commit/a32c472))
+- **web:** name the file, not a manifest, when every package in it is direct ([810b57a](https://github.com/tinesoft/watchdog/commit/810b57a))
+- **web:** wrap a long checklist name after its ':' or '/' at 390px ([cd2c5fa](https://github.com/tinesoft/watchdog/commit/cd2c5fa))
+- **web:** ring the Stack chip's version field once, from the design ([aa52c8e](https://github.com/tinesoft/watchdog/commit/aa52c8e))
+- **web:** suggest the Threat's exact package in the Unconfirmed hint ([c387e00](https://github.com/tinesoft/watchdog/commit/c387e00))
+- **web:** offer Add to my stack only when no Stack entry names the Threat ([946697b](https://github.com/tinesoft/watchdog/commit/946697b))
+
+### ❤️ Thank You
+
+- Tine Kondo @tinesoft
+
 ## 1.3.0 (2026-12-03)
 
 ### 🚀 Features
