@@ -13,7 +13,6 @@ import {
   type Advisory,
   type Dataset,
   type FieldReport,
-  type SourceStatus,
   type SweepStatus,
   type Threat,
 } from '@watchdog-sec/core'
@@ -24,10 +23,12 @@ import { ADVISORY_FEEDS, REPORT_FEEDS, fetchAdvisories, fetchReports } from './f
 import { getJson } from './http.ts'
 import { fetchGhsa } from './ghsa.ts'
 import { collectDiscussions, fetchHnStories } from './hn.ts'
+import { attachEpss, fetchEpss } from './epss.ts'
 import { fetchKev, type KevEntry } from './kev.ts'
 import { mergeThreat, type Override } from './merge.ts'
 import { fetchNvdById, fetchNvdCritical } from './nvd.ts'
 import { buildFeed } from './rss.ts'
+import { runner } from './run.ts'
 import overrides from '../../data/overrides.json' with { type: 'json' }
 
 const day = 86_400_000
@@ -35,26 +36,9 @@ const now = new Date()
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 const cutoff = iso(new Date(now.getTime() - C.WINDOW_DAYS * day))
 const out = new URL(process.env.SWEEP_OUT ?? '../../public/', import.meta.url)
-const status: SourceStatus[] = []
 const log = (m: string) => console.log(`[sweep] ${m}`)
 
-async function run<T>(
-  id: string,
-  fn: () => Promise<T>,
-  count: (r: T) => number,
-): Promise<T | null> {
-  try {
-    const r = await fn()
-    status.push({ id, ok: true, count: count(r) })
-    log(`${id}: ok (${count(r)})`)
-    return r
-  } catch (err) {
-    const error = err instanceof Error ? err.message : String(err)
-    status.push({ id, ok: false, count: 0, error })
-    log(`${id}: FAILED ${error}`)
-    return null
-  }
-}
+const { run, status } = runner(log)
 
 async function previous<T>(name: string): Promise<Dataset<T> | null> {
   try {
@@ -201,6 +185,19 @@ const have = new Set(threats.map(t => t.id))
 for (const t of prevThreats)
   if (!have.has(t.id) && (t.sources ?? []).some(s => failed.has(s))) threats.push(t)
 threats.sort((a, b) => b.published.localeCompare(a.published) || b.cvss - a.cvss)
+
+// ---- Exploit likelihood ---------------------------------------------------
+// After the merge, since only the Threats kept need a score. A failure keeps the last Sweep's.
+attachEpss(
+  threats,
+  await run(
+    'first-epss',
+    () => fetchEpss(),
+    r => r.size,
+  ),
+  prevThreats,
+)
+log(`first-epss: ${threats.filter(t => t.epss).length} of ${threats.length} threats scored`)
 
 // ---- Discussions ----------------------------------------------------------
 const discussions = await collectDiscussions(threats, prevThreats, {
