@@ -1,6 +1,7 @@
 import * as z from 'zod/v4'
 import { fixNote } from '../fixcmd.ts'
 import { queryOsv } from '../osv.ts'
+import { riskOrderText } from '../risk.ts'
 import {
   byTopRisk,
   type Dep,
@@ -70,7 +71,7 @@ export const scanOutput = z.object({
       }),
     )
     .describe(
-      'Vulnerable dependencies in Risk order: Exploited, then an Exploit likelihood of at least 10%, then CVSS, then Exploit likelihood. Do the first one first.',
+      `Vulnerable dependencies in Risk order: ${riskOrderText({ mine: false })}. Do the first one first.`,
     ),
   unconfirmed: z
     .array(

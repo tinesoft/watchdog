@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isMine } from '../src/match.ts'
-import { byRiskOrder, EPSS_BAND } from '../src/risk.ts'
+import { byRiskOrder, EPSS_BAND, riskOrderText } from '../src/risk.ts'
 import type { Threat } from '../src/types.ts'
 
 type Ranked = Pick<Threat, 'id' | 'exploited' | 'cvss' | 'epss' | 'published'> & { mine?: boolean }
@@ -79,6 +79,18 @@ describe('Risk order', () => {
         .map(t => t.id),
     ).toEqual(['plain', 'mine'])
   })
+})
+
+describe('riskOrderText', () => {
+  it('states the Risk order in words, for tool descriptions', () =>
+    expect(riskOrderText()).toBe(
+      'Exploited, then Mine, then an Exploit likelihood of at least 10%, then CVSS, then Exploit likelihood',
+    ))
+
+  it('leaves out Mine where there is no Stack, as in Scan', () =>
+    expect(riskOrderText({ mine: false })).toBe(
+      'Exploited, then an Exploit likelihood of at least 10%, then CVSS, then Exploit likelihood',
+    ))
 })
 
 describe('isMine', () => {

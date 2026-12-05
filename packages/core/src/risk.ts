@@ -25,3 +25,17 @@ export function byRiskOrder<T extends RiskFields>(
     b.published.localeCompare(a.published) ||
     a.id.localeCompare(b.id)
 }
+
+/**
+ * The Risk order in words, for copy that states it. `mine: false` leaves out Mine, for lists with
+ * no Stack (Scan).
+ */
+export function riskOrderText({ mine = true }: { mine?: boolean } = {}): string {
+  return [
+    'Exploited',
+    ...(mine ? ['Mine'] : []),
+    `an Exploit likelihood of at least ${Math.round(EPSS_BAND * 100)}%`,
+    'CVSS',
+    'Exploit likelihood',
+  ].join(', then ')
+}

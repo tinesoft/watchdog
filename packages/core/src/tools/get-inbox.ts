@@ -1,4 +1,5 @@
 import * as z from 'zod/v4'
+import { riskOrderText } from '../risk.ts'
 import { READ_ONLY } from './common.ts'
 import type { SweepData, ToolResult } from './data.ts'
 import { envelope, text } from './envelope.ts'
@@ -15,8 +16,7 @@ export const getInboxOutput = pageSearchThreatsOutput.extend({
 export const getInboxTool = {
   name: 'get_inbox',
   title: 'Get the Inbox',
-  description:
-    "The user's Inbox: Threats new since they last cleared it, or Exploited since they saw them, that they haven't triaged and that are Exploited, Mine, or name a product. In Risk order (Exploited, then Mine, then an Exploit likelihood of at least 10%, then CVSS, then Exploit likelihood) and in pages. Reading it marks nothing as seen: only the user clears the Inbox.",
+  description: `The user's Inbox: Threats new since they last cleared it, or Exploited since they saw them, that they haven't triaged and that are Exploited, Mine, or name a product. In Risk order (${riskOrderText()}) and in pages. Reading it marks nothing as seen: only the user clears the Inbox.`,
   inputSchema: getInboxInput,
   outputSchema: getInboxOutput,
   annotations: READ_ONLY,
