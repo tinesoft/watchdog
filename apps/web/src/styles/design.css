@@ -705,6 +705,17 @@ a:hover {
   left: auto;
   right: 0;
 }
+.likely-none {
+  color: var(--dim);
+}
+.likely-help {
+  margin-left: -9px;
+  color: var(--muted);
+}
+.likely-help:hover,
+.likely-help:focus-visible {
+  color: var(--text);
+}
 .lg:hover .lg-tip,
 .lg:focus-visible .lg-tip {
   opacity: 1;
