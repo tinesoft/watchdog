@@ -427,7 +427,7 @@ async function runScan(): Promise<void> {
   }
   const contents = [{ ...(e.scanFile ? { fileName: e.scanFile } : {}), text: e.scanText }]
   const r = core.dispatch('scan_dependencies', { contents }, sweepData())
-  e.offer = closedOffer()
+  forgetScan()
   const none = () => {
     e.scan = {
       offer: null,
@@ -485,13 +485,13 @@ function scanOffer(
 ): ScanOffer {
   let input: OfferInput | null = null
   let rows: { stack: string[]; rows: OfferRow[] } | null = null
-  const pasted = format.startsWith('*')
+  const fileLabel = format.startsWith('*')
     ? `your ${format.slice(1)} file`
     : /^(CycloneDX|SPDX)$/.test(format)
       ? `your ${format} SBOM`
       : format || 'your file'
   return {
-    file: e.scanFile || pasted,
+    file: e.scanFile || fileLabel,
     input: () => (input ??= core.offerOfFiles(core.readContents(contents).read, threats)),
     rows(stack) {
       if (rows?.stack !== stack) rows = { stack, rows: core.stackOffer({ ...this.input(), stack }) }
@@ -545,21 +545,26 @@ async function readScanFile(file: File): Promise<void> {
       return
     }
   }
-  e.scanText = text
-  e.scanFile = file.name
-  e.scanHeld = held
-  e.scan = null
-  e.offer = closedOffer()
-  render()
+  setScanFile(text, file.name, held)
 }
 
 function clearScanFile(): void {
-  e.scanText = ''
-  e.scanFile = ''
-  e.scanHeld = null
+  setScanFile('', '', null)
+}
+
+/** The Scan view's file, in place of the last one, whose Scan it forgets. */
+function setScanFile(text: string, name: string, held: number | null): void {
+  e.scanText = text
+  e.scanFile = name
+  e.scanHeld = held
+  forgetScan()
+  render()
+}
+
+/** The last Scan's results go, and its checklist closes and forgets its ticks. */
+function forgetScan(): void {
   e.scan = null
   e.offer = closedOffer()
-  render()
 }
 
 /** One notification per new Mine Threat at the user's alert level, never repeated. */
