@@ -43,6 +43,7 @@ import {
   closedOffer,
   firstSeen,
   isTicked,
+  selectOffer,
   migrateSeen,
   PAGE,
   rowsCache,
@@ -786,6 +787,14 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
     document.getElementById('wd-addstack')?.focus()
   },
   'offer-add': addOffer,
+  'offer-more': () => {
+    e.offer = { ...e.offer, expanded: !e.offer.expanded }
+    render()
+  },
+  'offer-select': a => {
+    e.offer = selectOffer(e.scan?.offer?.rows(p.stack) ?? [], e.offer, a === 'all')
+    render()
+  },
   'alert-level': a => {
     p = { ...p, alertLevel: a as AlertLevel }
     commit()
@@ -868,6 +877,10 @@ root.addEventListener('input', ev => {
       }
       break
     }
+    case 'offer-q':
+      e.offer = { ...e.offer, q: el.value }
+      render()
+      break
     case 'scan-text':
       e.scanText = el.value
       e.scanFile = ''

@@ -445,6 +445,29 @@ a:hover {
   border-radius: 12px;
   background: var(--bg);
 }
+.oftools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.ofq {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line2);
+  background: var(--surface);
+  color: var(--text);
+  font:
+    400 14px 'JetBrains Mono',
+    monospace;
+  outline: none;
+}
+.ofq:focus {
+  border-color: var(--lime);
+}
 .ofgroup {
   display: flex;
   flex-direction: column;
@@ -524,6 +547,41 @@ a:hover {
 .of-rep {
   color: var(--blue);
 }
+.ofmore {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  font:
+    600 12px 'JetBrains Mono',
+    monospace;
+  color: var(--text2);
+}
+.ofmore:hover {
+  background: var(--surface2);
+  color: var(--text);
+}
+.ofmore:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -2px;
+}
+.ofmore svg {
+  transition: transform 0.2s;
+}
+.ofmore[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.ofrest {
+  padding: 4px 8px 0 38px;
+  font-size: 12px;
+  color: var(--muted);
+}
 .offoot {
   display: flex;
   flex-wrap: wrap;
@@ -543,6 +601,9 @@ a:hover {
     justify-content: flex-start;
     padding-left: 30px;
     white-space: normal;
+  }
+  .ofrest {
+    padding-left: 8px;
   }
   .offoot .btn {
     flex: 1 1 auto;
