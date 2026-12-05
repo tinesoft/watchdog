@@ -98,11 +98,16 @@ Open the bell, turn on **Browser alerts** and choose a level: **Exploited only**
 
 ### How threats are ranked
 
-| Signal                                                       | Weight    |
-| ------------------------------------------------------------ | --------- |
-| Exploited (listed in CISA's Known Exploited Vulnerabilities) | 100       |
-| Mine (matches your stack)                                    | 30        |
-| CVSS base score                                              | score × 5 |
+Threats are compared tier by tier. A later tier only breaks ties in the ones above it.
+
+| Tier | Signal                                                         |
+| ---- | -------------------------------------------------------------- |
+| 1    | Exploited (listed in CISA's Known Exploited Vulnerabilities)   |
+| 2    | Mine (matches your stack; not in a Scan)                       |
+| 3    | Exploit likelihood of 10% or more (FIRST's 30-day forecast)    |
+| 4    | CVSS base score                                                |
+| 5    | Exploit likelihood, highest first; Threats with none come last |
+| 6    | Latest published, then id                                      |
 
 ### The icons
 
