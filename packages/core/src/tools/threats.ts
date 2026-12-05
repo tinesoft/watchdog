@@ -64,6 +64,17 @@ export const compactThreatSchema = z.object({
   cvss: z.number(),
   severity: severitySchema,
   exploited: z.boolean().describe("Listed in CISA's Known Exploited Vulnerabilities catalog"),
+  epss: z
+    .object({
+      score: z.number().describe('The probability of exploitation in the next 30 days, 0–1'),
+      percentile: z
+        .number()
+        .describe('The share of scored CVEs with a lower Exploit likelihood, 0–1'),
+    })
+    .optional()
+    .describe(
+      "Exploit likelihood: FIRST's EPSS forecast that this Threat is exploited in the next 30 days, a forecast rather than an observation. Absent when FIRST has no estimate, as for a Threat with no CVE",
+    ),
   mine: z
     .boolean()
     .optional()
@@ -176,6 +187,7 @@ export function toCompact(
     cvss: t.cvss,
     severity: t.severity,
     exploited: t.exploited,
+    ...(t.epss ? { epss: { score: t.epss.score, percentile: t.epss.percentile } } : {}),
     ...(stack ? stackFields(t, stack) : {}),
     published: t.published,
     fixed: t.fixed,
@@ -212,11 +224,18 @@ export function byRisk(stack?: readonly string[]) {
   return byRiskOrder<Threat>(stack ? t => isMine(t, stack) : undefined)
 }
 
-/** "CVE-… · 9.8 critical · Exploited · npm lodash · fixed 4.17.21 · <title>" */
+/** "12%", or "<1%" for an estimate that would round to nothing. */
+function likelihood(score: number): string {
+  const pct = Math.round(score * 100)
+  return pct === 0 && score > 0 ? '<1%' : `${pct}%`
+}
+
+/** "CVE-… · 9.8 critical · exploit likelihood 12% · Exploited · npm lodash · fixed 4.17.21 · <title>" */
 export function threatLine(t: CompactThreat): string {
   return [
     t.id,
     `${t.cvss.toFixed(1)} ${t.severity}`,
+    ...(t.epss ? [`exploit likelihood ${likelihood(t.epss.score)}`] : []),
     ...(t.exploited ? ['Exploited'] : []),
     ...(t.mine ? ['Mine'] : []),
     ...(t.unconfirmed ? ['Unconfirmed'] : []),
