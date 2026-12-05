@@ -16,7 +16,7 @@ export const getInboxTool = {
   name: 'get_inbox',
   title: 'Get the Inbox',
   description:
-    "The user's Inbox: Threats new since they last cleared it, or Exploited since they saw them, that they haven't triaged and that are Exploited, Mine, or name a product. In Risk order and in pages. Reading it marks nothing as seen: only the user clears the Inbox.",
+    "The user's Inbox: Threats new since they last cleared it, or Exploited since they saw them, that they haven't triaged and that are Exploited, Mine, or name a product. In Risk order (Exploited, then Mine, then an Exploit likelihood of at least 10%, then CVSS, then Exploit likelihood) and in pages. Reading it marks nothing as seen: only the user clears the Inbox.",
   inputSchema: getInboxInput,
   outputSchema: getInboxOutput,
   annotations: READ_ONLY,
