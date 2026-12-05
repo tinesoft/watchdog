@@ -31,6 +31,8 @@ import {
   type Data,
   type Ephemeral,
   isTicked,
+  offerGroups,
+  type OfferListGroup,
   type OfferView,
   type Persisted,
   type Row,
@@ -804,9 +806,20 @@ function offerRow(r: OfferRow, i: number, o: OfferView, marks: OfferMarks): stri
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 
+const chevron =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>'
+
+/** Each checklist group's heading id and name. */
+const OFFER_GROUPS: Record<OfferListGroup['group'], { id: string; label: string }> = {
+  direct: { id: 'wd-offer-direct', label: 'Direct dependencies' },
+  'pulled in': { id: 'wd-offer-pulled', label: 'Pulled in by them' },
+  all: { id: 'wd-offer-all', label: 'Packages checked' },
+}
+
 /**
- * The checklist behind "Add to my stack", in place under the Scan's summary: the offer's rows as one
- * list, and the add with its live count.
+ * The checklist behind "Add to my stack", in place under the Scan's summary: a filter, Select all
+ * and Select none, the offer's groups (Direct dependencies and the collapsed Pulled in group, or one
+ * list), each drawn up to `OFFER_DRAWN` rows, and the add with its live count.
  */
 function offerSection(c: Ctx, s: ScanOutcome, rows: OfferRow[]): string {
   const input = s.offer!.input()
@@ -820,25 +833,32 @@ function offerSection(c: Ctx, s: ScanOutcome, rows: OfferRow[]): string {
       ? 'Your Direct dependencies are ticked. The packages they pull in are not, until you tick them.'
       : 'Every package in a manifest is a Direct dependency, so all are ticked.'
     : `${file.replace(/^your /, 'Your ')} doesn’t say which packages are direct, so the vulnerable and Unconfirmed ones are ticked and listed first.`
-  const count = rows.filter(r => isTicked(r, c.e.offer)).length
-  const groups = [
-    {
-      id: 'wd-offer-all',
-      label:
-        input.tellsDirect && rows.every(r => r.group === 'direct')
-          ? 'Direct dependencies'
-          : 'Packages checked',
-      rows: rows.map((r, i) => [r, i] as const),
-    },
-  ]
+  const o = c.e.offer
+  const count = rows.filter(r => isTicked(r, o)).length
+  const groups = offerGroups(rows, o)
+  const filtered = !!o.q.trim()
+  const group = (g: OfferListGroup) => {
+    const { id, label } = OFFER_GROUPS[g.group]
+    const head =
+      g.group === 'pulled in'
+        ? `<h3 id="${id}" style="margin: 0"><button type="button" id="wd-offer-more" class="ofmore" data-act="offer-more" aria-expanded="${g.shown}" aria-controls="${id}-list">${chevron}${label} · ${fmt(g.total)} <span style="font-weight: 400; color: var(--dim)">${g.ticked ? `${fmt(g.ticked)} ticked` : 'none ticked'}</span></button></h3>`
+        : `<h3 id="${id}" class="ofgh">${label} · ${fmt(g.total)}</h3>`
+    const rest = g.more
+      ? `<span class="ofrest">${fmt(g.more)} more${g.group === 'all' ? ', by name' : ''}. Filter to find one.</span>`
+      : ''
+    const list = g.shown
+      ? `<div id="${id}-list" style="display: flex; flex-direction: column">${g.rows.map(([r, i]) => offerRow(r, i, o, marks)).join('')}${rest}</div>`
+      : ''
+    return `<div class="ofgroup" role="group" aria-labelledby="${id}">${head}${list}</div>`
+  }
+  const none =
+    filtered && groups.every(g => !g.rows.length)
+      ? `<span style="padding: 8px; font-size: 13px; color: var(--muted)">No package matches “${esc(o.q.trim())}”.</span>`
+      : ''
   return `<section id="wd-offer" class="offer" aria-labelledby="wd-offer-h">
 <div style="display: flex; flex-direction: column; gap: 2px"><h2 id="wd-offer-h" class="mono" style="margin: 0; font-size: 14px; overflow-wrap: anywhere">Add packages from ${esc(file)} to my stack</h2><span style="font-size: 13px; color: var(--muted)">${esc(why)} A row that replaces a version in your stack starts unticked.</span></div>
-${groups
-  .map(
-    g =>
-      `<div class="ofgroup" role="group" aria-labelledby="${g.id}"><h3 id="${g.id}" class="ofgh">${g.label} · ${fmt(g.rows.length)}</h3><div style="display: flex; flex-direction: column">${g.rows.map(([r, i]) => offerRow(r, i, c.e.offer, marks)).join('')}</div></div>`,
-  )
-  .join('')}
+<div class="oftools"><label for="wd-offer-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Filter packages</label><input id="wd-offer-q" class="ofq" data-in="offer-q" type="search" value="${esc(o.q)}" placeholder="Filter packages" autocomplete="off"><button type="button" id="wd-offer-select-all" class="linkbtn" data-act="offer-select" data-arg="all">Select all</button><button type="button" id="wd-offer-select-none" class="linkbtn" data-act="offer-select" data-arg="none">Select none</button></div>
+${groups.map(group).join('')}${none}
 <div class="offoot"><button type="button" id="wd-offer-cancel" class="btn btn-g" data-act="offer-cancel">Cancel</button><button type="button" id="wd-offer-add" class="btn btn-p" data-act="offer-add"${count ? '' : ' disabled'}>Add ${fmt(count)} to my stack</button></div>
 </section>`
 }
