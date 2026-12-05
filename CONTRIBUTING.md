@@ -12,6 +12,8 @@ pnpm install
 
 `pnpm install` also installs the Git hooks (Husky) and sets `merge.ff` and `pull.ff` to `only`.
 
+In a new Git worktree, run `pnpm install --prefer-offline` in the worktree before you build or test. It links `@watchdog-sec/core` to the worktree's own `packages/core`. A `node_modules` symlinked from another checkout builds against that checkout's `core`, without any error.
+
 The repository includes a dev container (`.devcontainer/`) with Node, pnpm, the GitHub CLI and Claude Code installed. Open the folder in VS Code and choose **Reopen in Container**; its setup script installs Chromium and its system libraries for the browser tests. Outside the dev container, install them yourself:
 
 ```sh

@@ -12,6 +12,10 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+### Worktrees
+
+In a new Git worktree, run `pnpm install --prefer-offline` first. Why: `CONTRIBUTING.md`, "Set up".
+
 ### Design source
 
 The UI follows the design in `docs/design/`. Code mapping, syncing from the design artifact, and screenshotting a UI change: `docs/agents/design.md`.
