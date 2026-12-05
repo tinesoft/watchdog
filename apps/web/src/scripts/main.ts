@@ -607,19 +607,19 @@ const actions: Record<string, (arg: string, el: HTMLElement) => void> = {
   'alerts-on': () => void toggleAlertsOn(),
   'scan-run': () => void scan.run(),
   'scan-clear': () => scan.clear(),
-  'offer-toggle': () => scan.toggleOffer(),
+  'offer-toggle': () => scan.checklist.toggle(),
   'offer-cancel': () => {
-    scan.closeOffer()
+    scan.checklist.close()
     document.getElementById('wd-addstack')?.focus()
   },
   'offer-add': () => {
-    const r = scan.add(user.current.stack)
+    const r = scan.checklist.add(user.current.stack)
     if (!r) return
     undoable({ stack: r.stack }, `Added ${r.added.toLocaleString('en-US')} to your stack`)
     document.getElementById('wd-addstack')?.focus()
   },
-  'offer-more': () => scan.toggleMore(),
-  'offer-select': a => scan.select(a === 'all', user.current.stack),
+  'offer-more': () => scan.checklist.toggleMore(),
+  'offer-select': a => scan.checklist.select(a === 'all', user.current.stack),
   'alert-level': a => {
     user.update({ alertLevel: a as AlertLevel })
     notifyNew()
@@ -701,7 +701,7 @@ root.addEventListener('input', ev => {
       break
     }
     case 'offer-q':
-      scan.filterOffer(el.value)
+      scan.checklist.filter(el.value)
       break
     case 'scan-text':
       scan.type(el.value)
@@ -784,7 +784,7 @@ root.addEventListener('keydown', ev => {
 root.addEventListener('change', ev => {
   const el = ev.target as HTMLInputElement
   if (el.dataset.in === 'scan-file' && el.files?.[0]) void scan.readFile(el.files[0])
-  if (el.dataset.in === 'offer-tick') scan.tick(el.dataset.arg!)
+  if (el.dataset.in === 'offer-tick') scan.checklist.tick(el.dataset.arg!)
   if (el.dataset.in === 'scan-osv') scan.setOsv(el.checked)
 })
 

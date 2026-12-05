@@ -21,6 +21,7 @@ import {
   type TriageStatus,
 } from '@watchdog-sec/core'
 import { esc, safeUrl } from './dom'
+import type { DrawnRow, OfferListGroup } from './offer-checklist'
 import type { ScanView } from './scan-session'
 import {
   alertList,
@@ -31,10 +32,6 @@ import {
   type AlertLevel,
   type Data,
   type Ephemeral,
-  isTicked,
-  offerGroups,
-  type OfferListGroup,
-  type OfferView,
   type Persisted,
   type Row,
   type ScanOutcome,
@@ -803,7 +800,7 @@ function offerName(name: string, version: string): string {
 }
 
 /** One checklist row: a box to tick, or for an entry already in the Stack, no box. Its state is a word. */
-function offerRow(r: OfferRow, i: number, o: OfferView, marks: OfferMarks): string {
+function offerRow({ row: r, index: i, ticked }: DrawnRow, marks: OfferMarks): string {
   const at = r.entry.lastIndexOf('@')
   const name = offerName(r.entry.slice(0, at), `<span>${esc(r.entry.slice(at))}</span>`)
   const severity = marks.severity.get(r.dep)
@@ -816,7 +813,7 @@ function offerRow(r: OfferRow, i: number, o: OfferView, marks: OfferMarks): stri
   const meta = `<span class="ofmeta">${severity ? `<span class="ic-${severity}">${severity}</span>` : ''}${marks.unconfirmed.has(r.dep) ? '<span class="unconf">Unconfirmed</span>' : ''}${state}</span>`
   if (r.state === 'in your stack')
     return `<div class="ofrow ofrow-in"><span class="ofgap"></span><span class="ofname">${name}</span>${meta}</div>`
-  return `<label class="ofrow"><input type="checkbox" id="wd-of-${i}" data-in="offer-tick" data-arg="${esc(r.entry)}"${isTicked(r, o) ? ' checked' : ''}><span class="ofname">${name}</span>${meta}</label>`
+  return `<label class="ofrow"><input type="checkbox" id="wd-of-${i}" data-in="offer-tick" data-arg="${esc(r.entry)}"${ticked ? ' checked' : ''}><span class="ofname">${name}</span>${meta}</label>`
 }
 
 const fmt = (n: number) => n.toLocaleString('en-US')
@@ -837,8 +834,9 @@ const OFFER_GROUPS: Record<OfferListGroup['group'], { id: string; label: string 
  * list), each drawn up to `OFFER_DRAWN` rows, and the add with its live count. Nothing while it is closed.
  */
 function offerSection(c: Ctx, s: ScanOutcome): string {
-  const rows = c.scan.offerRows(c.p.stack)
-  if (!rows) return ''
+  const view = c.scan.checklist.view(c.p.stack)
+  if (!view) return ''
+  const { q, groups, count } = view
   const input = s.offer!.input()
   const marks: OfferMarks = {
     severity: new Map(input.findings.map(f => [f.dep, f.threats[0]!.severity] as const)),
@@ -846,14 +844,11 @@ function offerSection(c: Ctx, s: ScanOutcome): string {
   }
   const file = s.offer!.file
   const why = input.tellsDirect
-    ? rows.some(r => r.group === 'pulled in')
+    ? groups.some(g => g.group === 'pulled in')
       ? 'Your Direct dependencies are ticked. The packages they pull in are not, until you tick them.'
       : `Every package in ${file} is a Direct dependency, so all are ticked.`
     : `${file.replace(/^your /, 'Your ')} doesn’t say which packages are direct, so the vulnerable and Unconfirmed ones are ticked and listed first.`
-  const o = c.scan.offer
-  const count = rows.filter(r => isTicked(r, o)).length
-  const groups = offerGroups(rows, o)
-  const filtered = !!o.q.trim()
+  const filtered = !!q.trim()
   const group = (g: OfferListGroup) => {
     const { id, label } = OFFER_GROUPS[g.group]
     const head =
@@ -864,17 +859,17 @@ function offerSection(c: Ctx, s: ScanOutcome): string {
       ? `<span class="ofrest">${fmt(g.more)} more${g.group === 'all' ? ', by name' : ''}. Filter to find one.</span>`
       : ''
     const list = g.shown
-      ? `<div id="${id}-list" style="display: flex; flex-direction: column">${g.rows.map(([r, i]) => offerRow(r, i, o, marks)).join('')}${rest}</div>`
+      ? `<div id="${id}-list" style="display: flex; flex-direction: column">${g.rows.map(d => offerRow(d, marks)).join('')}${rest}</div>`
       : ''
     return `<div class="ofgroup" role="group" aria-labelledby="${id}">${head}${list}</div>`
   }
   const none =
     filtered && groups.every(g => !g.rows.length)
-      ? `<span style="padding: 8px; font-size: 13px; color: var(--muted)">No package matches “${esc(o.q.trim())}”.</span>`
+      ? `<span style="padding: 8px; font-size: 13px; color: var(--muted)">No package matches “${esc(q.trim())}”.</span>`
       : ''
   return `<section id="wd-offer" class="offer" aria-labelledby="wd-offer-h">
 <div style="display: flex; flex-direction: column; gap: 2px"><h2 id="wd-offer-h" class="mono" style="margin: 0; font-size: 14px; overflow-wrap: anywhere">Add packages from ${esc(file)} to my stack</h2><span style="font-size: 13px; color: var(--muted)">${esc(why)} A row that replaces a version in your stack starts unticked.</span></div>
-<div class="oftools"><label for="wd-offer-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Filter packages</label><input id="wd-offer-q" class="ofq" data-in="offer-q" type="search" value="${esc(o.q)}" placeholder="Filter packages" autocomplete="off"><button type="button" id="wd-offer-select-all" class="linkbtn" data-act="offer-select" data-arg="all">Select all</button><button type="button" id="wd-offer-select-none" class="linkbtn" data-act="offer-select" data-arg="none">Select none</button></div>
+<div class="oftools"><label for="wd-offer-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Filter packages</label><input id="wd-offer-q" class="ofq" data-in="offer-q" type="search" value="${esc(q)}" placeholder="Filter packages" autocomplete="off"><button type="button" id="wd-offer-select-all" class="linkbtn" data-act="offer-select" data-arg="all">Select all</button><button type="button" id="wd-offer-select-none" class="linkbtn" data-act="offer-select" data-arg="none">Select none</button></div>
 ${groups.map(group).join('')}${none}
 <div class="offoot"><button type="button" id="wd-offer-cancel" class="btn btn-g" data-act="offer-cancel">Cancel</button><button type="button" id="wd-offer-add" class="btn btn-p" data-act="offer-add"${count ? '' : ' disabled'}>Add ${fmt(count)} to my stack</button></div>
 </section>`
@@ -891,7 +886,7 @@ export function scanView(c: Ctx): string {
     `<div class="cmd"><code>${esc(text)}</code><button type="button" data-act="copy" data-arg="${esc(text)}" class="mono" style="all: unset; cursor: pointer; border-left: 1px solid var(--line2); background: var(--surface); color: var(--text2); padding: 10px 12px; font: 600 12px 'JetBrains Mono', monospace">Copy</button></div>`
   const results = !s
     ? '<span style="color: var(--muted); font-size: 14px">Results show up here. Drop a file or paste its contents, then press <b>Sniff it</b>.</span>'
-    : `<div class="scan-sum"><div class="mono" style="flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; font-weight: 600"><span>${s.deps} deps scanned</span><span class="${vulnerable ? 'ic-high' : ''}">${vulnerable} vulnerable</span><span class="${critical ? 'ic-critical' : ''}">${critical} critical</span></div>${s.offer ? addStackButton(c.scan.offer.open) : ''}</div>
+    : `<div class="scan-sum"><div class="mono" style="flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; font-weight: 600"><span>${s.deps} deps scanned</span><span class="${vulnerable ? 'ic-high' : ''}">${vulnerable} vulnerable</span><span class="${critical ? 'ic-critical' : ''}">${critical} critical</span></div>${s.offer ? addStackButton(c.scan.checklist.open) : ''}</div>
 ${offerSection(c, s)}
 ${s.note ? `<span style="font-size: 13px; color: var(--muted)">${esc(s.note)}</span>` : ''}
 ${s.findings

@@ -1,14 +1,7 @@
 import type { OfferRow } from '@watchdog-sec/core'
 import type { SweepData } from '@watchdog-sec/core/tools'
-import {
-  closedOffer,
-  isTicked,
-  selectOffer,
-  type OfferInput,
-  type OfferView,
-  type ScanOffer,
-  type ScanOutcome,
-} from './state'
+import { createOfferChecklist, type OfferChecklist } from './offer-checklist'
+import type { OfferInput, ScanOffer, ScanOutcome } from './state'
 
 export type ScanTools = typeof import('@watchdog-sec/core/tools')
 
@@ -28,10 +21,8 @@ export interface ScanView {
   /** OSV.dev is being asked. */
   readonly busy: boolean
   readonly outcome: ScanOutcome | null
-  /** The checklist behind "Add to my stack". */
-  readonly offer: OfferView
-  /** The checklist's rows against `stack` while it is open; else null. */
-  offerRows(stack: string[]): OfferRow[] | null
+  /** The checklist behind "Add to my stack", over what the Scan on show offers. */
+  readonly checklist: OfferChecklist
 }
 
 /** One Scan, from the file the user drops to the packages they add to the Stack. */
@@ -48,23 +39,6 @@ export interface ScanSession extends ScanView {
    * (ADR 0001). The Scan is loaded on first use, so other visitors never download it.
    */
   run(): Promise<void>
-  /** Opens the checklist afresh, or closes it. */
-  toggleOffer(): void
-  /** The checklist closes, and forgets its ticks. */
-  closeOffer(): void
-  filterOffer(q: string): void
-  /** Expands or collapses the "Pulled in by them" group. */
-  toggleMore(): void
-  /** Flips a row's tick. */
-  tick(entry: string): void
-  /** Select all or Select none, of the rows the filter keeps. */
-  select(all: boolean, stack: string[]): void
-  /**
-   * `stack` with the ticked rows added: out go the entries the ticked "replaces" rows replace, in go
-   * the ticked entries. The checklist closes. Null, and it stays open, when nothing is ticked.
-   * Not drawn: the caller saves the returned Stack, which draws.
-   */
-  add(stack: string[]): { stack: string[]; added: number } | null
 }
 
 export interface ScanSessionDeps {
@@ -91,7 +65,7 @@ export function createScanSession({ tools, data, toast, onChange }: ScanSessionD
   let osv = false
   let busy = false
   let outcome: ScanOutcome | null = null
-  let offer = closedOffer()
+  const checklist = createOfferChecklist(() => outcome?.offer ?? null, onChange)
   /** Which Scan is on show: forgetting one moves it on, so an OSV.dev answer for it draws nothing. */
   let scanNo = 0
 
@@ -113,7 +87,7 @@ export function createScanSession({ tools, data, toast, onChange }: ScanSessionD
     scanNo++
     busy = false
     outcome = null
-    offer = closedOffer()
+    checklist.reset()
   }
 
   function setFile(t: string, name: string, h: number | null): void {
@@ -154,15 +128,6 @@ export function createScanSession({ tools, data, toast, onChange }: ScanSessionD
     }
   }
 
-  function offerRows(stack: string[]): OfferRow[] | null {
-    return offer.open && outcome?.offer ? outcome.offer.rows(stack) : null
-  }
-
-  function closeOffer(): void {
-    offer = closedOffer()
-    onChange()
-  }
-
   return {
     get text() {
       return text
@@ -182,10 +147,7 @@ export function createScanSession({ tools, data, toast, onChange }: ScanSessionD
     get outcome() {
       return outcome
     },
-    get offer() {
-      return offer
-    },
-    offerRows,
+    checklist,
     type(t) {
       text = t
       file = ''
@@ -267,39 +229,6 @@ export function createScanSession({ tools, data, toast, onChange }: ScanSessionD
         busy = false
       }
       onChange()
-    },
-    toggleOffer() {
-      if (offer.open) closeOffer()
-      else {
-        offer = { ...closedOffer(), open: true }
-        onChange()
-      }
-    },
-    closeOffer,
-    filterOffer(q) {
-      offer = { ...offer, q }
-      onChange()
-    },
-    toggleMore() {
-      offer = { ...offer, expanded: !offer.expanded }
-      onChange()
-    },
-    tick(entry) {
-      const flipped = new Set(offer.flipped)
-      if (!flipped.delete(entry)) flipped.add(entry)
-      offer = { ...offer, flipped }
-      onChange()
-    },
-    select(all, stack) {
-      offer = selectOffer(offerRows(stack) ?? [], offer, all)
-      onChange()
-    },
-    add(stack) {
-      const current = outcome?.offer
-      const ticked = offerRows(stack)?.filter(r => isTicked(r, offer)) ?? []
-      if (!current || !ticked.length) return null
-      offer = closedOffer()
-      return { stack: current.add(stack, ticked), added: ticked.length }
     },
   }
 }
