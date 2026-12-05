@@ -1,8 +1,6 @@
 import { gunzipSync } from 'node:zlib'
-import type { Threat } from '@watchdog-sec/core'
+import type { ExploitLikelihood, Threat } from '@watchdog-sec/core'
 import { get } from './http.ts'
-
-export type Epss = NonNullable<Threat['epss']>
 
 /**
  * FIRST's full daily score file, about 3 MB gzipped. FIRST's own pages (first.org/epss/data_stats,
@@ -13,7 +11,9 @@ export type Epss = NonNullable<Threat['epss']>
 export const EPSS_URL = 'https://epss.empiricalsecurity.com/epss_scores-current.csv.gz'
 
 /** CVE ID → its Exploit likelihood, from today's score file. */
-export async function fetchEpss(fetchImpl: typeof fetch = fetch): Promise<Map<string, Epss>> {
+export async function fetchEpss(
+  fetchImpl: typeof fetch = fetch,
+): Promise<Map<string, ExploitLikelihood>> {
   const res = await get(EPSS_URL, { fetchImpl, timeoutMs: 120_000 })
   const scores = parseEpss(gunzipSync(Buffer.from(await res.arrayBuffer())).toString('utf8'))
   if (!scores.size) throw new Error(`${EPSS_URL} held no scores`)
@@ -24,8 +24,8 @@ export async function fetchEpss(fetchImpl: typeof fetch = fetch): Promise<Map<st
  * FIRST's daily score file: a `#model_version:…,score_date:…` comment line, a `cve,epss,percentile`
  * header, then one line per scored CVE. CVE ID → its score and percentile, both 0–1.
  */
-export function parseEpss(text: string): Map<string, Epss> {
-  const out = new Map<string, Epss>()
+export function parseEpss(text: string): Map<string, ExploitLikelihood> {
+  const out = new Map<string, ExploitLikelihood>()
   for (const line of text.split('\n')) {
     const [id, score, percentile] = line.trim().split(',')
     if (!id?.startsWith('CVE-')) continue
@@ -43,7 +43,7 @@ const round = (n: number) => Number(n.toPrecision(4))
  */
 export function attachEpss(
   threats: Pick<Threat, 'id' | 'epss'>[],
-  scores: Map<string, Epss>,
+  scores: Map<string, ExploitLikelihood>,
 ): void {
   for (const t of threats) {
     const s = scores.get(t.id)

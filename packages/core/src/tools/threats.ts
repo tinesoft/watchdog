@@ -3,7 +3,7 @@ import { fixCommands, versionMajor } from '../fixcmd.ts'
 import { isMine, matchStack } from '../match.ts'
 import { byRiskOrder } from '../risk.ts'
 import { splitStackEntry } from '../stack.ts'
-import type { FieldReport, Threat } from '../types.ts'
+import type { ExploitLikelihood, FieldReport, Threat } from '../types.ts'
 import { threatUrl } from './site.ts'
 import { TRIAGE_LABEL, type UserFields, userFieldsShape } from './user.ts'
 
@@ -55,6 +55,11 @@ export const stackVersionSchema = z.object({
 })
 export type StackVersion = z.infer<typeof stackVersionSchema>
 
+const exploitLikelihoodSchema = z.object({
+  score: z.number().describe('The probability of exploitation in the next 30 days, 0–1'),
+  percentile: z.number().describe('The share of scored CVEs with a lower Exploit likelihood, 0–1'),
+}) satisfies z.ZodType<ExploitLikelihood>
+
 export const compactThreatSchema = z.object({
   id: z.string().describe('The CVE, or the advisory id when there is no CVE'),
   title: z.string(),
@@ -64,13 +69,7 @@ export const compactThreatSchema = z.object({
   cvss: z.number(),
   severity: severitySchema,
   exploited: z.boolean().describe("Listed in CISA's Known Exploited Vulnerabilities catalog"),
-  epss: z
-    .object({
-      score: z.number().describe('The probability of exploitation in the next 30 days, 0–1'),
-      percentile: z
-        .number()
-        .describe('The share of scored CVEs with a lower Exploit likelihood, 0–1'),
-    })
+  epss: exploitLikelihoodSchema
     .optional()
     .describe(
       "Exploit likelihood: FIRST's EPSS forecast that this Threat is exploited in the next 30 days, a forecast rather than an observation. Absent when FIRST has no estimate, as for a Threat with no CVE",
@@ -187,7 +186,7 @@ export function toCompact(
     cvss: t.cvss,
     severity: t.severity,
     exploited: t.exploited,
-    ...(t.epss ? { epss: { score: t.epss.score, percentile: t.epss.percentile } } : {}),
+    ...(t.epss ? { epss: { ...t.epss } } : {}),
     ...(stack ? stackFields(t, stack) : {}),
     published: t.published,
     fixed: t.fixed,
