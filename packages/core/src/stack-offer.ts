@@ -67,25 +67,27 @@ export function stackOffer({
   const rank = new Map<string, number>()
   risky.forEach((k, i) => rank.has(k) || rank.set(k, i))
 
+  const entries = deps.map(dep => stackEntry(`${dep.name}@${dep.version}`))
+  const scanned = new Set(entries)
+  // A package listed directly in one file and as pulled in in another counts as direct.
+  const directEntries = new Set(entries.filter((_, i) => deps[i]!.direct))
   const seen = new Set<string>()
   const rows: OfferRow[] = []
-  for (const dep of deps) {
-    const entry = stackEntry(`${dep.name}@${dep.version}`)
-    if (seen.has(entry) || stackEntryError(entry)) continue
+  deps.forEach((dep, i) => {
+    const entry = entries[i]!
+    if (seen.has(entry) || stackEntryError(entry)) return
     seen.add(entry)
-    const group: OfferGroup = !tellsDirect ? 'all' : dep.direct ? 'direct' : 'pulled in'
-    const worth = tellsDirect ? !!dep.direct : rank.has(depKey(dep))
-    const name = entryName(entry)
-    const replaces = stack.includes(entry)
+    const direct = directEntries.has(entry)
+    const group: OfferGroup = !tellsDirect ? 'all' : direct ? 'direct' : 'pulled in'
+    const startsTicked = tellsDirect ? direct : rank.has(depKey(dep))
+    const inStack = stack.includes(entry)
+    // A Stack entry this Scan also found stays: a row never replaces one of the Scan's own packages.
+    const replaces = inStack
       ? []
-      : stack.filter(x => entryName(x) === name && x !== entry)
-    const state: OfferState = stack.includes(entry)
-      ? 'in your stack'
-      : replaces.length
-        ? 'replaces'
-        : 'new'
-    rows.push({ entry, dep, group, ticked: worth && state === 'new', state, replaces })
-  }
+      : stack.filter(x => entryName(x) === entryName(entry) && !scanned.has(x))
+    const state: OfferState = inStack ? 'in your stack' : replaces.length ? 'replaces' : 'new'
+    rows.push({ entry, dep, group, ticked: startsTicked && state === 'new', state, replaces })
+  })
 
   if (tellsDirect)
     return [
