@@ -92,6 +92,8 @@ export function createScanSession({ tools, data, toast, onChange }: ScanSessionD
   let busy = false
   let outcome: ScanOutcome | null = null
   let offer = closedOffer()
+  /** Which Scan is on show: forgetting one moves it on, so an OSV.dev answer for it draws nothing. */
+  let scanNo = 0
 
   async function load(): Promise<ScanTools | null> {
     try {
@@ -103,8 +105,13 @@ export function createScanSession({ tools, data, toast, onChange }: ScanSessionD
     }
   }
 
-  /** The last Scan's results go, and its checklist closes and forgets its ticks. */
+  /**
+   * The last Scan's results go, along with any OSV.dev answer still on its way, and its checklist
+   * closes and forgets its ticks.
+   */
   function forget(): void {
+    scanNo++
+    busy = false
     outcome = null
     offer = closedOffer()
   }
@@ -215,6 +222,7 @@ export function createScanSession({ tools, data, toast, onChange }: ScanSessionD
       const contents = [{ ...(file ? { fileName: file } : {}), text }]
       const r = core.dispatch('scan_dependencies', { contents }, sweep)
       forget()
+      const thisScan = scanNo
       const none = () => {
         outcome = {
           offer: null,
@@ -248,6 +256,7 @@ export function createScanSession({ tools, data, toast, onChange }: ScanSessionD
         busy = true
         onChange()
         const asked = await core.askOsvAbout(contents, threats)
+        if (thisScan !== scanNo) return
         outcome = asked.osvError
           ? { ...outcome, note: 'OSV.dev could not be reached, so this is today’s feed only.' }
           : {
