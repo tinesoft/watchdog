@@ -1,3 +1,14 @@
+## 1.4.1 (2026-12-05)
+
+### 🩹 Fixes
+
+- **web:** refresh seed data left over from older fixtures ([bf3d032](https://github.com/tinesoft/watchdog/commit/bf3d032))
+- **web:** keep the app running when the browser blocks storage ([9df598e](https://github.com/tinesoft/watchdog/commit/9df598e))
+
+### ❤️ Thank You
+
+- Tine Kondo @tinesoft
+
 ## 1.4.0 (2026-12-05)
 
 ### 🚀 Features
