@@ -1,14 +1,83 @@
 import { describe, expect, it } from 'vitest'
 import { isMine } from '../src/match.ts'
-import { risk } from '../src/risk.ts'
+import { byRiskOrder, EPSS_BAND } from '../src/risk.ts'
+import type { Threat } from '../src/types.ts'
 
-describe('risk', () => {
+type Ranked = Pick<Threat, 'id' | 'exploited' | 'cvss' | 'epss' | 'published'> & { mine?: boolean }
+const threat = (id: string, over: Partial<Ranked> = {}): Ranked => ({
+  id,
+  exploited: false,
+  cvss: 9.8,
+  published: '2026-11-01',
+  ...over,
+})
+const ranked = (list: Ranked[], mine?: (t: Ranked) => boolean) =>
+  [...list].sort(byRiskOrder(mine ?? (t => !!t.mine))).map(t => t.id)
+
+describe('Risk order', () => {
   it('ranks Exploited above Mine above a higher CVSS', () => {
-    const exploited = risk({ exploited: true, cvss: 7.5 }, false)
-    const mine = risk({ exploited: false, cvss: 9.8 }, true)
-    const plain = risk({ exploited: false, cvss: 10 }, false)
-    expect(exploited).toBeGreaterThan(mine)
-    expect(mine).toBeGreaterThan(plain)
+    expect(
+      ranked([
+        threat('plain', { cvss: 10 }),
+        threat('mine', { mine: true }),
+        threat('exploited', { exploited: true, cvss: 7.5 }),
+      ]),
+    ).toEqual(['exploited', 'mine', 'plain'])
+  })
+
+  it('ranks a Mine Threat at CVSS 7 above a band Threat at CVSS 10', () => {
+    expect(
+      ranked([
+        threat('band', { cvss: 10, epss: { score: 0.9, percentile: 0.99 } }),
+        threat('mine', { cvss: 7, mine: true }),
+      ]),
+    ).toEqual(['mine', 'band'])
+  })
+
+  it('ranks a band Threat at CVSS 7 above a non-band Threat at CVSS 10', () => {
+    expect(
+      ranked([
+        threat('below', { cvss: 10, epss: { score: 0.05, percentile: 0.9 } }),
+        threat('band', { cvss: 7, epss: { score: EPSS_BAND, percentile: 0.95 } }),
+      ]),
+    ).toEqual(['band', 'below'])
+  })
+
+  it('ranks a higher CVSS above a lower one outside the band', () => {
+    expect(
+      ranked([
+        threat('low', { cvss: 7.5, epss: { score: 0.09, percentile: 0.9 } }),
+        threat('high', { cvss: 9.1 }),
+      ]),
+    ).toEqual(['high', 'low'])
+  })
+
+  it('within a CVSS tie, ranks a higher Exploit likelihood first and none last', () => {
+    expect(
+      ranked([
+        threat('none', { published: '2026-12-01' }),
+        threat('lower', { epss: { score: 0.002, percentile: 0.4 } }),
+        threat('higher', { epss: { score: 0.03, percentile: 0.8 } }),
+      ]),
+    ).toEqual(['higher', 'lower', 'none'])
+  })
+
+  it('breaks remaining ties by latest published, then id', () => {
+    expect(
+      ranked([
+        threat('CVE-2026-2', { published: '2026-10-01' }),
+        threat('CVE-2026-3'),
+        threat('CVE-2026-1'),
+      ]),
+    ).toEqual(['CVE-2026-1', 'CVE-2026-3', 'CVE-2026-2'])
+  })
+
+  it('counts nothing as Mine without a Mine test, as in Scan', () => {
+    expect(
+      [threat('mine', { cvss: 7, mine: true }), threat('plain', { cvss: 9 })]
+        .sort(byRiskOrder())
+        .map(t => t.id),
+    ).toEqual(['plain', 'mine'])
   })
 })
 

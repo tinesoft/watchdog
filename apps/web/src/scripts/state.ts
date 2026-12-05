@@ -2,7 +2,7 @@ import {
   inboxRule,
   isTriageStatus,
   matchStack,
-  risk,
+  byRiskOrder,
   type Category,
   type Dataset,
   type FieldReport,
@@ -313,7 +313,8 @@ export function migrateSeen(p: Persisted, threats: Threat[]): Persisted {
   return { ...p, seenExploited: threats.filter(t => t.exploited && seen.has(t.id)).map(t => t.id) }
 }
 
-export const byRisk = (a: Row, b: Row) => risk(b, b.mine) - risk(a, a.mine)
+/** Risk order (see `byRiskOrder`), with the Row's Mine. */
+export const byRisk = byRiskOrder<Row>(r => r.mine)
 
 export function inView(all: Row[], view: View): Row[] {
   switch (view) {

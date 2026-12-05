@@ -1,7 +1,7 @@
 import * as z from 'zod/v4'
 import { fixCommands, versionMajor } from '../fixcmd.ts'
 import { isMine, matchStack } from '../match.ts'
-import { risk } from '../risk.ts'
+import { byRiskOrder } from '../risk.ts'
 import { splitStackEntry } from '../stack.ts'
 import type { FieldReport, Threat } from '../types.ts'
 import { threatUrl } from './site.ts'
@@ -207,11 +207,9 @@ export function toFull(
   }
 }
 
-/** Risk order, Mine counting only when a Stack is given; ties go to the latest published. */
+/** Risk order (see `byRiskOrder`), Mine counting only when a Stack is given. */
 export function byRisk(stack?: readonly string[]) {
-  const score = (t: Threat) => risk(t, stack ? isMine(t, stack) : false)
-  return (a: Threat, b: Threat) =>
-    score(b) - score(a) || b.published.localeCompare(a.published) || a.id.localeCompare(b.id)
+  return byRiskOrder<Threat>(stack ? t => isMine(t, stack) : undefined)
 }
 
 /** "CVE-… · 9.8 critical · Exploited · npm lodash · fixed 4.17.21 · <title>" */
