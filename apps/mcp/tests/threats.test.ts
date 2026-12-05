@@ -34,6 +34,20 @@ describe('get_threat', () => {
     expect(textOf(r)).toContain('Gradle: update the version in build.gradle: implementation(')
   })
 
+  it("carries the Threat's Exploit likelihood, or none when FIRST gives none", async () => {
+    const { client } = await connect()
+    const scored = await call(client, 'get_threat', { id: 'CVE-2021-44228' })
+    expect(dataOf<{ threat: { epss?: unknown } }>(scored).threat.epss).toEqual({
+      score: 0.9447,
+      percentile: 0.9999,
+    })
+    expect(textOf(scored)).toContain('10.0 critical · exploit likelihood 94% · Exploited')
+
+    const unscored = await call(client, 'get_threat', { id: 'CVE-2025-32711' })
+    expect(dataOf<{ threat: object }>(unscored).threat).not.toHaveProperty('epss')
+    expect(textOf(unscored)).not.toContain('exploit likelihood')
+  })
+
   it('joins the Field reports that name the Threat', async () => {
     const { client } = await connect()
     const r = await call(client, 'get_threat', { id: 'CVE-2024-3094' })
@@ -145,7 +159,7 @@ describe('search_threats', () => {
     ])
     expect(dataOf<Search>(r)).toMatchObject({ total: 13, offset: 0, truncated: false })
     expect(textOf(r).split('\n')[1]).toBe(
-      'CVE-2021-44228 · 10.0 critical · Exploited · Maven org.apache.logging.log4j:log4j-core · fixed 2.17.1 (Java 8+) · Log4Shell: JNDI lookup remote code execution',
+      'CVE-2021-44228 · 10.0 critical · exploit likelihood 94% · Exploited · Maven org.apache.logging.log4j:log4j-core · fixed 2.17.1 (Java 8+) · Log4Shell: JNDI lookup remote code execution',
     )
   })
 

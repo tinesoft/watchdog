@@ -76,7 +76,12 @@ test("an agent lists the read tools and sees the user's Triage status, note and 
   expect(inbox.threats.filter((t: { inInbox: boolean }) => t.inInbox)).toHaveLength(12)
 
   const log4j = await call(page, 'get_threat', { id: 'cve-2021-44228' })
-  expect(log4j.threat).toMatchObject({ id: 'CVE-2021-44228', status: null, inInbox: true })
+  expect(log4j.threat).toMatchObject({
+    id: 'CVE-2021-44228',
+    epss: { score: 0.9447, percentile: 0.9999 },
+    status: null,
+    inInbox: true,
+  })
 
   const sweep = await call(page, 'sweep_status')
   expect(sweep).toHaveProperty('nextSweep')
