@@ -16,3 +16,5 @@ export * from './get-inbox.ts'
 export * from './set-triage-status.ts'
 export * from './update-stack.ts'
 export * from './set-note.ts'
+// The Scan's offer to the Stack, for the web app's lazily loaded Scan.
+export { addOfferToStack, offerOfFiles, stackOffer } from '../stack-offer.ts'
