@@ -6,6 +6,14 @@ export type Category = 'packages' | 'languages' | 'os' | 'ai' | 'tools' | 'suppl
 export type ThreatType = 'bug' | 'worm' | 'virus' | 'trojan' | 'hacker'
 export type TriageStatus = 'investigating' | 'patched' | 'not_affected' | 'ignored'
 
+/** Exploit likelihood: FIRST's EPSS forecast of exploitation in the next 30 days. */
+export interface ExploitLikelihood {
+  /** The probability of exploitation in the next 30 days, 0–1. */
+  score: number
+  /** The share of scored CVEs with a lower score, 0–1. */
+  percentile: number
+}
+
 /** One vulnerability, merged from every source that mentions it. */
 export interface Threat {
   id: string
@@ -23,11 +31,8 @@ export interface Threat {
   affected: string | null
   fixed: string | null
   kevAction: string | null
-  /**
-   * Exploit likelihood: FIRST's EPSS forecast of exploitation in the next 30 days, both 0–1.
-   * Absent when there is no estimate (no CVE ID, or not scored yet).
-   */
-  epss?: { score: number; percentile: number }
+  /** Absent when there is no estimate (no CVE ID, or not scored yet). */
+  epss?: ExploitLikelihood
   /** Ids of the Sources that reported this Threat. Absent on seed data. */
   sources?: string[]
   /** Other Sources' published records about it. */
