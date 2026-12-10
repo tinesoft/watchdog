@@ -60,9 +60,13 @@ jobs:
 
       - uses: actions/configure-pages@v5
 
-      - uses: actions/upload-pages-artifact@v3
+      - id: artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/dist
+
+    outputs:
+      artifact_id: ${{ steps.artifact.outputs.artifact_id }}
 
   deploy:
     needs: build
@@ -71,10 +75,35 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Not actions/deploy-pages: it sends GITHUB_SHA as the Pages build version, which a workflow
+      # cannot override, and Pages skips a version it has already published yet reports success.
+      # A Sweep with no new commit would then leave the site as it was, so every run sends its own.
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/github-script@v7
         env:
-          # deploy-pages sends GITHUB_SHA as the Pages build version, and Pages skips a version it
-          # has already published, yet reports success. A Sweep with no new commit would leave the
-          # site as it was, so every run gets its own version.
-          GITHUB_SHA: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact_id }}
+          BUILD_VERSION: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        with:
+          script: |
+            const { ARTIFACT_ID, BUILD_VERSION } = process.env
+            core.info(`Deploying artifact ${ARTIFACT_ID} as ${BUILD_VERSION}`)
+            const { data: created } = await github.request('POST /repos/{owner}/{repo}/pages/deployments', {
+              ...context.repo,
+              artifact_id: Number(ARTIFACT_ID),
+              pages_build_version: BUILD_VERSION,
+              oidc_token: await core.getIDToken(),
+            })
+            // Pages names the deployment after its build version, in status_url.
+            const id = created.id ?? created.status_url?.split('/').pop()
+            if (!id) throw new Error(`Pages created no deployment: ${JSON.stringify(created)}`)
+            core.info(`Created deployment ${id}`)
+            const failed = ['deployment_failed', 'deployment_perms_error', 'deployment_content_failed', 'deployment_cancelled', 'deployment_lost']
+            const deadline = Date.now() + 10 * 60_000
+            while (Date.now() < deadline) {
+              await new Promise(r => setTimeout(r, 5_000))
+              const { data } = await github.request('GET /repos/{owner}/{repo}/pages/deployments/{id}', { ...context.repo, id })
+              core.info(`Status: ${data.status}`)
+              if (data.status === 'succeed') return core.setOutput('page_url', created.page_url)
+              if (failed.includes(data.status)) throw new Error(`Pages deployment ${id}: ${data.status}`)
+            }
+            throw new Error(`Pages deployment ${id} did not finish in 10 minutes`)
