@@ -73,3 +73,8 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        env:
+          # deploy-pages sends GITHUB_SHA as the Pages build version, and Pages skips a version it
+          # has already published, yet reports success. A Sweep with no new commit would leave the
+          # site as it was, so every run gets its own version.
+          GITHUB_SHA: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
