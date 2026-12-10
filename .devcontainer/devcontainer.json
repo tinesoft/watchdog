@@ -26,7 +26,8 @@
   },
   "mounts": [
     "source=${localWorkspaceFolderBasename}-node_modules,target=${containerWorkspaceFolder}/node_modules,type=volume",
-    "source=claude-tko-config,target=/home/node/.claude,type=volume"
+    "source=claude-tko-config,target=/home/node/.claude,type=volume",
+    "source=gh-tko-config,target=/home/node/.config/gh,type=volume"
   ],
 
   // Astro dev and preview servers.

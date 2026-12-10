@@ -31,6 +31,10 @@ run_command "sudo chown -R node:node node_modules"
 echo -e "\n⚙️ Fixing permissions on AI agents' config folders..."
 run_command "sudo chown -R node:node ~/.cache"
 run_command "sudo chown -R node:node ~/.claude"
+
+echo -e "\n⚙️ Fixing permissions on GitHub CLI config folder..."
+run_command "sudo chown node:node ~/.config"
+run_command "sudo chown -R node:node ~/.config/gh"
 echo "✅ Done"
 
 # Installing project's dependencies
