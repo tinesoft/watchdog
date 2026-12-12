@@ -60,8 +60,11 @@ jobs:
 
       - uses: actions/configure-pages@v5
 
+      # What the deploy job needs: the commit built, and the Sweep's stamp to look for on the site.
       - id: head
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "collected_at=$(jq -r .collectedAt apps/web/dist/data/status.json)" >> "$GITHUB_OUTPUT"
 
       - id: artifact
         uses: actions/upload-pages-artifact@v3
@@ -71,6 +74,7 @@ jobs:
     outputs:
       artifact_id: ${{ steps.artifact.outputs.artifact_id }}
       sha: ${{ steps.head.outputs.sha }}
+      collected_at: ${{ steps.head.outputs.collected_at }}
 
   deploy:
     needs: build
@@ -84,10 +88,10 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # EXPERIMENT: Pages ties a deployment to a commit SHA and ignores a SHA it has already
-      # published, so a Sweep with no new commit changed nothing. Each run deploys under a fresh
-      # commit on no branch (the built commit's tree). If Pages rejects it, falls back to github.sha
-      # as deploy-pages did, so the site still deploys.
+      # Not actions/deploy-pages. Pages ties a deployment to a commit SHA, refuses one that is not a
+      # commit (404), and ignores one it has already published while still reporting success.
+      # deploy-pages sends github.sha, so a Sweep with no new commit left the site as it was. Each
+      # run deploys under a commit of its own instead: the built commit's tree, on no branch.
       - id: deployment
         uses: actions/github-script@v7
         env:
@@ -104,25 +108,13 @@ jobs:
               tree: base.tree.sha,
               parents: [SITE_SHA],
             })
-            const create = async version => {
-              core.info(`Deploying artifact ${ARTIFACT_ID} as ${version}`)
-              const { data } = await github.request('POST /repos/{owner}/{repo}/pages/deployments', {
-                ...repo,
-                artifact_id: Number(ARTIFACT_ID),
-                pages_build_version: version,
-                oidc_token: await core.getIDToken(),
-              })
-              return data
-            }
-            let created
-            try {
-              created = await create(deploy.sha)
-              core.notice(`Deployed under the deploy commit ${deploy.sha}`)
-            } catch (err) {
-              if (err.status !== 404) throw err
-              core.warning(`Pages refused the deploy commit ${deploy.sha} (404); falling back to ${context.sha}`)
-              created = await create(context.sha)
-            }
+            core.info(`Deploying artifact ${ARTIFACT_ID} as ${deploy.sha}`)
+            const { data: created } = await github.request('POST /repos/{owner}/{repo}/pages/deployments', {
+              ...repo,
+              artifact_id: Number(ARTIFACT_ID),
+              pages_build_version: deploy.sha,
+              oidc_token: await core.getIDToken(),
+            })
             // Pages names the deployment after its build version, in status_url.
             const id = created.id ?? created.status_url?.split('/').pop()
             if (!id) throw new Error(`Pages created no deployment: ${JSON.stringify(created)}`)
@@ -136,3 +128,19 @@ jobs:
               if (failed.includes(data.status)) throw new Error(`Pages deployment ${id}: ${data.status}`)
             }
             throw new Error(`Pages deployment ${id} did not finish in 10 minutes`)
+
+      # Pages once reported success for days while serving an old build. Only the live site can
+      # show that, so wait for it to serve this run's Sweep (its CDN caches up to 10 minutes).
+      - name: Check the site serves this Sweep
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          COLLECTED_AT: ${{ needs.build.outputs.collected_at }}
+        run: |
+          for i in $(seq 1 30); do
+            live=$(curl -fsS "${PAGE_URL%/}/data/status.json?run=$GITHUB_RUN_ID-$i" | jq -r .collectedAt || true)
+            [ "$live" = "$COLLECTED_AT" ] && { echo "The site serves the Sweep of $live"; exit 0; }
+            echo "The site serves the Sweep of ${live:-nothing}, waiting for $COLLECTED_AT"
+            sleep 30
+          done
+          echo "::error::After 15 minutes the site still serves the Sweep of $live, not $COLLECTED_AT"
+          exit 1
