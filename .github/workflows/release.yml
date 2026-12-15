@@ -82,7 +82,7 @@ jobs:
             fi
           else
             # Only groups that have had their first release are released from conventional commits.
-            groups=$(for g in $all_groups; do [ -n "$(tags $g)" ] && echo $g; done | paste -sd, -)
+            groups=$(for g in $all_groups; do [ -n "$(tags "$g")" ] && echo "$g"; done | paste -sd, -)
             if [ -z "$groups" ]; then
               echo "::notice::No release tag yet. Run the Release workflow by hand with a group and its first version as specifier (for example mcp and 1.0.0)."
               exit 0
