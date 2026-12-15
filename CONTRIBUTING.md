@@ -121,11 +121,13 @@ CI runs the same, plus the linear-history check, on Node 24.
 
 | Workflow      | When                                                     | What                                                                                                                      |
 | ------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`      | pull requests, pushes to `develop`                       | linear-history check, lint, typecheck, unit and browser tests, build, PR title lint                                       |
+| `ci.yml`      | pull requests, pushes to `develop`                       | workflow lint, linear-history check, lint, typecheck, unit and browser tests, build, PR title lint                        |
 | `deploy.yml`  | push to `main`, 01:23, 09:23 and 17:23 UTC daily, manual | runs the Sweep, builds, deploys to GitHub Pages                                                                           |
 | `release.yml` | push to `main`, manual                                   | `nx release` per group: version from conventional commits, `CHANGELOG.md`, tag, GitHub Release, npm for `mcp`, back-merge |
 
 GitHub cron has no time zone. `23 1,9,17 * * *` gives one Sweep in each region's workday (APAC 01:23, EMEA 09:23, the Americas 17:23 UTC), roughly every 8 hours, off the top of the hour when GitHub's scheduler is busiest. The schedule also lives in `SWEEP_HOURS_UTC` and `SWEEP_MINUTE_UTC` (`packages/core/src/sweep.ts`), which drive the "next in" pill and the `overdue` flag, so change both together.
+
+A change to `deploy.yml` can only be tested live. The `github-pages` environment accepts deploys from `develop` and `main` alone, so a hand run of Deploy from any other branch stops at the deploy job, and scheduled Sweeps run the workflow as it is on `develop`. Push a deploy change to `develop` just after a Sweep, run Deploy by hand on `develop`, and revert before the next Sweep if it fails. A Deploy run ends by checking that the live `data/status.json` carries its own `collectedAt`, so a deploy that changes nothing fails the job.
 
 One-time setup on GitHub: Settings → Pages → Source: **GitHub Actions**. Optionally add an `NVD_API_KEY` repository secret to speed the Sweep up. Without it a Sweep takes a few minutes longer, because NVD allows five requests per 30 seconds.
 

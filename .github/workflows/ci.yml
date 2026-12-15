@@ -27,6 +27,13 @@ jobs:
         with:
           fetch-depth: 0
 
+      # deploy.yml only runs for real on main and on the Sweep schedule, so a broken expression or
+      # step output there would otherwise first show up as a Sweep that publishes nothing.
+      - name: Lint workflows
+        run: |
+          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+          ./actionlint -color
+
       - uses: pnpm/action-setup@v4
 
       - uses: actions/setup-node@v4
