@@ -88,10 +88,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # Not actions/deploy-pages. Pages ties a deployment to a commit SHA, refuses one that is not a
-      # commit (404), and ignores one it has already published while still reporting success.
-      # deploy-pages sends github.sha, so a Sweep with no new commit left the site as it was. Each
-      # run deploys under a commit of its own instead: the built commit's tree, on no branch.
+      # Not actions/deploy-pages: Pages ignores a commit SHA it has already published, so each run
+      # deploys under a commit of its own, on no branch. Why: docs/adr/0005-each-sweep-deploys-under-a-commit-of-its-own.md
       - id: deployment
         uses: actions/github-script@v7
         env:
